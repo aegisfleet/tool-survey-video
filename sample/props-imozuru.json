@@ -1,0 +1,139 @@
+{
+  "meta": {
+    "toolName": "imozuru",
+    "toolReading": "イモヅル",
+    "category": "エージェントスキル集",
+    "developer": "MaryCache",
+    "officialSite": "https://github.com/MaryCache/imozuru",
+    "reportUrl": "https://github.com/aegisfleet/tool-survey-report/blob/main/_reports/imozuru.md",
+    "isOss": true,
+    "hasFreePlan": true,
+    "startingPrice": "無料",
+    "score": 85
+  },
+  "characters": {
+    "lead": {
+      "name": "先輩",
+      "roleLabel": "テックリード",
+      "avatar": "characters/boss.png",
+      "accentColor": "#6366F1"
+    },
+    "junior": {
+      "name": "新人",
+      "roleLabel": "エンジニア",
+      "avatar": "characters/junior.png",
+      "accentColor": "#0EA5E9"
+    }
+  },
+  "scenes": {
+    "hook": {
+      "headline": "AIリサーチの『浅い要約』を終わらせる一次資料スキル集",
+      "subheadline": "要約禁止の原文ストア × 相棒スキル imogui",
+      "highlights": [
+        "MITライセンス・完全無料OSS",
+        "行番号ベースの厳密な引用照合",
+        "総合評価 85 / 100点"
+      ],
+      "dialogue": [
+        {"speaker": "junior", "text": "先輩！AIに技術調査を頼むと、検索上位の浅いまとめばっかり返ってきて困ってるんです。"},
+        {"speaker": "lead", "text": "それなら今日紹介する imozuru を試してみて。MITライセンスの完全無料OSSで、今回の調査スコアは85点よ。"},
+        {"speaker": "junior", "text": "85点！いったい何ができるツールなんですか？"}
+      ]
+    },
+    "problem": {
+      "title": "なぜ通常の AI 検索だけでは不十分なのか？",
+      "painPoints": [
+        "検索上位の数記事だけを読んで即座に要約しがち",
+        "専門用語を外すと二次資料の孫引きになる",
+        "元論文や一次出典までの追跡・裏付けが弱い"
+      ],
+      "solutionSteps": [
+        "図書館情報学の探索理論に基づき用語・人物・媒体を地図化",
+        "6つの探索ルート（R1〜R6）で並列サブエージェントが一次資料を収集",
+        "原文を要約せずローカルの sources/ に丸ごと保存",
+        "行番号ベースで引用を機械照合し、裏付け済みの解説を生成"
+      ],
+      "dialogue": [
+        {"speaker": "lead", "text": "普通のAI検索は上位の数記事だけ読んで要約するから、専門用語を外したり二次資料の孫引きになりやすいの。"},
+        {"speaker": "junior", "text": "たしかに、元論文まで追ってくれないことが多いですよね。"},
+        {"speaker": "lead", "text": "imozuru は図書館情報学の探索理論をベースに、用語や著者、引用を芋づる式にたどって一次資料の原文を丸ごとローカルに保存してくれるわ。"}
+      ]
+    },
+    "features": {
+      "title": "imozuru を支える 3 つの主要機能",
+      "items": [
+        {
+          "title": "3段階ギア構成（Gear 1〜3）",
+          "summary": "軽い語彙把握（Gear 1）から深い網羅調査（Gear 2）、統合・監査（Gear 3）へ自動昇格。"
+        },
+        {
+          "title": "要約禁止＆行番号照合",
+          "summary": "原文を不変ストアに保存し、指定行に一字一句存在しない引用が1件でもあればHTML生成を停止。"
+        },
+        {
+          "title": "相棒スキル imogui",
+          "summary": "台帳・数値検算・4問盲検監査を通して、検証済みの洞察レポートと知識の地図を構築。"
+        }
+      ],
+      "architectureNote": "Claude Code / Codex CLI / Antigravity 対応。4層ローカルワークスペース＋Python標準ライブラリCLIで構成。",
+      "dialogue": [
+        {"speaker": "lead", "text": "特に強いのが3つの仕組み。まず調査の深さに応じて自動で切り替わる3段階ギア構成。"},
+        {"speaker": "junior", "text": "軽い調べ物からガチ調査まで自動で伸びてくれるんですね！"},
+        {"speaker": "lead", "text": "2つ目は要約禁止の原文保存と行番号ベースの機械照合。さらに相棒スキルの imogui が台帳と盲検監査で検証済みのレポートに統合してくれるわ。"}
+      ]
+    },
+    "quickstart": {
+      "title": "セットアップとクイックスタート",
+      "prerequisites": [
+        "Python 3.10 以上（標準ライブラリのみで動作）",
+        "Claude Code / Codex CLI / Antigravity 等の対応エージェント",
+        "アカウント登録・API キー不要（OpenAlex もキー不要）"
+      ],
+      "commands": [
+        "npx skills add MaryCache/imozuru",
+        "/plugin marketplace add MaryCache/imozuru",
+        "/plugin install imozuru@imozuru"
+      ],
+      "note": "PDF抽出やOCRを使う場合のみ pdftotext / pdfminer.six 等を追加導入",
+      "dialogue": [
+        {"speaker": "junior", "text": "仕組みがすごすぎて、セットアップ大変そうじゃないですか？"},
+        {"speaker": "lead", "text": "それが意外とかんたん。Python 3.10以上の標準ライブラリだけで動いて、APIキーも不要よ。"},
+        {"speaker": "junior", "text": "えっ、依存ライブラリなし！？"},
+        {"speaker": "lead", "text": "Claude Code や Codex CLI なら、画面のインストールコマンド一発ですぐ使い始められるわ。"}
+      ]
+    },
+    "evaluation": {
+      "title": "本音の評価（Pros / Cons）と関連ツール",
+      "score": 85,
+      "plusPoints": [
+        {"point": 6, "reason": "原文保存＋行番号照合＋4問盲検監査でハルシネーションを機械的に防止"},
+        {"point": 5, "reason": "図書館情報学に基づく体系的な探索設計と充実した日本語ドキュメント"},
+        {"point": 4, "reason": "MIT OSS・完全無料・Python標準ライブラリのみで依存負担が極小"}
+      ],
+      "minusPoints": [
+        {"point": -2, "reason": "Gear 2〜3 の深い探索ではトークン消費量と実行時間が大きくなりやすい"},
+        {"point": -2, "reason": "Paywall・ログイン壁・画像主体の資料は手動取り込み（ingest.py）が必要"}
+      ],
+      "relatedTools": ["Claude Code", "OpenAI Codex CLI", "Antigravity CLI", "Agent Skills", "Perplexity"],
+      "dialogue": [
+        {"speaker": "lead", "text": "ただ、良いことばかりじゃないわ。深いギアで並列検索と監査を回すから、トークン消費と実行時間は重くなりがち。"},
+        {"speaker": "junior", "text": "うわ、それ導入前に聞いてよかったです！"},
+        {"speaker": "lead", "text": "ペイウォールやログイン壁のある資料も手動取り込みが必要ね。でも一次資料の裏付けを強制できる独自性は抜群だから、厳密な調査には本当に頼れるわよ。"}
+      ]
+    },
+    "closing": {
+      "title": "まとめ & 詳細レポート",
+      "summary": "手早い調べ物は通常検索、根拠を厳密に固めたい技術調査は imozuru ―― 目的に応じた使い分けがベスト。",
+      "cta": "詳しい比較表・導入コマンドは概要欄の調査レポートへ！",
+      "dialogue": [
+        {"speaker": "junior", "text": "なるほど、手早く済ませたい時は通常検索、根拠をしっかり固めたい時は imozuru って使い分ければ良さそうですね！"},
+        {"speaker": "lead", "text": "その通り。詳しい比較表やコピペ用の導入コマンドは、概要欄の調査レポートにまとめてあるからチェックしてみてね。"},
+        {"speaker": "junior", "text": "チャンネル登録と高評価もよろしくお願いします！"}
+      ]
+    }
+  },
+  "audio": {
+    "bgm": "media/bgm-theme.mp3",
+    "narrationSegments": []
+  }
+}
