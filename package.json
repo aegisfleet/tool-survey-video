@@ -1,0 +1,23 @@
+{
+  "name": "tool-survey-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Remotion 16:9 YouTube explainer video templates generated from tool-survey-report Markdown reports.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "parse": "node scripts/parse-report.mjs",
+    "render": "node scripts/render.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}

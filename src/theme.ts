@@ -1,0 +1,18 @@
+export const THEME = {
+  bgDark: '#0B1020',
+  bgPanel: '#131B31',
+  bgCard: 'rgba(20, 29, 52, 0.88)',
+  bgCardLight: 'rgba(30, 41, 72, 0.72)',
+  border: 'rgba(148, 163, 184, 0.22)',
+  borderStrong: 'rgba(99, 102, 241, 0.48)',
+  textPrimary: '#F8FAFC',
+  textSecondary: '#CBD5E1',
+  textMuted: '#94A3B8',
+  indigo: '#6366F1',
+  cyan: '#22D3EE',
+  emerald: '#10B981',
+  amber: '#F59E0B',
+  rose: '#F43F5E',
+  fontFamily: "'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif",
+  monoFamily: "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace",
+} as const;
