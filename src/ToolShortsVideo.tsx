@@ -346,7 +346,7 @@ const ShortsCutIn: React.FC<{line: DialogueLine | null; localFrame: number; line
   );
 };
 
-// Vertical Opener Scene (2.8s high-impact Shorts hook)
+// Vertical Opener Scene (high-impact 3-zone Shorts hook filling top-to-bottom safe area)
 const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: number}> = ({
   props,
   durationInFrames,
@@ -356,83 +356,462 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
   const opener = props.scenes.opener;
   const phase2Start = Math.round(durationInFrames * (opener?.audioSwitchRatio ?? 0.46));
   const isPhase2 = frame >= phase2Start;
+  const phaseFrame = isPhase2 ? frame - phase2Start : frame;
+
   const pop = spring({
-    frame: isPhase2 ? frame - phase2Start : frame,
+    frame: phaseFrame,
     fps,
-    config: {damping: 14, stiffness: 220},
+    config: {damping: 13, stiffness: 220},
   });
+  const headerSlide = spring({
+    frame,
+    fps,
+    config: {damping: 16, stiffness: 180},
+  });
+  const flashOpacity = isPhase2
+    ? interpolate(phaseFrame, [0, 8], [0.34, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})
+    : 0;
+  const subtleZoom = interpolate(
+    frame,
+    [0, phase2Start],
+    [1.0, 1.03],
+    {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
+  );
+  const pulse = interpolate(Math.sin(frame * 0.22), [-1, 1], [0.55, 1]);
+
   const leadSrc = resolveAvatar(props.characters.lead, isPhase2 ? 'explain' : 'caution');
   const juniorSrc = resolveAvatar(props.characters.junior, isPhase2 ? 'sparkle' : 'surprised');
 
+  const phaseColor = isPhase2 ? S.ok : S.ng;
+  const phaseSoft = isPhase2 ? S.okSoft : S.ngSoft;
+  const painChips = (props.scenes.problem?.painPoints ?? []).slice(0, 2);
+  const highlightChips = (props.scenes.hook?.highlights ?? []).slice(0, 2);
+
   return (
-    <AbsoluteFill style={{fontFamily: FONT}}>
+    <AbsoluteFill style={{fontFamily: FONT, overflow: 'hidden'}}>
       <ShortsBackdrop omniVideo={opener?.omniVideo} />
+
+      {/* Phase-reactive radial spotlight + subtle tech grid */}
+      <AbsoluteFill
+        style={{
+          background: isPhase2
+            ? 'radial-gradient(circle at 50% 24%, rgba(52,211,153,0.20) 0%, rgba(245,158,11,0.10) 36%, rgba(18,19,22,0) 70%)'
+            : 'radial-gradient(circle at 50% 24%, rgba(248,113,113,0.22) 0%, rgba(245,158,11,0.06) 38%, rgba(18,19,22,0) 70%)',
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          backgroundImage: isPhase2
+            ? 'linear-gradient(rgba(52,211,153,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,0.055) 1px, transparent 1px)'
+            : 'linear-gradient(rgba(248,113,113,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(248,113,113,0.055) 1px, transparent 1px)',
+          backgroundSize: '64px 64px',
+        }}
+      />
+
+      {/* Viewfinder corner brackets framing the active Shorts safe zone */}
+      <div style={{position: 'absolute', top: 88, left: 30, right: 30, bottom: 314, pointerEvents: 'none'}}>
+        <div style={{position: 'absolute', top: 0, left: 0, width: 34, height: 34, borderTop: `3px solid ${phaseColor}`, borderLeft: `3px solid ${phaseColor}`, opacity: 0.65}} />
+        <div style={{position: 'absolute', top: 0, right: 0, width: 34, height: 34, borderTop: `3px solid ${phaseColor}`, borderRight: `3px solid ${phaseColor}`, opacity: 0.65}} />
+        <div style={{position: 'absolute', bottom: 0, left: 0, width: 34, height: 34, borderBottom: `3px solid ${phaseColor}`, borderLeft: `3px solid ${phaseColor}`, opacity: 0.65}} />
+        <div style={{position: 'absolute', bottom: 0, right: 0, width: 34, height: 34, borderBottom: `3px solid ${phaseColor}`, borderRight: `3px solid ${phaseColor}`, opacity: 0.65}} />
+      </div>
+
+      {/* Main 3-zone vertical layout inside Shorts safe area (top: 108px, bottom: 330px) */}
       <div
         style={{
           position: 'absolute',
-          top: 150,
-          left: 48,
-          right: 48,
-          bottom: 340,
+          top: 108,
+          left: 44,
+          right: 44,
+          bottom: 330,
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          gap: 32,
-          textAlign: 'center',
+          justifyContent: 'space-between',
+          gap: 24,
         }}
       >
+        {/* ZONE 1: Top Tool Title Banner & Phase Step Indicator */}
         <div
           style={{
-            backgroundColor: isPhase2 ? S.okSoft : S.ngSoft,
-            border: `2px solid ${isPhase2 ? S.ok : S.ng}`,
-            color: isPhase2 ? S.ok : S.ng,
-            fontSize: 30,
-            fontWeight: 900,
-            padding: '10px 32px',
-            borderRadius: 999,
-            letterSpacing: '0.08em',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+            transform: `translateY(${interpolate(headerSlide, [0, 1], [-18, 0])}px)`,
+            opacity: interpolate(headerSlide, [0, 1], [0.2, 1]),
           }}
         >
-          {isPhase2 ? (opener?.okLabel ?? 'OK！結論から') : (opener?.ngLabel ?? 'NG パターン')}
-        </div>
+          {/* Status bar row */}
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                backgroundColor: 'rgba(27, 29, 35, 0.92)',
+                border: `1.5px solid ${S.accentBorder}`,
+                borderRadius: 999,
+                padding: '8px 20px',
+              }}
+            >
+              <span
+                style={{
+                  width: 11,
+                  height: 11,
+                  borderRadius: '50%',
+                  backgroundColor: S.accent,
+                  opacity: pulse,
+                }}
+              />
+              <span
+                style={{
+                  fontFamily: MONO,
+                  fontSize: 20,
+                  fontWeight: 800,
+                  color: S.accent,
+                  letterSpacing: '0.08em',
+                }}
+              >
+                TOOL SURVEY
+              </span>
+              {props.meta.isOss && (
+                <span
+                  style={{
+                    fontSize: 18,
+                    fontWeight: 900,
+                    color: '#111216',
+                    backgroundColor: S.ok,
+                    padding: '2px 10px',
+                    borderRadius: 999,
+                  }}
+                >
+                  OSS
+                </span>
+              )}
+              {props.meta.startingPrice && (
+                <span style={{fontSize: 19, fontWeight: 700, color: S.text}}>
+                  {props.meta.startingPrice}
+                </span>
+              )}
+            </div>
 
-        <div
-          style={{
-            fontSize: isPhase2 ? 64 : 56,
-            lineHeight: 1.28,
-            fontWeight: 900,
-            color: S.text,
-            transform: `scale(${interpolate(pop, [0, 1], [0.9, 1])})`,
-            padding: '0 12px',
-          }}
-        >
-          {isPhase2
-            ? (opener?.okConclusion ?? props.meta.toolName)
-            : (opener?.ngQuestion ?? props.scenes.hook.headline)}
-        </div>
+            {/* 2-step phase switcher pill */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                backgroundColor: 'rgba(27, 29, 35, 0.92)',
+                border: `1.5px solid ${S.borderBright}`,
+                borderRadius: 999,
+                padding: '6px 10px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 18,
+                  fontWeight: 900,
+                  padding: '4px 14px',
+                  borderRadius: 999,
+                  backgroundColor: !isPhase2 ? S.ng : 'transparent',
+                  color: !isPhase2 ? '#111216' : S.textMuted,
+                }}
+              >
+                01 課題
+              </span>
+              <span
+                style={{
+                  fontSize: 18,
+                  fontWeight: 900,
+                  padding: '4px 14px',
+                  borderRadius: 999,
+                  backgroundColor: isPhase2 ? S.ok : 'transparent',
+                  color: isPhase2 ? '#111216' : S.textMuted,
+                }}
+              >
+                02 結論
+              </span>
+            </div>
+          </div>
 
-        {isPhase2 && (
+          {/* Hero Tool Name Card */}
           <div
             style={{
-              backgroundColor: S.accentSoft,
-              border: `2px solid ${S.accentBorder}`,
-              borderRadius: 20,
-              padding: '18px 30px',
-              fontSize: 34,
-              fontWeight: 800,
-              color: S.accent,
+              backgroundColor: 'rgba(27, 29, 35, 0.92)',
+              border: `1.5px solid ${S.borderBright}`,
+              borderLeft: `9px solid ${S.accent}`,
+              borderRadius: 22,
+              padding: '22px 28px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              boxShadow: '0 14px 36px rgba(0,0,0,0.45)',
             }}
           >
-            {opener?.okSubtext ?? props.scenes.hook.subheadline}
+            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
+              <span
+                style={{
+                  fontSize: 22,
+                  fontWeight: 800,
+                  color: S.accent,
+                  letterSpacing: '0.03em',
+                }}
+              >
+                {props.meta.category}
+              </span>
+              {props.meta.developer && (
+                <span style={{fontSize: 20, fontWeight: 600, color: S.textMuted}}>
+                  by {props.meta.developer}
+                </span>
+              )}
+            </div>
+            <div
+              style={{
+                fontSize: 60,
+                fontWeight: 900,
+                color: S.text,
+                lineHeight: 1.12,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              {props.meta.toolName}
+            </div>
           </div>
-        )}
+        </div>
 
-        <div style={{display: 'flex', gap: 36, marginTop: 24, alignItems: 'flex-end'}}>
-          {leadSrc && <Img src={leadSrc} style={{height: 300, objectFit: 'contain'}} />}
-          {juniorSrc && <Img src={juniorSrc} style={{height: 300, objectFit: 'contain'}} />}
+        {/* ZONE 2: High-Impact Main Hook Card */}
+        <div
+          style={{
+            background: isPhase2
+              ? 'linear-gradient(180deg, rgba(24,38,34,0.94) 0%, rgba(22,25,32,0.96) 100%)'
+              : 'linear-gradient(180deg, rgba(42,24,28,0.94) 0%, rgba(22,24,30,0.96) 100%)',
+            border: `2.5px solid ${phaseColor}`,
+            borderRadius: 28,
+            padding: '32px 32px 28px',
+            boxShadow: isPhase2
+              ? '0 20px 50px rgba(52, 211, 153, 0.16), 0 14px 36px rgba(0, 0, 0, 0.55)'
+              : '0 20px 50px rgba(248, 113, 113, 0.16), 0 14px 36px rgba(0, 0, 0, 0.55)',
+            transform: `scale(${isPhase2 ? interpolate(pop, [0, 1], [1.06, 1]) : subtleZoom * interpolate(pop, [0, 1], [0.94, 1])})`,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 24,
+          }}
+        >
+          {/* Icon + Phase Label */}
+          <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
+            <div
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: 18,
+                backgroundColor: phaseColor,
+                color: '#111216',
+                fontSize: 40,
+                fontWeight: 900,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {isPhase2 ? '✓' : '✕'}
+            </div>
+            <div
+              style={{
+                backgroundColor: phaseSoft,
+                border: `2px solid ${phaseColor}`,
+                color: phaseColor,
+                fontSize: 30,
+                fontWeight: 900,
+                padding: '10px 28px',
+                borderRadius: 999,
+                letterSpacing: '0.06em',
+              }}
+            >
+              {isPhase2 ? (opener?.okLabel ?? 'OK！結論から') : (opener?.ngLabel ?? 'NG パターン')}
+            </div>
+          </div>
+
+          {/* Main Hook Copy with balanced line wrapping */}
+          <div
+            style={{
+              fontSize: isPhase2 ? 54 : 50,
+              lineHeight: 1.32,
+              fontWeight: 900,
+              color: S.text,
+              letterSpacing: '-0.01em',
+              textWrap: 'balance',
+            }}
+          >
+            {isPhase2
+              ? (opener?.okConclusion ?? props.meta.toolName)
+              : (opener?.ngQuestion ?? props.scenes.hook.headline)}
+          </div>
+
+          {/* Supporting Context Chips */}
+          {!isPhase2 ? (
+            painChips.length > 0 ? (
+              <div style={{display: 'flex', flexDirection: 'column', gap: 12, marginTop: 4}}>
+                {painChips.map((pain, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 14,
+                      backgroundColor: 'rgba(248, 113, 113, 0.10)',
+                      border: `1.5px solid ${S.ngBorder}`,
+                      borderRadius: 14,
+                      padding: '12px 18px',
+                    }}
+                  >
+                    <span style={{fontSize: 24, fontWeight: 900, color: S.ng, flexShrink: 0}}>!</span>
+                    <span
+                      style={{
+                        fontSize: 25,
+                        fontWeight: 700,
+                        color: S.textSub,
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {pain}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null
+          ) : (
+            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+              <div
+                style={{
+                  backgroundColor: S.accentSoft,
+                  border: `2px solid ${S.accentBorder}`,
+                  borderRadius: 18,
+                  padding: '16px 24px',
+                  fontSize: 32,
+                  fontWeight: 900,
+                  color: S.accent,
+                  lineHeight: 1.35,
+                  textWrap: 'balance',
+                }}
+              >
+                {opener?.okSubtext ?? props.scenes.hook.subheadline}
+              </div>
+              {highlightChips.length > 0 && (
+                <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+                  {highlightChips.map((hl, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        backgroundColor: 'rgba(52, 211, 153, 0.09)',
+                        border: `1.5px solid ${S.okBorder}`,
+                        borderRadius: 14,
+                        padding: '10px 18px',
+                      }}
+                    >
+                      <span style={{fontSize: 22, fontWeight: 900, color: S.ok, flexShrink: 0}}>✓</span>
+                      <span style={{fontSize: 24, fontWeight: 700, color: S.text, lineHeight: 1.3}}>
+                        {hl}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* ZONE 3: Bottom Character Stage (anchored right above bottom Shorts UI safe zone) */}
+        <div
+          style={{
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
+          {/* Ambient glow behind characters */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 18,
+              left: '10%',
+              right: '10%',
+              height: 120,
+              borderRadius: '50%',
+              background: isPhase2
+                ? 'radial-gradient(ellipse at center, rgba(245,158,11,0.22) 0%, rgba(18,19,22,0) 72%)'
+                : 'radial-gradient(ellipse at center, rgba(248,113,113,0.20) 0%, rgba(18,19,22,0) 72%)',
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-around',
+              alignItems: 'flex-end',
+              width: '100%',
+              height: 360,
+              padding: '0 24px',
+            }}
+          >
+            {leadSrc && (
+              <Img
+                src={leadSrc}
+                style={{
+                  height: 356,
+                  objectFit: 'contain',
+                  filter: 'drop-shadow(0 16px 32px rgba(0,0,0,0.6))',
+                  transform: `translateY(${isPhase2 ? interpolate(pop, [0, 1], [18, 0]) : 0}px)`,
+                }}
+              />
+            )}
+            {juniorSrc && (
+              <Img
+                src={juniorSrc}
+                style={{
+                  height: 356,
+                  objectFit: 'contain',
+                  filter: 'drop-shadow(0 16px 32px rgba(0,0,0,0.6))',
+                  transform: `translateY(${isPhase2 ? interpolate(pop, [0, 1], [18, 0]) : 0}px)`,
+                }}
+              />
+            )}
+          </div>
+          {/* Grounding stage bar with character badges */}
+          <div
+            style={{
+              width: '100%',
+              backgroundColor: 'rgba(20, 22, 28, 0.94)',
+              border: `1.5px solid ${S.borderBright}`,
+              borderTop: `3px solid ${phaseColor}`,
+              borderRadius: 16,
+              padding: '10px 28px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+              <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.accent}} />
+              <span style={{fontSize: 22, fontWeight: 800, color: S.text}}>{props.characters.lead.name}</span>
+              <span style={{fontSize: 18, fontWeight: 600, color: S.textMuted}}>{props.characters.lead.roleLabel}</span>
+            </div>
+            <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+              <span style={{fontSize: 18, fontWeight: 600, color: S.textMuted}}>{props.characters.junior.roleLabel}</span>
+              <span style={{fontSize: 22, fontWeight: 800, color: S.text}}>{props.characters.junior.name}</span>
+              <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.cyan}} />
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Phase 2 impact flash */}
+      {flashOpacity > 0 && (
+        <AbsoluteFill style={{backgroundColor: '#FFFFFF', opacity: flashOpacity, pointerEvents: 'none'}} />
+      )}
     </AbsoluteFill>
   );
 };
