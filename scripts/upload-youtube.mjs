@@ -30,6 +30,7 @@ const REDIRECT_URI = `http://127.0.0.1:${REDIRECT_PORT}/oauth2callback`;
 
 const SCOPES = [
   "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube",
   "https://www.googleapis.com/auth/youtube.readonly",
 ];
 
@@ -52,6 +53,7 @@ function parseArgs(argv) {
     description: "",
     tags: "",
     code: "",
+    update: "",
   };
 
   for (let i = 2; i < argv.length; i++) {
@@ -113,6 +115,9 @@ function parseArgs(argv) {
         break;
       case "--code":
         args.code = next();
+        break;
+      case "--update":
+        args.update = next();
         break;
       case "-h":
       case "--help":
@@ -588,10 +593,55 @@ async function runUpload(args) {
   }
 }
 
+async function runUpdate(args) {
+  const meta = buildMetadataFromProps(args);
+  if (args.dryRun) {
+    console.log("=== YouTube Update Dry Run ===");
+    console.log(`Video ID:    ${args.update}`);
+    console.log(`Title:       ${meta.title}`);
+    console.log(`Tags:        ${meta.tags.join(", ")}`);
+    console.log("--- Description ---");
+    console.log(meta.description);
+    return;
+  }
+  const client = loadClientConfig(args.clientSecret);
+  const token = await getValidToken(client, args.tokenPath);
+  const channel = await fetchMyChannel(token.access_token);
+  if (args.channelId && channel.id !== args.channelId) {
+    throw new Error(`Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`);
+  }
+  const res = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet", {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token.access_token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      id: args.update,
+      snippet: {
+        title: meta.title,
+        description: meta.description,
+        tags: meta.tags,
+        categoryId: args.categoryId,
+        defaultLanguage: args.language,
+        defaultAudioLanguage: args.language,
+      },
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(`Video update failed (${res.status}): ${JSON.stringify(data)}`);
+  }
+  console.log(`Updated video ${args.update} successfully!`);
+  console.log(`  Studio URL: https://studio.youtube.com/video/${args.update}/edit`);
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   if (args.auth) {
     await runAuth(args);
+  } else if (args.update) {
+    await runUpdate(args);
   } else {
     await runUpload(args);
   }
