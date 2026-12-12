@@ -9,7 +9,8 @@
     "render": "node scripts/render.mjs",
     "typecheck": "tsc --noEmit",
     "upload": "node scripts/upload-youtube.mjs",
-    "validate": "node scripts/validate-props.mjs"
+    "validate": "node scripts/validate-props.mjs",
+    "render:colab": "python3 scripts/render-colab.py"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",

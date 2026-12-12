@@ -25,13 +25,22 @@ const getArg = (name) => {
 const hasFlag = (name) => args.includes(`--${name}`);
 
 const comp = getArg('comp');
+const compsArg = getArg('comps');
 const propsPath = getArg('props');
 const outPath = getArg('out');
 const previewMode = hasFlag('preview');
+const prepareBundleDir = getArg('prepare-bundle');
+const concurrencyArg = getArg('concurrency');
 
-if (!comp || !propsPath || !outPath) {
+const targetComps = compsArg
+  ? compsArg.split(',').map((s) => s.trim()).filter(Boolean)
+  : comp
+    ? [comp]
+    : [];
+
+if (targetComps.length === 0 || !propsPath || (!outPath && !prepareBundleDir)) {
   console.error(
-    'Usage: node scripts/render.mjs --comp ToolOverviewVideo|ToolShortsVideo|ToolThumbnail --props <props.json> --out <out.mp4|out.png> [--preview]',
+    'Usage: node scripts/render.mjs --comp ToolOverviewVideo|ToolShortsVideo|ToolThumbnail --props <props.json> --out <out.mp4|out.png> [--preview] [--concurrency <n>] [--prepare-bundle <dir>] [--comps A,B]',
   );
   process.exit(1);
 }
@@ -60,6 +69,8 @@ const resolveExistingFile = (value) => {
   );
 };
 
+const usedStagedNames = new Set();
+
 const stage = (value) => {
   if (typeof value !== 'string' || value.trim().length === 0) return value;
   const found = resolveExistingFile(value);
@@ -67,6 +78,7 @@ const stage = (value) => {
   const hash = createHash('sha1').update(found).digest('hex').slice(0, 8);
   const name = `${hash}-${path.basename(found)}`;
   fs.copyFileSync(found, path.join(stagedDir, name));
+  usedStagedNames.add(name);
   return `staged/${name}`;
 };
 
@@ -129,6 +141,7 @@ const stageNormalizedSpeech = (value) => {
   console.log(
     `[audio-ok] ${path.basename(found)}: ${before.meanDb.toFixed(1)} dB -> ${after.meanDb.toFixed(1)} dB (peak ${after.maxDb?.toFixed(1) ?? '?'} dB)`,
   );
+  usedStagedNames.add(name);
   return `staged/${name}`;
 };
 
@@ -174,8 +187,11 @@ if (props.audio?.se && typeof props.audio.se === 'object') {
   }
 }
 
-const isStill = comp === 'ToolThumbnail';
-const isShorts = comp === 'ToolShortsVideo';
+const hasOverview = targetComps.includes('ToolOverviewVideo');
+const hasShorts = targetComps.includes('ToolShortsVideo');
+const hasThumbnail = targetComps.includes('ToolThumbnail');
+const isStill = targetComps.length === 1 && hasThumbnail;
+const isShorts = targetComps.length === 1 && hasShorts;
 const FPS = 30;
 const DEFAULT_LINE_PAUSE_SEC = 0.28;
 const DEFAULT_OPENER_SEC = 2.8;
@@ -289,12 +305,89 @@ if (!isStill) {
     cursor += Math.round(endingSec * FPS);
   }
 
+  const computedOverviewFrames = cursor;
+  chaptersTxt = lines.join('\n') + '\n';
   if (!isShorts) {
-    props.durationInFrames = cursor;
-    chaptersTxt = lines.join('\n') + '\n';
+    props.durationInFrames = computedOverviewFrames;
   } else {
     delete props.durationInFrames;
   }
+}
+
+const env = {
+  ...process.env,
+  NODE_OPTIONS: [process.env.NODE_OPTIONS, '--dns-result-order=ipv4first'].filter(Boolean).join(' '),
+};
+
+if (prepareBundleDir) {
+  const prepAbs = path.resolve(prepareBundleDir);
+  const bundleDir = path.join(prepAbs, 'bundle');
+  fs.rmSync(prepAbs, {recursive: true, force: true});
+  fs.mkdirSync(prepAbs, {recursive: true});
+
+  const bundleRes = spawnSync(
+    'npx',
+    ['remotion', 'bundle', 'src/index.ts', `--out-dir=${bundleDir}`],
+    {cwd: root, stdio: 'inherit', env},
+  );
+  if (bundleRes.status !== 0) {
+    console.error(`Bundle failed (exit ${bundleRes.status})`);
+    process.exit(bundleRes.status ?? 1);
+  }
+
+  // Prune stale staged files and unused static assets so remote upload stays lean
+  for (const rel of [path.join('public', 'staged'), 'staged']) {
+    const dir = path.join(bundleDir, rel);
+    if (fs.existsSync(dir)) {
+      for (const entry of fs.readdirSync(dir)) {
+        if (!usedStagedNames.has(entry)) {
+          fs.rmSync(path.join(dir, entry), {recursive: true, force: true});
+        }
+      }
+    }
+  }
+  if (!hasThumbnail) {
+    for (const rel of [path.join('public', 'thumbnails'), 'thumbnails']) {
+      fs.rmSync(path.join(bundleDir, rel), {recursive: true, force: true});
+    }
+  }
+  if (!hasOverview) {
+    for (const f of ['op-omni-bg.mp4', 'ed-omni-bg.mp4']) {
+      for (const rel of [path.join('public', 'media', f), path.join('media', f)]) {
+        fs.rmSync(path.join(bundleDir, rel), {force: true});
+      }
+    }
+  }
+
+  const propsByComp = {};
+  for (const c of targetComps) {
+    const cloned = structuredClone(props);
+    if (c === 'ToolShortsVideo') {
+      delete cloned.durationInFrames;
+    }
+    const fname = `props-${c}.json`;
+    fs.writeFileSync(path.join(prepAbs, fname), JSON.stringify(cloned));
+    propsByComp[c] = fname;
+  }
+  fs.writeFileSync(path.join(prepAbs, 'props.json'), JSON.stringify(props));
+  fs.writeFileSync(
+    path.join(prepAbs, 'meta.json'),
+    JSON.stringify(
+      {
+        comp: targetComps[0],
+        comps: targetComps,
+        propsByComp,
+        isStill,
+        isShorts,
+        previewMode,
+        chaptersTxt: hasOverview ? chaptersTxt : '',
+      },
+      null,
+      2,
+    ),
+  );
+  console.log(`Prepared bundle (${targetComps.join(', ')}): ${prepAbs}`);
+  process.exit(0);
 }
 
 const tmpProps = path.join(stagedDir, `props-${Date.now()}.json`);
@@ -314,12 +407,8 @@ const remotionArgs = isStill
       '--codec=h264',
       '--crf=18',
       ...(previewMode ? ['--scale=0.5'] : []),
+      ...(concurrencyArg ? [`--concurrency=${concurrencyArg}`] : []),
     ];
-
-const env = {
-  ...process.env,
-  NODE_OPTIONS: [process.env.NODE_OPTIONS, '--dns-result-order=ipv4first'].filter(Boolean).join(' '),
-};
 
 const result = spawnSync('npx', remotionArgs, {cwd: root, stdio: 'inherit', env});
 fs.rmSync(tmpProps, {force: true});

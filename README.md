@@ -60,6 +60,27 @@ npm run render -- --comp ToolOverviewVideo --props sample/props-imozuru.json --o
 npm run render -- --comp ToolThumbnail --props sample/props-imozuru.json --out out/imozuru_thumbnail.png
 ```
 
+### 4. Google Colab で高速リモート書き出し（横長 16:9 ＋ 縦長 Shorts 一括対応）
+
+低スペックな VM やローカル端末ではフルHD書き出しに時間がかかるため、Google Colab MCP 経由で **CPU High-RAM（8 vCPU / 50 GiB RAM）** の一時ランタイムを起動し、共有バンドルを1回だけアップロードして **16:9 本編と 9:16 ショート動画を同一ランタイム内で連続書き出し**できます。書き出し完了・エラー・中断（`SIGINT`/`SIGTERM`）のいずれの場合も `finally` でランタイムを自動削除します。
+
+```bash
+# 推奨: 1回の Colab セッションで 16:9 本編 ＋ 9:16 ショート動画を一括書き出し（チャプターも自動出力）
+npm run render:colab -- \
+  --props sample/props-imozuru.json \
+  --job ToolOverviewVideo:out/imozuru.mp4 \
+  --job ToolShortsVideo:out/imozuru_shorts.mp4
+
+# 単一コンポジション書き出し
+npm run render:colab -- \
+  --comp ToolShortsVideo \
+  --props sample/props-imozuru.json \
+  --out out/imozuru_shorts.mp4
+```
+
+- 認証は `COLAB_ACCESS_TOKEN`、`google-colab-cli` の OAuth2 認証情報、または ADC（`gcloud auth application-default login`）を自動参照します（長時間実行中の 401 トークン失効時も自動リフレッシュ対応）。
+- 既定は `--variant cpu --shape auto`（`SHAPE_HIGHMEM` 優先 → 空きがなければ `SHAPE_STANDARD` へ自動フォールバック、最大 5 分間リトライ）。GPU を試す場合は `--variant gpu --accel T4` 等を指定できます。
+
 Remotion Studio でブラウザプレビューする場合:
 
 ```bash
