@@ -111,6 +111,17 @@ if need_node:
     )
     print("INSTALLED_NODE=" + subprocess.check_output(["node", "-v"], text=True).strip())
 
+has_ja = bool(shutil.which("fc-list")) and bool(subprocess.run(["fc-list", ":lang=ja"], capture_output=True, text=True).stdout.strip())
+if not has_ja:
+    print("Installing fonts-noto-cjk for Japanese text rendering...")
+    subprocess.run(
+        "apt-get update -qq && apt-get install -y -qq fonts-noto-cjk fontconfig && fc-cache -f",
+        shell=True,
+        check=True,
+    )
+    ja_after = subprocess.run(["fc-list", ":lang=ja"], capture_output=True, text=True)
+    print(f"INSTALLED_JA_FONTS count={{len(ja_after.stdout.strip().splitlines())}}")
+
 runner_dir = "/content/remotion-runner"
 os.makedirs(runner_dir, exist_ok=True)
 if not os.path.exists(os.path.join(runner_dir, "package.json")):
