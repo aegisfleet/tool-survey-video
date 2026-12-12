@@ -44,7 +44,8 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from colab_mcp import ColabMCPClient, DEFAULT_QUOTA_PROJECT  # noqa: E402
 
-VALID_COMPS = {"ToolOverviewVideo", "ToolShortsVideo", "ToolThumbnail"}
+VALID_COMPS = {"ToolOverviewVideo", "ToolShortsVideo", "ToolThumbnail", "ToolShortsThumbnail"}
+STILL_COMPS = {"ToolThumbnail", "ToolShortsThumbnail"}
 
 
 def get_remotion_version() -> str:
@@ -161,7 +162,7 @@ for j in jobs:
 
 job_cmds = []
 for j in jobs:
-    is_still = j["comp"] == "ToolThumbnail"
+    is_still = j["comp"] in {"ToolThumbnail", "ToolShortsThumbnail"}
     subcmd = "still" if is_still else "render"
     cmd = [
         remotion_bin,
@@ -315,7 +316,7 @@ def resolve_jobs(args: argparse.Namespace) -> list[dict[str, Any]]:
             if comp_name not in VALID_COMPS:
                 raise SystemExit(f"Unknown composition in --job: {comp_name} (valid: {sorted(VALID_COMPS)})")
             out_abs = Path(out_str.strip()).resolve()
-            ext = ".png" if comp_name == "ToolThumbnail" else ".mp4"
+            ext = ".png" if comp_name in STILL_COMPS else ".mp4"
             jobs.append(
                 {
                     "comp": comp_name,
@@ -327,7 +328,7 @@ def resolve_jobs(args: argparse.Namespace) -> list[dict[str, Any]]:
             )
     elif args.comp and args.out:
         out_abs = Path(args.out).resolve()
-        ext = ".png" if args.comp == "ToolThumbnail" else ".mp4"
+        ext = ".png" if args.comp in STILL_COMPS else ".mp4"
         jobs.append(
             {
                 "comp": args.comp,
@@ -553,7 +554,7 @@ def main() -> int:
                 chapters_path = j["local_out"].with_suffix(".chapters.txt")
                 chapters_path.write_text(chapters_txt, encoding="utf-8")
                 print(f"Chapters written: {chapters_path}", flush=True)
-            if j["comp"] != "ToolThumbnail":
+            if j["comp"] not in STILL_COMPS:
                 mean_db, max_db = detect_volume(j["local_out"])
                 if mean_db is not None:
                     print(

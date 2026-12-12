@@ -3,6 +3,7 @@ import {Composition, Still} from 'remotion';
 import {ToolOverviewVideo} from './ToolOverviewVideo';
 import {ToolShortsVideo} from './ToolShortsVideo';
 import {ToolThumbnail} from './ToolThumbnail';
+import {ToolShortsThumbnail} from './ToolShortsThumbnail';
 import {
   DEFAULT_ENDING_SEC,
   DEFAULT_OPENER_SEC,
@@ -244,6 +245,13 @@ export const RemotionRoot: React.FC = () => {
         component={ToolThumbnail}
         width={WIDTH}
         height={HEIGHT}
+        defaultProps={DEFAULT_PROPS}
+      />
+      <Still
+        id="ToolShortsThumbnail"
+        component={ToolShortsThumbnail}
+        width={SHORTS_WIDTH}
+        height={SHORTS_HEIGHT}
         defaultProps={DEFAULT_PROPS}
       />
     </>

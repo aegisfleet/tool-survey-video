@@ -40,7 +40,7 @@ const targetComps = compsArg
 
 if (targetComps.length === 0 || !propsPath || (!outPath && !prepareBundleDir)) {
   console.error(
-    'Usage: node scripts/render.mjs --comp ToolOverviewVideo|ToolShortsVideo|ToolThumbnail --props <props.json> --out <out.mp4|out.png> [--preview] [--concurrency <n>] [--prepare-bundle <dir>] [--comps A,B]',
+    'Usage: node scripts/render.mjs --comp ToolOverviewVideo|ToolShortsVideo|ToolThumbnail|ToolShortsThumbnail --props <props.json> --out <out.mp4|out.png> [--preview] [--concurrency <n>] [--prepare-bundle <dir>] [--comps A,B]',
   );
   process.exit(1);
 }
@@ -189,7 +189,7 @@ if (props.audio?.se && typeof props.audio.se === 'object') {
 
 const hasOverview = targetComps.includes('ToolOverviewVideo');
 const hasShorts = targetComps.includes('ToolShortsVideo');
-const hasThumbnail = targetComps.includes('ToolThumbnail');
+const hasThumbnail = targetComps.includes('ToolThumbnail') || targetComps.includes('ToolShortsThumbnail');
 const isStill = targetComps.length === 1 && hasThumbnail;
 const isShorts = targetComps.length === 1 && hasShorts;
 const FPS = 30;
