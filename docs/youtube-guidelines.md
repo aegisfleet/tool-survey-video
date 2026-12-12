@@ -1,6 +1,6 @@
-# YouTube タイトル・メタデータ運用ルール
+# YouTube チャンネル運営・メタデータ運用ルール
 
-YouTube チャンネル「ポちのツール情報紹介チャンネル」に公開する動画のタイトル・概要欄・タグ・サムネイルのブレを防ぐための標準ルールです。
+YouTube チャンネル **[ポちのツール情報紹介チャンネル（@pochitools）](https://youtube.com/@pochitools)** の運営および公開動画（タイトル・概要欄・タグ・サムネイル・チャンネルバナー）の品質を統一するための標準ルールです。
 `scripts/upload-youtube.mjs` の自動生成およびアップロード前チェックも本ルールに準拠しています。
 
 ## 1. タイトル命名規則
@@ -79,7 +79,7 @@ https://aegisfleet.github.io/tool-survey-report/reports/<slug>/
 
 - **タグ**: 6〜10 個（ツール名、関連技術・言語、比較対象、`開発ツール`、`OSS`、`技術解説` など）。
 - **サムネイル**:
-  - 横動画: 16:9 `ToolThumbnail`（PNG / 2MB 未満）
+  - 横動画: 16:9 `ToolThumbnail`（JPEG 推奨 / 2MB 未満）
   - ショート動画: 9:16 `ToolShortsThumbnail`（JPEG / 2MB 未満）
   - **429 レート制限対策**: `scripts/upload-youtube.mjs` は新規アップロード時に動画処理完了（`waitForVideoProcessed`）を待ってから 1 回だけ `thumbnails.set` を実行し、`429 uploadRateLimitExceeded` 発生時はリトライせず即停止します。試作・テスト用の仮アップロードでは `--no-thumbnail` を付けて日次サムネイル枠を温存してください。
 - **公開設定**: スクリプトからのアップロードは常に `--privacy private`（非公開）で行い、YouTube Studio で最終確認してから公開する。
@@ -92,3 +92,10 @@ https://aegisfleet.github.io/tool-survey-report/reports/<slug>/
 3. 概要欄の「詳細調査レポート URL」「公式リポジトリ URL」が `_reports/<slug>.md` の実URLと一致していること。
 4. サムネイル画像が指定されていること。
 5. アップロード後、`aegisfleet/tool-survey-report` の `_reports/<slug>.md` のフロントマター（`videos.youtube` / `videos.youtube_shorts`）に反映すること。
+
+## 5. チャンネルブランディング運用
+
+- **チャンネル URL**: `https://youtube.com/@pochitools`
+- **チャンネル説明文・キーワード**: チャンネルの方向性（AI・開発ツール3分解説、白石美咲×高橋翔太、Tool Survey Report 連動）に沿って管理し、YouTube Data API v3（`channels.update`）で更新する。
+- **チャンネルバナー**: `src/ChannelBanner.tsx`（`2560 × 1440 px`、JPEG 6 MB 未満）で管理し、モバイル対応セーフエリア（中央 `1546 × 423 px`）内にタイトル・ハンドル・キャラクターを収める。
+- **再生リスト・セクション**: 動画本数が増えた段階でテーマ別（通常解説・Shorts 等）に整理してチャンネルトップへ配置する。

@@ -2,7 +2,7 @@
   "name": "tool-survey-video",
   "version": "0.1.0",
   "private": true,
-  "description": "Remotion 16:9 YouTube explainer video templates generated from tool-survey-report Markdown reports.",
+  "description": "Official operations & Remotion video production repository for YouTube channel ポちのツール情報紹介チャンネル (@pochitools), synced with tool-survey-report.",
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "parse": "node scripts/parse-report.mjs",
