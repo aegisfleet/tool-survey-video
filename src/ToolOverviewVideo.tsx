@@ -1430,7 +1430,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
 
   // Collect all BGM brief silence windows ("一瞬無音→ドン") from opener + body DialogueLines
   const bgmMuteRanges: Array<[number, number]> = [];
-  if (openerChapter) {
+  if (openerChapter && !props.scenes.opener?.audioFile) {
     bgmMuteRanges.push([
       openerChapter.from + OPENER_SILENCE_START,
       openerChapter.from + OPENER_SILENCE_END,
@@ -1497,7 +1497,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
         if (ch.id === 'opener') {
           return (
             <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
-              <OpenerHookSlide props={props} />
+              <OpenerHookSlide props={props} durationInFrames={ch.durationInFrames} />
             </Sequence>
           );
         }
