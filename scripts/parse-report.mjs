@@ -166,14 +166,14 @@ const props = {
   },
   characters: {
     lead: {
-      name: '先輩',
-      roleLabel: 'テックリード',
+      name: '白石 美咲',
+      roleLabel: '解説・進行',
       avatar: 'characters/boss.png',
       accentColor: '#6366F1',
     },
     junior: {
-      name: '新人',
-      roleLabel: 'エンジニア',
+      name: '高橋 翔太',
+      roleLabel: '新人・質問役',
       avatar: 'characters/junior.png',
       accentColor: '#0EA5E9',
     },
