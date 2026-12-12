@@ -1416,38 +1416,71 @@ const ShortsChapterView: React.FC<{
 };
 
 
-const SHORTS_WIPE_FRAMES = 12;
+const SHORTS_WIPE_FRAMES = 18; // 0.60s diagonal sweep to give a clear breathing beat before body
 
-// Left-to-right wipe transition with subtle amber edge glow when entering body from opener hook
+// Top-left to bottom-right single glowing diagonal line wipe transition
 const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({enabled, children}) => {
   const localFrame = useCurrentFrame();
+  const {width, height} = useVideoConfig();
   if (!enabled || localFrame >= SHORTS_WIPE_FRAMES) {
     return <AbsoluteFill>{children}</AbsoluteFill>;
   }
   const raw = Math.max(0, Math.min(1, localFrame / SHORTS_WIPE_FRAMES));
-  // Ease-out cubic for snappy yet smooth left-to-right sweep
-  const p = 1 - Math.pow(1 - raw, 3);
-  const rightInsetPct = (1 - p) * 100;
+  // Smooth ease-in-out cubic for a deliberate, unhurried beat
+  const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+
+  // Sweep scalar s from 0 (top-left corner) to 2 (bottom-right corner) along x/W + y/H = s
+  const s = t * 2;
+  const xTop = Math.min(1, s) * 100;
+  const yRight = Math.max(0, s - 1) * 100;
+  const xBottom = Math.max(0, s - 1) * 100;
+  const yLeft = Math.min(1, s) * 100;
+  const clipPoly = `polygon(0% 0%, ${xTop.toFixed(2)}% 0%, 100% ${yRight.toFixed(2)}%, ${xBottom.toFixed(2)}% 100%, 0% ${yLeft.toFixed(2)}%)`;
+
+  // Exact endpoints of the diagonal line segment x/W + y/H = s inside [0,W] x [0,H]
+  const p1x = s <= 1 ? s * width : width;
+  const p1y = s <= 1 ? 0 : (s - 1) * height;
+  const p2x = s <= 1 ? 0 : (s - 1) * width;
+  const p2y = s <= 1 ? s * height : height;
+
   return (
     <AbsoluteFill>
-      <AbsoluteFill style={{clipPath: `inset(0 ${rightInsetPct.toFixed(2)}% 0 0)`}}>
-        {children}
-      </AbsoluteFill>
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          left: `${(p * 100).toFixed(2)}%`,
-          width: 14,
-          marginLeft: -7,
-          background:
-            'linear-gradient(90deg, rgba(245,158,11,0) 0%, rgba(245,158,11,0.92) 55%, rgba(255,255,255,0.85) 100%)',
-          boxShadow: '0 0 28px rgba(245,158,11,0.75)',
-          pointerEvents: 'none',
-          zIndex: 45,
-        }}
-      />
+      <AbsoluteFill style={{clipPath: clipPoly}}>{children}</AbsoluteFill>
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        style={{position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 45}}
+      >
+        <defs>
+          <filter id="diag-glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="12" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <line
+          x1={p1x}
+          y1={p1y}
+          x2={p2x}
+          y2={p2y}
+          stroke="#F59E0B"
+          strokeWidth={14}
+          strokeOpacity={0.85}
+          filter="url(#diag-glow)"
+        />
+        <line
+          x1={p1x}
+          y1={p1y}
+          x2={p2x}
+          y2={p2y}
+          stroke="#FFFBEB"
+          strokeWidth={4}
+          strokeOpacity={0.96}
+        />
+      </svg>
     </AbsoluteFill>
   );
 };
@@ -1556,7 +1589,7 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
                 stepNum={stepNum}
                 stepLabel={ch.label}
                 dialogue={dialogue}
-                narrationOffset={ch.narrationOffset}
+                narrationOffset={ch.narrationOffset + (isFirstAfterOpener ? 10 : 0)}
                 narrationFrames={ch.narrationFrames}
                 omniVideo={omniVideo}
               />
