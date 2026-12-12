@@ -14,6 +14,13 @@ import {Bgm} from './components/Bgm';
 import {CharacterStage} from './components/CharacterStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
 import {EndingOutroSlide} from './components/EndingOutroSlide';
+import {
+  ChapterSlideIn,
+  MicroShakeContainer,
+  ShineSweep,
+  SparkleOverlay,
+  TypewriterCommand,
+} from './components/MotionEffects';
 import {OmniClipLayer} from './components/OmniClipLayer';
 import {
   OPENER_SILENCE_END,
@@ -40,6 +47,7 @@ import {
 
 type ActiveLineState = {
   activeIndex: number;
+  lineStartFrame: number;
   elapsedInLine: number;
   activeLine: DialogueLine | null;
   cameraScale: number;
@@ -53,7 +61,7 @@ const getActiveLineState = (
 ): ActiveLineState => {
   const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames);
   if (timings.length === 0) {
-    return {activeIndex: 0, elapsedInLine: frame, activeLine: null, cameraScale: 1};
+    return {activeIndex: 0, lineStartFrame: 0, elapsedInLine: frame, activeLine: null, cameraScale: 1};
   }
   let idx = timings.length - 1;
   for (let i = 0; i < timings.length; i++) {
@@ -86,6 +94,7 @@ const getActiveLineState = (
 
   return {
     activeIndex: idx,
+    lineStartFrame: active.startFrame,
     elapsedInLine: elapsed,
     activeLine: active.line,
     cameraScale,
@@ -672,7 +681,7 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
 const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
   const {features} = props.scenes;
-  const {activeIndex, activeLine, cameraScale} = getActiveLineState(
+  const {activeIndex, lineStartFrame, activeLine, cameraScale} = getActiveLineState(
     frame,
     features.dialogue,
     narrationOffset,
@@ -719,6 +728,8 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {first ? (
             <div
               style={{
+                position: 'relative',
+                overflow: 'hidden',
                 background: isCardFocused(0) ? THEME.bgCardElevated : THEME.bgCard,
                 border: `2px solid ${isCardFocused(0) ? THEME.accent : THEME.border}`,
                 borderRadius: 18,
@@ -732,6 +743,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                 boxShadow: isCardFocused(0) ? '0 22px 54px rgba(0, 0, 0, 0.5)' : 'none',
               }}
             >
+              <ShineSweep active={isCardFocused(0)} triggerFrame={lineStartFrame} />
               <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                   <span
@@ -821,6 +833,8 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                 <div
                   key={i}
                   style={{
+                    position: 'relative',
+                    overflow: 'hidden',
                     flex: 1,
                     background: focused ? THEME.bgCardElevated : THEME.bgCard,
                     border: `2px solid ${focused ? THEME.accent : THEME.border}`,
@@ -835,6 +849,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                     boxShadow: focused ? '0 20px 48px rgba(0, 0, 0, 0.48)' : 'none',
                   }}
                 >
+                  <ShineSweep active={focused} triggerFrame={lineStartFrame} />
                   <div>
                     <span
                       style={{
@@ -1046,7 +1061,7 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                     }}
                   >
                     <span style={{color: THEME.accent, marginRight: 10}}>$</span>
-                    {cmd}
+                    <TypewriterCommand command={cmd} startFrame={8 + i * 18} charsPerFrame={1.5} fontSize={30} />
                   </div>
                 </div>
               ))}
@@ -1074,7 +1089,7 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
 const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
   const {evaluation} = props.scenes;
-  const {activeIndex, activeLine, cameraScale} = getActiveLineState(
+  const {activeIndex, lineStartFrame, activeLine, cameraScale} = getActiveLineState(
     frame,
     evaluation.dialogue,
     narrationOffset,
@@ -1132,6 +1147,8 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
           {/* Left: Pros Card (Emerald Top Bar) */}
           <div
             style={{
+              position: 'relative',
+              overflow: 'hidden',
               background: focusPros ? THEME.bgCardElevated : THEME.bgCard,
               border: `1.5px solid ${focusPros ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
               borderTop: `5px solid ${THEME.emerald}`,
@@ -1143,6 +1160,7 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
               boxShadow: focusPros ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
             }}
           >
+            <ShineSweep active={focusPros} triggerFrame={lineStartFrame} />
             <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
               <span
                 style={{
@@ -1186,6 +1204,8 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
           {/* Right: Caveats Card (Coral Top Bar) */}
           <div
             style={{
+              position: 'relative',
+              overflow: 'hidden',
               background: focusCons ? THEME.bgCardElevated : THEME.bgCard,
               border: `1.5px solid ${focusCons ? 'rgba(251, 113, 133, 0.55)' : THEME.border}`,
               borderTop: `5px solid ${THEME.rose}`,
@@ -1196,6 +1216,7 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
               boxShadow: focusCons ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
             }}
           >
+            <ShineSweep active={focusCons} triggerFrame={lineStartFrame} />
             <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
               <span
                 style={{
@@ -1289,6 +1310,7 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
   return (
     <AbsoluteFill>
       <OmniClipLayer videoSrc={closing.omniVideo} accent={THEME.accent} dimOpacity={0.62} />
+      <SparkleOverlay />
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
@@ -1349,6 +1371,33 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
         </div>
       </SceneBox>
     </AbsoluteFill>
+  );
+};
+
+const OverviewChapterShell: React.FC<{
+  enableSlideIn: boolean;
+  dialogue: DialogueLine[];
+  narrationOffset: number;
+  narrationFrames: number;
+  children: React.ReactNode;
+}> = ({enableSlideIn, dialogue, narrationOffset, narrationFrames, children}) => {
+  const localFrame = useCurrentFrame();
+  const {activeLine, lineStartFrame} = getActiveLineState(
+    localFrame,
+    dialogue,
+    narrationOffset,
+    narrationFrames,
+  );
+  const shouldShake =
+    activeLine?.emotion === 'surprised' ||
+    activeLine?.se === 'alert' ||
+    activeLine?.se === 'impact';
+  return (
+    <ChapterSlideIn enabled={enableSlideIn}>
+      <MicroShakeContainer active={shouldShake} localFrame={localFrame} lineStartFrame={lineStartFrame}>
+        {children}
+      </MicroShakeContainer>
+    </ChapterSlideIn>
   );
 };
 
@@ -1466,24 +1515,31 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
 
         return (
           <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
-            {renderMainScene(ch, mainIdx)}
-            <DialogueCueLayer
+            <OverviewChapterShell
+              enableSlideIn={mainIdx > 0}
               dialogue={lineList}
               narrationOffset={ch.narrationOffset}
               narrationFrames={ch.narrationFrames}
-              lead={props.characters.lead}
-              junior={props.characters.junior}
-              seConfig={props.audio.se}
-              enableAutoStepPop={ch.id !== 'intro' && ch.id !== 'closing'}
-            />
-            <CharacterStage
-              lead={props.characters.lead}
-              junior={props.characters.junior}
-              dialogue={dialogues[mainIdx]}
-              narrationOffset={ch.narrationOffset}
-              narrationFrames={ch.narrationFrames}
-              hideAvatars={ch.id === 'intro'}
-            />
+            >
+              {renderMainScene(ch, mainIdx)}
+              <DialogueCueLayer
+                dialogue={lineList}
+                narrationOffset={ch.narrationOffset}
+                narrationFrames={ch.narrationFrames}
+                lead={props.characters.lead}
+                junior={props.characters.junior}
+                seConfig={props.audio.se}
+                enableAutoStepPop={ch.id !== 'intro' && ch.id !== 'closing'}
+              />
+              <CharacterStage
+                lead={props.characters.lead}
+                junior={props.characters.junior}
+                dialogue={dialogues[mainIdx]}
+                narrationOffset={ch.narrationOffset}
+                narrationFrames={ch.narrationFrames}
+                hideAvatars={ch.id === 'intro'}
+              />
+            </OverviewChapterShell>
             {mainIdx > 0 ? (
               <Sequence from={0} durationInFrames={15}>
                 <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.28} />

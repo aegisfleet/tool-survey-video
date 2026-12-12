@@ -60,6 +60,7 @@ function parseArgs(argv) {
     skipAudioReview: false,
     shorts: false,
     skipTitleCheck: false,
+    noThumbnail: false,
   };
 
   for (let i = 2; i < argv.length; i++) {
@@ -134,6 +135,9 @@ function parseArgs(argv) {
       case "--skip-title-check":
         args.skipTitleCheck = true;
         break;
+      case "--no-thumbnail":
+        args.noThumbnail = true;
+        break;
       case "--skip-audio-review":
         args.skipAudioReview = true;
         break;
@@ -155,7 +159,7 @@ function printHelp() {
   console.log(`Usage:
   node scripts/upload-youtube.mjs --auth [--manual] [--client-secret <file>] [--channel-id <id>] [--code <auth_code_or_url>]
   node scripts/upload-youtube.mjs --video <file.mp4> [--props <props.json>] [--chapters <file.chapters.txt>]
-                                  [--thumbnail <img.png|jpg>] [--title <str>] [--description <str>] [--tags <a,b,c>]
+                                  [--thumbnail <img.png|jpg> | --no-thumbnail] [--shorts] [--title <str>] [--description <str>] [--tags <a,b,c>]
                                   [--privacy private|unlisted|public] [--channel-id <id>] [--dry-run]
 
 Environment variables:
@@ -545,17 +549,34 @@ async function waitForVideoProcessed(accessToken, videoId, maxWaitSec = 180) {
   return false;
 }
 
-async function uploadThumbnailWithRetry(accessToken, videoId, thumbPath, maxWaitSec = 180) {
+function isRateLimitError(err) {
+  const msg = String(err?.message || "");
+  return msg.includes("(429)") || msg.includes("uploadRateLimitExceeded") || msg.includes("rateLimitExceeded");
+}
+
+async function uploadThumbnailWithRetry(accessToken, videoId, thumbPath, maxWaitSec = 180, waitBeforeFirst = false) {
   const sizeBytes = fs.statSync(thumbPath).size;
   if (sizeBytes > 2 * 1024 * 1024) {
     throw new Error(
       `Thumbnail exceeds YouTube Data API 2 MB limit (${(sizeBytes / (1024 * 1024)).toFixed(2)} MB): ${thumbPath}. Save as JPEG (.jpg) or smaller PNG.`
     );
   }
+  if (waitBeforeFirst) {
+    console.log(`  Waiting for video processing before single-shot thumbnail upload (up to ${maxWaitSec}s)...`);
+    await waitForVideoProcessed(accessToken, videoId, maxWaitSec);
+  }
   try {
     return await uploadThumbnail(accessToken, videoId, thumbPath);
   } catch (err) {
-    // YouTube Shorts custom thumbnails require video processing to complete first
+    if (isRateLimitError(err)) {
+      throw new Error(
+        `YouTube thumbnail daily rate limit (429) reached; aborting without retry. Please retry after 24 hours.\n  Raw: ${err.message}`
+      );
+    }
+    if (waitBeforeFirst) {
+      throw err;
+    }
+    // Existing video may still be finishing processing; wait once and retry once
     console.log(`  Thumbnail set pending video processing (${err.message.slice(0, 120)}). Waiting up to ${maxWaitSec}s...`);
     await waitForVideoProcessed(accessToken, videoId, maxWaitSec);
     return await uploadThumbnail(accessToken, videoId, thumbPath);
@@ -709,12 +730,15 @@ async function runUpload(args) {
   console.log(`  Watch URL:  https://youtu.be/${videoId}`);
   console.log(`  Studio URL: https://studio.youtube.com/video/${videoId}/edit`);
 
-  if (args.thumbnail) {
+  if (args.thumbnail && !args.noThumbnail) {
     if (!fs.existsSync(args.thumbnail)) {
       throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
     }
-    await uploadThumbnailWithRetry(token.access_token, videoId, args.thumbnail, args.waitProcessingSec);
+    // Wait for processing first so we spend only 1 thumbnails.set API call per upload (prevents 429 quota burn)
+    await uploadThumbnailWithRetry(token.access_token, videoId, args.thumbnail, args.waitProcessingSec, true);
     console.log(`  Thumbnail:  uploaded (${args.thumbnail})`);
+  } else if (args.noThumbnail) {
+    console.log(`  Thumbnail:  skipped (--no-thumbnail)`);
   }
 }
 
@@ -770,11 +794,11 @@ async function runUpdate(args) {
   }
   console.log(`Updated video ${args.update} successfully!`);
   console.log(`  Studio URL: https://studio.youtube.com/video/${args.update}/edit`);
-  if (args.thumbnail) {
+  if (args.thumbnail && !args.noThumbnail) {
     if (!fs.existsSync(args.thumbnail)) {
       throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
     }
-    await uploadThumbnailWithRetry(token.access_token, args.update, args.thumbnail, args.waitProcessingSec);
+    await uploadThumbnailWithRetry(token.access_token, args.update, args.thumbnail, args.waitProcessingSec, false);
     console.log(`  Thumbnail:  uploaded (${args.thumbnail})`);
   }
 }

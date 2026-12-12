@@ -81,6 +81,7 @@ https://aegisfleet.github.io/tool-survey-report/reports/<slug>/
 - **サムネイル**:
   - 横動画: 16:9 `ToolThumbnail`（PNG / 2MB 未満）
   - ショート動画: 9:16 `ToolShortsThumbnail`（JPEG / 2MB 未満）
+  - **429 レート制限対策**: `scripts/upload-youtube.mjs` は新規アップロード時に動画処理完了（`waitForVideoProcessed`）を待ってから 1 回だけ `thumbnails.set` を実行し、`429 uploadRateLimitExceeded` 発生時はリトライせず即停止します。試作・テスト用の仮アップロードでは `--no-thumbnail` を付けて日次サムネイル枠を温存してください。
 - **公開設定**: スクリプトからのアップロードは常に `--privacy private`（非公開）で行い、YouTube Studio で最終確認してから公開する。
 - **セキュリティ**: YouTube チャンネル ID や OAuth 認証情報は絶対にリポジトリへコミットしない（実行時に `--channel-id` または環境変数 `YOUTUBE_CHANNEL_ID` で渡す）。
 

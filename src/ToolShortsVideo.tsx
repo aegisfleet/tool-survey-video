@@ -19,6 +19,14 @@ import {
   totalVideoFrames,
 } from './timing';
 import {
+  ChapterSlideIn,
+  KineticSubtitleText,
+  MicroShakeContainer,
+  ShineSweep,
+  SparkleOverlay,
+  TypewriterCommand,
+} from './components/MotionEffects';
+import {
   CharacterProfile,
   DialogueLine,
   FPS,
@@ -118,9 +126,9 @@ const ShortsHeader: React.FC<{
   <div
     style={{
       position: 'absolute',
-      top: 108,
+      top: 114,
       left: 44,
-      right: 44,
+      right: 96,
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -187,6 +195,8 @@ const ShortsDialogueDock: React.FC<{
     config: {damping: 16, stiffness: 200},
   });
   const bounceY = Math.sin((localFrame - lineStartFrame) * 0.25) * 3;
+  const idleBreath = Math.sin(localFrame * 0.08) * 2.0;
+  const idleNodDeg = Math.sin(localFrame * 0.09) * 1.0;
   const accentColor = isLead ? S.accent : S.cyan;
 
   return (
@@ -219,8 +229,10 @@ const ShortsDialogueDock: React.FC<{
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
-            opacity: isLead ? 1 : 0.42,
-            transform: `scale(${isLead ? 1.04 : 0.92}) translateY(${isLead ? bounceY : 8}px)`,
+            opacity: isLead ? 1 : 0.52,
+            transform: isLead
+              ? `scale(1.04) translateY(${bounceY.toFixed(2)}px)`
+              : `scale(0.92) translateY(${(8 + idleBreath).toFixed(2)}px) rotate(${idleNodDeg.toFixed(2)}deg)`,
             transition: 'opacity 150ms ease',
           }}
         >
@@ -238,8 +250,10 @@ const ShortsDialogueDock: React.FC<{
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
-            opacity: !isLead ? 1 : 0.42,
-            transform: `scale(${!isLead ? 1.04 : 0.92}) translateY(${!isLead ? bounceY : 8}px)`,
+            opacity: !isLead ? 1 : 0.52,
+            transform: !isLead
+              ? `scale(1.04) translateY(${bounceY.toFixed(2)}px)`
+              : `scale(0.92) translateY(${(8 + idleBreath).toFixed(2)}px) rotate(${(-idleNodDeg).toFixed(2)}deg)`,
             transition: 'opacity 150ms ease',
           }}
         >
@@ -291,7 +305,13 @@ const ShortsDialogueDock: React.FC<{
               letterSpacing: '0.01em',
             }}
           >
-            {activeLine.text}
+            <KineticSubtitleText
+              text={activeLine.text}
+              localFrame={localFrame}
+              lineStartFrame={lineStartFrame}
+              accentColor={S.accent}
+              baseColor={S.text}
+            />
           </div>
         </div>
       )}
@@ -1046,10 +1066,16 @@ const ShortsProblemSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueL
 };
 
 // Vertical Features Slide
-const ShortsFeaturesSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueLine | null; activeIndex: number}> = ({
+const ShortsFeaturesSlide: React.FC<{
+  props: ToolVideoProps;
+  activeLine: DialogueLine | null;
+  activeIndex: number;
+  lineStartFrame: number;
+}> = ({
   props,
   activeLine,
   activeIndex,
+  lineStartFrame,
 }) => {
   const {features} = props.scenes;
   const focus = activeLine?.focus;
@@ -1086,6 +1112,8 @@ const ShortsFeaturesSlide: React.FC<{props: ToolVideoProps; activeLine: Dialogue
           <div
             key={i}
             style={{
+              position: 'relative',
+              overflow: 'hidden',
               backgroundColor: lit ? S.surfaceHigh : S.surface,
               border: `2px solid ${lit ? S.accent : S.border}`,
               borderRadius: 18,
@@ -1093,6 +1121,7 @@ const ShortsFeaturesSlide: React.FC<{props: ToolVideoProps; activeLine: Dialogue
               opacity: lit ? 1 : 0.42,
             }}
           >
+            <ShineSweep active={lit} triggerFrame={lineStartFrame} />
             <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8}}>
               <span
                 style={{
@@ -1173,7 +1202,7 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
         {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
           <div key={i} style={{fontSize: 23, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}>
             <span style={{color: S.accent}}>$ </span>
-            {cmd}
+            <TypewriterCommand command={cmd} startFrame={6 + i * 16} charsPerFrame={1.6} fontSize={23} />
           </div>
         ))}
       </div>
@@ -1182,10 +1211,16 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
 };
 
 // Vertical Evaluation (Pros / Cons) Slide
-const ShortsEvaluationSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueLine | null; activeIndex: number}> = ({
+const ShortsEvaluationSlide: React.FC<{
+  props: ToolVideoProps;
+  activeLine: DialogueLine | null;
+  activeIndex: number;
+  lineStartFrame: number;
+}> = ({
   props,
   activeLine,
   activeIndex,
+  lineStartFrame,
 }) => {
   const {evaluation} = props.scenes;
   const focus = activeLine?.focus;
@@ -1233,6 +1268,8 @@ const ShortsEvaluationSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
       {/* Top card: PROS */}
       <div
         style={{
+          position: 'relative',
+          overflow: 'hidden',
           backgroundColor: S.surface,
           border: `2px solid ${focusPros ? S.ok : S.border}`,
           borderRadius: 20,
@@ -1241,6 +1278,7 @@ const ShortsEvaluationSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
           filter: focusPros ? 'none' : 'blur(1.5px)',
         }}
       >
+        <ShineSweep active={focusPros} triggerFrame={lineStartFrame} />
         <div
           style={{
             display: 'inline-block',
@@ -1269,6 +1307,8 @@ const ShortsEvaluationSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
       {/* Bottom card: CAVEATS */}
       <div
         style={{
+          position: 'relative',
+          overflow: 'hidden',
           backgroundColor: S.surface,
           border: `2px solid ${focusCons ? S.ng : S.border}`,
           borderRadius: 20,
@@ -1277,6 +1317,7 @@ const ShortsEvaluationSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
           filter: focusCons ? 'none' : 'blur(1.5px)',
         }}
       >
+        <ShineSweep active={focusCons} triggerFrame={lineStartFrame} />
         <div
           style={{
             display: 'inline-block',
@@ -1309,7 +1350,9 @@ const ShortsEvaluationSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
 const ShortsClosingSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
   const {closing, meta} = {closing: props.scenes.closing, meta: props.meta};
   return (
-    <div
+    <>
+      <SparkleOverlay />
+      <div
       style={{
         position: 'absolute',
         top: 230,
@@ -1352,6 +1395,7 @@ const ShortsClosingSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
         ▶ {closing.cta}
       </div>
     </div>
+    </>
   );
 };
 
@@ -1371,35 +1415,51 @@ const ShortsChapterView: React.FC<{
   const {index: activeIndex, item: activeItem} = activeLineAt(timings, localFrame);
   const activeLine = activeItem?.line ?? null;
   const lineStart = activeItem?.startFrame ?? 0;
+  const shouldShake =
+    activeLine?.emotion === 'surprised' ||
+    activeLine?.se === 'alert' ||
+    activeLine?.se === 'impact';
 
   return (
     <AbsoluteFill style={{fontFamily: FONT}}>
-      <ShortsBackdrop omniVideo={omniVideo} />
-      <ShortsHeader meta={props.meta} stepNum={stepNum} stepLabel={stepLabel} />
+      <MicroShakeContainer active={shouldShake} localFrame={localFrame} lineStartFrame={lineStart}>
+        <ShortsBackdrop omniVideo={omniVideo} />
+        <ShortsHeader meta={props.meta} stepNum={stepNum} stepLabel={stepLabel} />
 
-      {chapterId === 'hook' && <ShortsHookSlide props={props} />}
-      {chapterId === 'problem' && (
-        <ShortsProblemSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
-      )}
-      {chapterId === 'features' && (
-        <ShortsFeaturesSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
-      )}
-      {chapterId === 'quickstart' && (
-        <ShortsQuickstartSlide props={props} activeLine={activeLine} />
-      )}
-      {chapterId === 'evaluation' && (
-        <ShortsEvaluationSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
-      )}
-      {chapterId === 'closing' && <ShortsClosingSlide props={props} />}
+        {chapterId === 'hook' && <ShortsHookSlide props={props} />}
+        {chapterId === 'problem' && (
+          <ShortsProblemSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
+        )}
+        {chapterId === 'features' && (
+          <ShortsFeaturesSlide
+            props={props}
+            activeLine={activeLine}
+            activeIndex={activeIndex}
+            lineStartFrame={lineStart}
+          />
+        )}
+        {chapterId === 'quickstart' && (
+          <ShortsQuickstartSlide props={props} activeLine={activeLine} />
+        )}
+        {chapterId === 'evaluation' && (
+          <ShortsEvaluationSlide
+            props={props}
+            activeLine={activeLine}
+            activeIndex={activeIndex}
+            lineStartFrame={lineStart}
+          />
+        )}
+        {chapterId === 'closing' && <ShortsClosingSlide props={props} />}
 
-      <ShortsCutIn line={activeLine} localFrame={localFrame} lineStartFrame={lineStart} />
+        <ShortsCutIn line={activeLine} localFrame={localFrame} lineStartFrame={lineStart} />
 
-      <ShortsDialogueDock
-        characters={props.characters}
-        activeLine={activeLine}
-        localFrame={localFrame}
-        lineStartFrame={lineStart}
-      />
+        <ShortsDialogueDock
+          characters={props.characters}
+          activeLine={activeLine}
+          localFrame={localFrame}
+          lineStartFrame={lineStart}
+        />
+      </MicroShakeContainer>
 
       {/* Per-line speech audio */}
       {timings.map((t, i) => {
@@ -1583,6 +1643,7 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
         return (
           <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
             <ShortsWipeIn enabled={isFirstAfterOpener}>
+              <ChapterSlideIn enabled={!isFirstAfterOpener && stepCounter > 1}>
               <ShortsChapterView
                 props={props}
                 chapterId={ch.id}
@@ -1593,6 +1654,7 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
                 narrationFrames={ch.narrationFrames}
                 omniVideo={omniVideo}
               />
+              </ChapterSlideIn>
             </ShortsWipeIn>
             {whooshSrc && (
               <Sequence from={0} durationInFrames={Math.min(20, FPS)}>

@@ -58,6 +58,12 @@ npm run render -- --comp ToolOverviewVideo --props sample/props-imozuru.json --o
 
 # YouTube用サムネイル（1920x1080 PNG）
 npm run render -- --comp ToolThumbnail --props sample/props-imozuru.json --out out/imozuru_thumbnail.png
+
+# 9:16 ショート動画（本編セリフは既定 1.10x 自動テンポアップ・ピッチ維持、`--shorts-tempo 1.0` で等速）
+npm run render -- --comp ToolShortsVideo --props sample/props-imozuru.json --out out/imozuru_shorts.mp4
+
+# 9:16 Shorts SafeZone QA チェック静止画（上部108px・右端92px・下部330pxのUI被り領域を可視化）
+npm run render -- --comp SafeZoneShorts --props sample/props-imozuru.json --out out/safezone_qa.png --frame 150
 ```
 
 ### 4. Google Colab で高速リモート書き出し（横長 16:9 ＋ 縦長 Shorts 一括対応）
@@ -128,6 +134,7 @@ npm run review:audio -- --video out/aws_emulator.mp4
 - [x] YouTube Data API v3 アップロード自動化（`scripts/upload-youtube.mjs`）
 - [x] 宣言的スライドフォーカス制御＆レンダリング前 `props.json` バリデーション（`scripts/validate-props.mjs`）
 - [x] 本番標準尺（約 3〜4 分）での運用構成の確立
+- [x] エンタメ性・視聴維持アップ演出（キネティック字幕・ShineSweep・MicroShake・タイプライターコマンド・Sparkle・キャラ待機モーション・チャプター遷移・Shorts 1.10x 自動テンポ・SafeZoneShorts QA）
 - [ ] レポート内 Mermaid 図の自動 SVG レンダリング＆スライド埋め込み対応
 - [ ] 本番標準尺（約 3〜4 分）ナレーション台本生成の完全自動化
 
