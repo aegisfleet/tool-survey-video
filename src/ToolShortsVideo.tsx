@@ -1415,6 +1415,43 @@ const ShortsChapterView: React.FC<{
   );
 };
 
+
+const SHORTS_WIPE_FRAMES = 12;
+
+// Left-to-right wipe transition with subtle amber edge glow when entering body from opener hook
+const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({enabled, children}) => {
+  const localFrame = useCurrentFrame();
+  if (!enabled || localFrame >= SHORTS_WIPE_FRAMES) {
+    return <AbsoluteFill>{children}</AbsoluteFill>;
+  }
+  const raw = Math.max(0, Math.min(1, localFrame / SHORTS_WIPE_FRAMES));
+  // Ease-out cubic for snappy yet smooth left-to-right sweep
+  const p = 1 - Math.pow(1 - raw, 3);
+  const rightInsetPct = (1 - p) * 100;
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{clipPath: `inset(0 ${rightInsetPct.toFixed(2)}% 0 0)`}}>
+        {children}
+      </AbsoluteFill>
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: `${(p * 100).toFixed(2)}%`,
+          width: 14,
+          marginLeft: -7,
+          background:
+            'linear-gradient(90deg, rgba(245,158,11,0) 0%, rgba(245,158,11,0.92) 55%, rgba(255,255,255,0.85) 100%)',
+          boxShadow: '0 0 28px rgba(245,158,11,0.75)',
+          pointerEvents: 'none',
+          zIndex: 45,
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
 export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const frame = useCurrentFrame();
   const dialoguesById = {
@@ -1447,7 +1484,13 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
           src={bgmSrc}
           volume={(f) => {
             const openerEnd = chapters[0]?.id === 'opener' ? chapters[0].durationInFrames : 0;
-            return f < openerEnd ? 0.14 : 0.07;
+            if (openerEnd <= 0) return 0.10;
+            return interpolate(
+              f,
+              [Math.max(0, openerEnd - 6), openerEnd + 12],
+              [0.14, 0.10],
+              {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
+            );
           }}
           loop
         />
@@ -1458,7 +1501,7 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
           const openerVoiceSrc = assetSrc(props.scenes.opener?.audioFile);
           const p2 = Math.round(ch.durationInFrames * (props.scenes.opener?.audioSwitchRatio ?? 0.46));
           return (
-            <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+            <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames + SHORTS_WIPE_FRAMES}>
               <ShortsOpenerSlide props={props} durationInFrames={ch.durationInFrames} />
               {alertSrc && (
                 <Sequence from={0} durationInFrames={24}>
@@ -1503,21 +1546,24 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
               ? props.scenes.closing.omniVideo
               : undefined;
 
+        const isFirstAfterOpener = stepCounter === 1 && chapters[0]?.id === 'opener';
         return (
           <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
-            <ShortsChapterView
-              props={props}
-              chapterId={ch.id}
-              stepNum={stepNum}
-              stepLabel={ch.label}
-              dialogue={dialogue}
-              narrationOffset={ch.narrationOffset}
-              narrationFrames={ch.narrationFrames}
-              omniVideo={omniVideo}
-            />
+            <ShortsWipeIn enabled={isFirstAfterOpener}>
+              <ShortsChapterView
+                props={props}
+                chapterId={ch.id}
+                stepNum={stepNum}
+                stepLabel={ch.label}
+                dialogue={dialogue}
+                narrationOffset={ch.narrationOffset}
+                narrationFrames={ch.narrationFrames}
+                omniVideo={omniVideo}
+              />
+            </ShortsWipeIn>
             {whooshSrc && (
               <Sequence from={0} durationInFrames={Math.min(20, FPS)}>
-                <Audio src={whooshSrc} volume={0.22} />
+                <Audio src={whooshSrc} volume={isFirstAfterOpener ? 0.30 : 0.22} />
               </Sequence>
             )}
           </Sequence>
