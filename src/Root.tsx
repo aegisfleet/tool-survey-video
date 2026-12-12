@@ -1,5 +1,6 @@
 import type React from 'react';
 import {Composition, Still} from 'remotion';
+import {ChannelBanner} from './ChannelBanner';
 import {SafeZoneShorts} from './SafeZoneShorts';
 import {ToolOverviewVideo} from './ToolOverviewVideo';
 import {ToolShortsThumbnail} from './ToolShortsThumbnail';
@@ -275,6 +276,7 @@ export const RemotionRoot: React.FC = () => {
         height={SHORTS_HEIGHT}
         defaultProps={DEFAULT_PROPS}
       />
+      <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} />
     </>
   );
 };
