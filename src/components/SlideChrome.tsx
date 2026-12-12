@@ -1,4 +1,5 @@
 import React from 'react';
+import {useCurrentFrame, useVideoConfig} from 'remotion';
 import {THEME} from '../theme';
 import {ChapterTiming} from '../types';
 
@@ -19,8 +20,14 @@ export const SlideChrome: React.FC<{
   chapters: ChapterTiming[];
   activeIndex: number;
 }> = ({toolName, category, badgeText, chapters, activeIndex}) => {
+  const frame = useCurrentFrame();
+  const {durationInFrames} = useVideoConfig();
   const current = chapters[activeIndex];
-  const progressPct = chapters.length > 0 ? ((activeIndex + 1) / chapters.length) * 100 : 0;
+  // Smooth continuous frame-by-frame playback progress across the full video
+  const progressPct =
+    durationInFrames > 1
+      ? Math.min(100, Math.max(0, (frame / (durationInFrames - 1)) * 100))
+      : 0;
   const chapterCode = String(activeIndex + 1).padStart(2, '0');
   const chapterTag = (current && CHAPTER_EN[current.id]) || current?.label || 'SLIDE';
 
@@ -40,7 +47,7 @@ export const SlideChrome: React.FC<{
         borderBottom: `1px solid ${THEME.border}`,
       }}
     >
-      {/* Top 3px Amber Gold progress hairline (Stitch Studio Minimal signature) */}
+      {/* Top 3px Amber Gold continuous progress hairline */}
       <div
         style={{
           position: 'absolute',
@@ -53,7 +60,7 @@ export const SlideChrome: React.FC<{
       >
         <div
           style={{
-            width: `${progressPct}%`,
+            width: `${progressPct.toFixed(3)}%`,
             height: '100%',
             background: THEME.accent,
           }}

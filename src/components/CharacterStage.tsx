@@ -27,10 +27,11 @@ export const CharacterStage: React.FC<{
   }
 
   const speaking = activeLine?.speaker ?? 'lead';
+  const isRightSpeaker = speaking === 'junior';
   const activeProfile = speaking === 'lead' ? lead : junior;
-  // Studio Minimal speaker indicator: Amber Gold for lead, crisp Silver-Zinc for junior
+  // Studio Minimal speaker indicator: Amber Gold for lead (left), crisp Silver-Zinc for junior (right)
   const speakerAccent = speaking === 'lead' ? THEME.accent : '#D4D4D8';
-  const speakerBadgeText = speaking === 'lead' ? '#121316' : '#121316';
+  const speakerBadgeText = '#121316';
 
   const leadAvatar = resolveCharacterAvatar(
     lead,
@@ -125,7 +126,7 @@ export const CharacterStage: React.FC<{
         </>
       ) : null}
 
-      {/* Center Subtitle Dialogue Box (Clean Studio Minimal Dark, Smartphone-optimized) */}
+      {/* Center Subtitle Dialogue Box (Accent bar & name aligned to active speaker side) */}
       {activeLine ? (
         <div
           style={{
@@ -137,7 +138,12 @@ export const CharacterStage: React.FC<{
             borderRadius: 16,
             background: THEME.bgPanel,
             border: `1.5px solid ${THEME.borderStrong}`,
-            borderLeft: `6px solid ${speakerAccent}`,
+            borderLeft: isRightSpeaker
+              ? `1.5px solid ${THEME.borderStrong}`
+              : `6px solid ${speakerAccent}`,
+            borderRight: isRightSpeaker
+              ? `6px solid ${speakerAccent}`
+              : `1.5px solid ${THEME.borderStrong}`,
             boxShadow: '0 14px 36px rgba(0, 0, 0, 0.52)',
             padding: '16px 28px 18px',
             display: 'flex',
@@ -146,7 +152,15 @@ export const CharacterStage: React.FC<{
             gap: 8,
           }}
         >
-          <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+              flexDirection: isRightSpeaker ? 'row-reverse' : 'row',
+              gap: 14,
+            }}
+          >
             <span
               style={{
                 backgroundColor: speakerAccent,
