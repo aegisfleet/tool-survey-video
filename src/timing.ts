@@ -1,9 +1,11 @@
-import {ChapterTiming, DialogueLine, FPS, LineTiming} from './types';
+import {ChapterId, ChapterTiming, DialogueLine, FPS, LineTiming} from './types';
 
 export const DEFAULT_LINE_PAUSE_SEC = 0.28;
+export const DEFAULT_OPENER_SEC = 2.8;
+export const DEFAULT_ENDING_SEC = 4.5;
 
-export const CHAPTER_DEFS: {
-  id: ChapterTiming['id'];
+export const MAIN_CHAPTER_DEFS: {
+  id: Exclude<ChapterId, 'opener' | 'ending'>;
   label: string;
   defaultSeconds: number;
   minSeconds: number;
@@ -18,6 +20,13 @@ export const CHAPTER_DEFS: {
   {id: 'evaluation', label: '強みと注意点（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
   {id: 'closing', label: 'まとめ・レポート案内', defaultSeconds: 16, minSeconds: 8, narrationOffsetFrames: 10, tailPadSeconds: 1.2},
 ];
+
+export const CHAPTER_DEFS = MAIN_CHAPTER_DEFS;
+
+export type TimingOptions = {
+  openerSec?: number | null;
+  endingSec?: number | null;
+};
 
 export const hasPerLineDurations = (dialogue?: DialogueLine[]): boolean =>
   Array.isArray(dialogue) &&
@@ -90,9 +99,26 @@ export const computeLineTimings = (
 export const computeChapterTimings = (
   segmentDurations: (number | null)[] = [],
   sceneDialogues?: (DialogueLine[] | undefined)[],
+  options?: TimingOptions,
 ): ChapterTiming[] => {
+  const chapters: ChapterTiming[] = [];
   let cursor = 0;
-  return CHAPTER_DEFS.map((def, i) => {
+
+  if (typeof options?.openerSec === 'number' && options.openerSec > 0) {
+    const durationInFrames = Math.round(options.openerSec * FPS);
+    chapters.push({
+      id: 'opener',
+      label: '冒頭フック',
+      from: cursor,
+      durationInFrames,
+      narrationOffset: 0,
+      narrationFrames: 0,
+    });
+    cursor += durationInFrames;
+  }
+
+  for (let i = 0; i < MAIN_CHAPTER_DEFS.length; i++) {
+    const def = MAIN_CHAPTER_DEFS[i];
     const dialogue = sceneDialogues?.[i];
     const usePerLine = hasPerLineDurations(dialogue);
     const sec = segmentDurations[i];
@@ -118,17 +144,31 @@ export const computeChapterTimings = (
       durationInFrames = Math.round(def.defaultSeconds * FPS);
     }
 
-    const chapter: ChapterTiming = {
+    chapters.push({
       id: def.id,
       label: def.label,
       from: cursor,
       durationInFrames,
       narrationOffset: def.narrationOffsetFrames,
       narrationFrames,
-    };
+    });
     cursor += durationInFrames;
-    return chapter;
-  });
+  }
+
+  if (typeof options?.endingSec === 'number' && options.endingSec > 0) {
+    const durationInFrames = Math.round(options.endingSec * FPS);
+    chapters.push({
+      id: 'ending',
+      label: 'エンディング',
+      from: cursor,
+      durationInFrames,
+      narrationOffset: 0,
+      narrationFrames: 0,
+    });
+    cursor += durationInFrames;
+  }
+
+  return chapters;
 };
 
 export const totalVideoFrames = (chapters: ChapterTiming[]): number =>

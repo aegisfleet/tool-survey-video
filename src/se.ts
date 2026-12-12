@@ -55,3 +55,27 @@ export const SE_CHIME = synth(0.3, (t, p) => {
   const s2 = Math.sin(2 * Math.PI * 1567.98 * Math.max(0, t - 0.05));
   return (s1 * 0.35 + s2 * 0.4) * env * 0.4;
 });
+
+// Punchy low-end "ドン！" impact + crisp upper transient for opening hook reveal after 0.3s silence
+export const SE_IMPACT = synth(0.42, (t, p) => {
+  const attack = Math.min(1, t / 0.006);
+  const subFreq = 135 * Math.exp(-t * 7.5) + 46;
+  const sub = Math.sin(2 * Math.PI * subFreq * t) * Math.exp(-t * 7.2);
+  const punch = Math.sin(2 * Math.PI * 320 * t) * Math.exp(-t * 28) * 0.45;
+  const click = Math.sin(t * 18500) * Math.cos(t * 7300) * Math.exp(-t * 45) * 0.35;
+  const sparkle = Math.sin(2 * Math.PI * 1318.5 * Math.max(0, t - 0.015)) * Math.exp(-t * 10) * 0.2;
+  const tailFade = p > 0.85 ? (1 - p) / 0.15 : 1;
+  return (sub * 0.85 + punch + click + sparkle) * attack * tailFade * 0.85;
+});
+
+// Warm uplifting 3-note outro arpeggio for Ending screen
+export const SE_OUTRO = synth(0.75, (t, p) => {
+  const note = (freq: number, start: number) => {
+    const dt = t - start;
+    if (dt < 0) return 0;
+    const env = Math.min(1, dt / 0.012) * Math.exp(-dt * 4.8);
+    return (Math.sin(2 * Math.PI * freq * dt) * 0.7 + Math.sin(4 * Math.PI * freq * dt) * 0.2) * env;
+  };
+  const tailFade = p > 0.85 ? (1 - p) / 0.15 : 1;
+  return (note(523.25, 0) + note(659.25, 0.11) + note(783.99, 0.22) + note(1046.5, 0.33)) * 0.26 * tailFade;
+});
