@@ -1,4 +1,5 @@
 import {staticFile} from 'remotion';
+import {SeAudioConfig, SeKind} from './types';
 
 const SAMPLE_RATE = 22050;
 
@@ -82,6 +83,33 @@ export const SE_OUTRO = synth(0.75, (t, p) => {
   return (note(523.25, 0) + note(659.25, 0.11) + note(783.99, 0.22) + note(1046.5, 0.33)) * 0.26 * tailFade;
 });
 
+// Light UI pop for progressive reveal & focus switches
+export const SE_POP = synth(0.14, (t, p) => {
+  const freq = 520 + 380 * Math.exp(-t * 28);
+  const env = Math.min(1, p * 20) * Math.exp(-t * 22);
+  return Math.sin(2 * Math.PI * freq * t) * env * 0.35;
+});
+
+// Bright two-note sparkle for insights & OK reveals
+export const SE_SPARKLE = synth(0.28, (t, p) => {
+  const env = Math.min(1, p * 25) * Math.exp(-t * 10);
+  const n1 = Math.sin(2 * Math.PI * 1318.5 * t);
+  const n2 = Math.sin(2 * Math.PI * 1975.5 * Math.max(0, t - 0.055));
+  return (n1 * 0.35 + n2 * 0.45) * env * 0.36;
+});
+
+// Distinct caution / warning double-pulse for Cons & pitfalls
+export const SE_ALERT = synth(0.38, (t, p) => {
+  const pulse = (start: number, freq: number) => {
+    const dt = t - start;
+    if (dt < 0) return 0;
+    const env = Math.min(1, dt / 0.008) * Math.exp(-dt * 12);
+    return (Math.sin(2 * Math.PI * freq * dt) * 0.7 + Math.sin(2 * Math.PI * freq * 1.5 * dt) * 0.3) * env;
+  };
+  const tailFade = p > 0.85 ? (1 - p) / 0.15 : 1;
+  return (pulse(0, 440) + pulse(0.11, 349.23)) * 0.45 * tailFade;
+});
+
 export const resolveSeSrc = (override: string | undefined, fallbackDataUri: string): string => {
   if (typeof override === 'string' && override.trim().length > 0) {
     return override.startsWith('data:') || override.startsWith('http')
@@ -90,3 +118,40 @@ export const resolveSeSrc = (override: string | undefined, fallbackDataUri: stri
   }
   return fallbackDataUri;
 };
+
+const SE_FALLBACKS: Record<SeKind, string> = {
+  whoosh: SE_WHOOSH,
+  chime: SE_CHIME,
+  impact: SE_IMPACT,
+  outro: SE_OUTRO,
+  pop: SE_POP,
+  sparkle: SE_SPARKLE,
+  alert: SE_ALERT,
+};
+
+const SE_DEFAULT_VOLUMES: Record<SeKind, number> = {
+  whoosh: 0.28,
+  chime: 0.32,
+  impact: 0.56,
+  outro: 0.42,
+  pop: 0.26,
+  sparkle: 0.32,
+  alert: 0.44,
+};
+
+const SE_DURATION_FRAMES: Record<SeKind, number> = {
+  whoosh: 15,
+  chime: 22,
+  impact: 22,
+  outro: 36,
+  pop: 12,
+  sparkle: 18,
+  alert: 22,
+};
+
+export const getSeSource = (kind: SeKind, config?: SeAudioConfig): string =>
+  resolveSeSrc(config?.[kind], SE_FALLBACKS[kind]);
+
+export const getSeDefaultVolume = (kind: SeKind): number => SE_DEFAULT_VOLUMES[kind];
+
+export const getSeDurationFrames = (kind: SeKind): number => SE_DURATION_FRAMES[kind];

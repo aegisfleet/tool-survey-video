@@ -14,6 +14,35 @@ export type CharacterEmotion =
   | 'sparkle'
   | (string & {});
 
+export type SeKind =
+  | 'whoosh'
+  | 'chime'
+  | 'impact'
+  | 'outro'
+  | 'pop'
+  | 'sparkle'
+  | 'alert';
+
+export type SeAudioConfig = Partial<Record<SeKind, string>>;
+
+export type DialogueCutIn = {
+  badge?: string;
+  text: string;
+  subtext?: string;
+  tone?: 'accent' | 'ok' | 'warning' | 'surprise';
+  durationSec?: number;
+  delaySec?: number;
+  side?: 'left' | 'right';
+};
+
+export type DialogueStamp = {
+  bigText: string;
+  label?: string;
+  tone?: 'accent' | 'ok' | 'warning';
+  durationSec?: number;
+  delaySec?: number;
+};
+
 export type DialogueLine = {
   speaker: SpeakerRole;
   text: string;
@@ -21,6 +50,11 @@ export type DialogueLine = {
   audioFile?: string;
   durationSec?: number;
   pauseAfterSec?: number;
+  se?: SeKind;
+  cutIn?: DialogueCutIn;
+  stamp?: DialogueStamp;
+  cameraZoom?: number;
+  bgmDropSec?: number;
 };
 
 export type LineTiming = {
@@ -152,12 +186,7 @@ export type ToolVideoProps = {
   };
   audio: {
     bgm?: string;
-    se?: {
-      whoosh?: string;
-      chime?: string;
-      impact?: string;
-      outro?: string;
-    };
+    se?: SeAudioConfig;
     narrationSegments?: (string | null)[];
     segmentDurations?: (number | null)[];
   };
