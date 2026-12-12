@@ -302,6 +302,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--retry-sec", type=int, default=300, help="Runtime allocation retry timeout seconds (default: 300)")
     p.add_argument("--poll-sec", type=int, default=20, help="Progress polling interval seconds (default: 20)")
     p.add_argument("--quota-project", default=DEFAULT_QUOTA_PROJECT, help="GCP quota project for Colab MCP")
+    p.add_argument("--skip-audio-review", action="store_true", help="Skip post-download automated BGM/audio review gate")
     return p.parse_args()
 
 
@@ -561,6 +562,11 @@ def main() -> int:
                         f"Audio [{j['comp']}]: mean={mean_db:.1f} dB, max={max_db if max_db is not None else '?'} dB",
                         flush=True,
                     )
+                if not args.skip_audio_review:
+                    review_cmd = ["node", str(REPO_ROOT / "scripts" / "review-audio.mjs"), "--video", str(j["local_out"])]
+                    rev = subprocess.run(review_cmd, check=False)
+                    if rev.returncode != 0:
+                        raise RuntimeError(f"Audio/BGM review failed for {j['local_out']}")
 
         timings["total"] = time.time() - t_total_start
         per_job_lines = ""
