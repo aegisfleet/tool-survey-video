@@ -347,5 +347,10 @@
       "sparkle": "media/se/sparkle.mp3",
       "alert": "media/se/alert.mp3"
     }
+  },
+  "thumbnail": {
+    "variant": "duo-desk",
+    "kicker": "AIリサーチの",
+    "headline": "『浅い要約』を終わらせる！"
   }
 }

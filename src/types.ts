@@ -190,6 +190,13 @@ export type ToolVideoProps = {
     narrationSegments?: (string | null)[];
     segmentDurations?: (number | null)[];
   };
+  thumbnail?: {
+    variant?: 'duo-split' | 'duo-desk';
+    kicker?: string;
+    headline?: string;
+    artwork?: string;
+    badge?: string;
+  };
   durationInFrames?: number;
 };
 
