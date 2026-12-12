@@ -2,6 +2,16 @@ import React from 'react';
 import {THEME} from '../theme';
 import {ChapterTiming} from '../types';
 
+const CHAPTER_EN: Record<string, string> = {
+  intro: 'CAST',
+  hook: 'OVERVIEW',
+  problem: 'PROBLEM → SOLUTION',
+  features: 'CORE FEATURES',
+  quickstart: 'QUICKSTART',
+  evaluation: 'PROS & CAVEATS',
+  closing: 'SUMMARY',
+};
+
 export const SlideChrome: React.FC<{
   toolName: string;
   category: string;
@@ -9,6 +19,11 @@ export const SlideChrome: React.FC<{
   chapters: ChapterTiming[];
   activeIndex: number;
 }> = ({toolName, category, badgeText, chapters, activeIndex}) => {
+  const current = chapters[activeIndex];
+  const progressPct = chapters.length > 0 ? ((activeIndex + 1) / chapters.length) * 100 : 0;
+  const chapterCode = String(activeIndex + 1).padStart(2, '0');
+  const chapterTag = (current && CHAPTER_EN[current.id]) || current?.label || 'SLIDE';
+
   return (
     <div
       style={{
@@ -16,34 +31,78 @@ export const SlideChrome: React.FC<{
         top: 0,
         left: 0,
         right: 0,
-        height: 92,
-        padding: '0 40px',
+        height: 88,
+        padding: '0 48px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: 'rgba(9, 13, 28, 0.86)',
-        borderBottom: `1.5px solid ${THEME.border}`,
+        background: 'rgba(18, 19, 22, 0.94)',
+        borderBottom: `1px solid ${THEME.border}`,
       }}
     >
+      {/* Top 3px Amber Gold progress hairline (Stitch Studio Minimal signature) */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 3,
+          background: THEME.border,
+        }}
+      >
+        <div
+          style={{
+            width: `${progressPct}%`,
+            height: '100%',
+            background: THEME.accent,
+          }}
+        />
+      </div>
+
+      {/* Left: Monospace Chapter Pill + Category */}
       <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
         <div
           style={{
-            background: `linear-gradient(135deg, ${THEME.indigo}, ${THEME.cyan})`,
-            color: '#fff',
-            fontWeight: 800,
-            fontSize: 28,
-            padding: '7px 20px',
-            borderRadius: 12,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 10,
+            background: THEME.accentSoft,
+            border: `1.5px solid ${THEME.accentBorder}`,
+            color: THEME.accentText,
+            fontFamily: THEME.monoFamily,
+            fontWeight: 700,
+            fontSize: 22,
+            padding: '7px 18px',
+            borderRadius: 999,
+            letterSpacing: '0.06em',
+            whiteSpace: 'nowrap',
           }}
         >
-          {toolName}
+          <span
+            style={{
+              width: 9,
+              height: 9,
+              borderRadius: 999,
+              background: THEME.accent,
+              flexShrink: 0,
+            }}
+          />
+          {chapterCode} / {chapterTag}
         </div>
-        <span style={{color: THEME.textSecondary, fontSize: 24, fontWeight: 700}}>
+        <span
+          style={{
+            color: THEME.textSecondary,
+            fontSize: 22,
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
+          }}
+        >
           {category}
         </span>
       </div>
 
-      {/* Mobile-readable chapter indicator: active chapter expands with large label, others stay compact numbered pills */}
+      {/* Center: Compact Minimal Chapter Stepper */}
       <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
         {chapters.map((ch, idx) => {
           const active = idx === activeIndex;
@@ -52,17 +111,24 @@ export const SlideChrome: React.FC<{
             <div
               key={ch.id}
               style={{
-                padding: active ? '8px 20px' : '8px 15px',
+                padding: active ? '6px 18px' : '6px 13px',
                 borderRadius: 999,
-                fontSize: active ? 23 : 21,
-                fontWeight: 800,
+                fontSize: active ? 21 : 19,
+                fontFamily: active ? THEME.fontFamily : THEME.monoFamily,
+                fontWeight: 700,
                 background: active
-                  ? THEME.indigo
+                  ? THEME.bgCardElevated
                   : done
-                    ? 'rgba(99, 102, 241, 0.28)'
-                    : 'rgba(148, 163, 184, 0.14)',
-                color: active ? '#fff' : done ? THEME.textPrimary : THEME.textMuted,
-                border: active ? `2px solid ${THEME.cyan}` : '1.5px solid transparent',
+                    ? 'rgba(245, 158, 11, 0.1)'
+                    : 'transparent',
+                color: active
+                  ? THEME.textPrimary
+                  : done
+                    ? THEME.accentText
+                    : THEME.textMuted,
+                border: active
+                  ? `1.5px solid ${THEME.accent}`
+                  : `1px solid ${done ? 'rgba(245, 158, 11, 0.28)' : THEME.border}`,
                 whiteSpace: 'nowrap',
               }}
             >
@@ -72,18 +138,24 @@ export const SlideChrome: React.FC<{
         })}
       </div>
 
+      {/* Right: Monospace Tool & License Pill */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 8,
-          background: 'rgba(16, 185, 129, 0.18)',
-          border: `2px solid ${THEME.emerald}`,
-          padding: '8px 22px',
-          borderRadius: 14,
+          gap: 10,
+          background: THEME.bgPanel,
+          border: `1px solid ${THEME.border}`,
+          padding: '7px 20px',
+          borderRadius: 10,
+          fontFamily: THEME.monoFamily,
         }}
       >
-        <span style={{color: '#A7F3D0', fontSize: 24, fontWeight: 800, whiteSpace: 'nowrap'}}>
+        <span style={{color: THEME.textPrimary, fontSize: 22, fontWeight: 700, whiteSpace: 'nowrap'}}>
+          {toolName}
+        </span>
+        <span style={{color: THEME.textMuted, fontSize: 20}}>·</span>
+        <span style={{color: THEME.emeraldText, fontSize: 21, fontWeight: 700, whiteSpace: 'nowrap'}}>
           {badgeText}
         </span>
       </div>

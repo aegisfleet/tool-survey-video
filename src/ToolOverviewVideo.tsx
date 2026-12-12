@@ -99,15 +99,15 @@ const SceneBox: React.FC<{
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const enter = spring({frame, fps, config: {damping: 18, stiffness: 180}, durationInFrames: 18});
-  const ty = interpolate(enter, [0, 1], [24, 0]);
+  const ty = interpolate(enter, [0, 1], [20, 0]);
   return (
     <div
       style={{
         position: 'absolute',
         top: 108,
-        left: 48,
-        right: 48,
-        bottom: 238,
+        left: 56,
+        right: 56,
+        bottom: 232,
         transform: `translateY(${ty}px) scale(${cameraScale})`,
         transformOrigin: 'center center',
         opacity: interpolate(enter, [0, 1], [0, 1]),
@@ -123,27 +123,29 @@ const SceneBox: React.FC<{
 
 const CharacterIntroCard: React.FC<{
   profile: CharacterProfile;
+  isLead: boolean;
   active: boolean;
   emotion?: string;
-}> = ({profile, active, emotion}) => {
+}> = ({profile, isLead, active, emotion}) => {
+  const roleAccent = isLead ? THEME.accent : '#D4D4D8';
   return (
     <div
       style={{
+        position: 'relative',
         display: 'grid',
-        gridTemplateColumns: '330px 1fr',
+        gridTemplateColumns: '320px 1fr',
         alignItems: 'center',
         gap: 24,
-        background: THEME.bgCard,
-        border: `3px solid ${active ? profile.accentColor : THEME.borderStrong}`,
-        borderRadius: 28,
+        background: active ? THEME.bgCardElevated : THEME.bgCard,
+        border: `1.5px solid ${active ? roleAccent : THEME.border}`,
+        borderTop: `4px solid ${roleAccent}`,
+        borderRadius: 18,
         padding: '22px 28px 0 18px',
-        height: 490,
+        height: 486,
         overflow: 'hidden',
-        boxShadow: active
-          ? `0 20px 50px rgba(0,0,0,0.5), 0 0 36px ${profile.accentColor}55`
-          : '0 14px 34px rgba(0,0,0,0.38)',
+        boxShadow: active ? '0 22px 54px rgba(0, 0, 0, 0.52)' : '0 12px 30px rgba(0, 0, 0, 0.34)',
         transform: `scale(${active ? 1.015 : 0.985})`,
-        opacity: active ? 1 : 0.84,
+        opacity: active ? 1 : 0.72,
       }}
     >
       <div
@@ -158,24 +160,24 @@ const CharacterIntroCard: React.FC<{
           src={staticFile(resolveCharacterAvatar(profile, active ? emotion : 'normal'))}
           style={{
             width: '100%',
-            height: 455,
+            height: 448,
             objectFit: 'contain',
             objectPosition: 'bottom center',
-            filter: active ? `drop-shadow(0 0 22px ${profile.accentColor}88)` : 'none',
+            filter: active ? 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.6))' : 'brightness(0.84)',
           }}
         />
       </div>
 
       <div style={{display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 24}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
           <span
             style={{
-              backgroundColor: profile.accentColor,
-              color: '#FFFFFF',
-              fontSize: 26,
+              backgroundColor: roleAccent,
+              color: '#121316',
+              fontSize: 23,
               fontWeight: 800,
-              padding: '6px 20px',
-              borderRadius: 999,
+              padding: '5px 18px',
+              borderRadius: 8,
             }}
           >
             {profile.roleLabel}
@@ -183,13 +185,14 @@ const CharacterIntroCard: React.FC<{
           {profile.age ? (
             <span
               style={{
-                background: 'rgba(148, 163, 184, 0.16)',
-                border: `1.5px solid ${THEME.borderStrong}`,
+                background: THEME.bgDeep,
+                border: `1px solid ${THEME.border}`,
                 color: THEME.textSecondary,
-                fontSize: 24,
-                fontWeight: 800,
-                padding: '5px 16px',
-                borderRadius: 999,
+                fontFamily: THEME.monoFamily,
+                fontSize: 21,
+                fontWeight: 700,
+                padding: '5px 14px',
+                borderRadius: 8,
               }}
             >
               {profile.age}
@@ -198,18 +201,26 @@ const CharacterIntroCard: React.FC<{
         </div>
 
         <div>
-          <div style={{fontSize: 52, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.12}}>
+          <div style={{fontSize: 50, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.12}}>
             {profile.name}
           </div>
           {profile.reading ? (
-            <div style={{fontSize: 24, fontWeight: 700, color: THEME.cyan, marginTop: 4}}>
+            <div
+              style={{
+                fontSize: 22,
+                fontWeight: 600,
+                color: isLead ? THEME.accentText : THEME.textSecondary,
+                marginTop: 6,
+                letterSpacing: '0.04em',
+              }}
+            >
               {profile.reading}
             </div>
           ) : null}
         </div>
 
         {profile.bio ? (
-          <div style={{fontSize: 29, fontWeight: 700, color: THEME.textSecondary, lineHeight: 1.4}}>
+          <div style={{fontSize: 27, fontWeight: 500, color: THEME.textSecondary, lineHeight: 1.45}}>
             {profile.bio}
           </div>
         ) : null}
@@ -218,14 +229,15 @@ const CharacterIntroCard: React.FC<{
           <div
             style={{
               marginTop: 4,
-              background: 'rgba(15, 23, 42, 0.9)',
-              borderLeft: `5px solid ${profile.accentColor}`,
-              borderRadius: 12,
+              background: THEME.bgDeep,
+              border: `1px solid ${THEME.border}`,
+              borderLeft: `4px solid ${roleAccent}`,
+              borderRadius: 10,
               padding: '12px 18px',
-              fontSize: 26,
-              fontWeight: 800,
-              color: '#F8FAFC',
-              lineHeight: 1.32,
+              fontSize: 24,
+              fontWeight: 700,
+              color: THEME.textPrimary,
+              lineHeight: 1.35,
             }}
           >
             {profile.catchphrase}
@@ -255,35 +267,27 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer videoSrc={intro.omniVideo} accent={THEME.indigo} dimOpacity={0.56} />
+      <OmniClipLayer videoSrc={intro.omniVideo} accent={THEME.accent} dimOpacity={0.62} />
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'baseline',
             justifyContent: 'space-between',
             marginBottom: 22,
           }}
         >
-          <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
-            <span
-              style={{
-                background: `linear-gradient(135deg, ${THEME.indigo}, ${THEME.cyan})`,
-                color: '#FFFFFF',
-                fontSize: 26,
-                fontWeight: 800,
-                padding: '7px 22px',
-                borderRadius: 999,
-                letterSpacing: '0.06em',
-              }}
-            >
-              CAST
-            </span>
-            <div style={{fontSize: 50, fontWeight: 800, color: THEME.textPrimary}}>
-              {intro.title}
-            </div>
+          <div
+            style={{
+              fontSize: 52,
+              fontWeight: 800,
+              color: THEME.textPrimary,
+              letterSpacing: '-0.02em',
+            }}
+          >
+            {intro.title}
           </div>
-          <div style={{fontSize: 28, fontWeight: 700, color: THEME.textSecondary}}>
+          <div style={{fontSize: 26, fontWeight: 600, color: THEME.textSecondary}}>
             {intro.subtitle}
           </div>
         </div>
@@ -291,11 +295,13 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
         <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
           <CharacterIntroCard
             profile={props.characters.lead}
+            isLead
             active={speaking === 'lead'}
             emotion={activeLine?.emotion}
           />
           <CharacterIntroCard
             profile={props.characters.junior}
+            isLead={false}
             active={speaking === 'junior'}
             emotion={activeLine?.emotion}
           />
@@ -316,21 +322,22 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
     narrationFrames,
   );
 
-  // Highlights pop in when line 1+ starts ("それなら今日紹介する imozuru を...")
   const highlightsActive = activeIndex >= 1 || (scenes.hook.dialogue?.length ?? 0) <= 1;
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer videoSrc={scenes.hook.omniVideo} accent={THEME.indigo} dimOpacity={0.52} />
+      <OmniClipLayer videoSrc={scenes.hook.omniVideo} accent={THEME.accent} dimOpacity={0.58} />
       <SceneBox cameraScale={cameraScale}>
-        <div style={{display: 'flex', gap: 16, marginBottom: 18, flexWrap: 'wrap'}}>
+        <div style={{display: 'flex', gap: 14, marginBottom: 18, flexWrap: 'wrap'}}>
           <span
             style={{
-              background: THEME.indigo,
-              color: '#fff',
-              fontSize: 30,
-              fontWeight: 800,
-              padding: '8px 26px',
+              background: THEME.accentSoft,
+              border: `1.5px solid ${THEME.accentBorder}`,
+              color: THEME.accentText,
+              fontFamily: THEME.monoFamily,
+              fontSize: 24,
+              fontWeight: 700,
+              padding: '6px 20px',
               borderRadius: 999,
             }}
           >
@@ -339,48 +346,56 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
           {meta.isOss ? (
             <span
               style={{
-                background: 'rgba(16, 185, 129, 0.24)',
-                border: `2px solid ${THEME.emerald}`,
-                color: '#A7F3D0',
-                fontSize: 28,
-                fontWeight: 800,
-                padding: '8px 24px',
+                background: THEME.emeraldSoft,
+                border: `1.5px solid ${THEME.emerald}`,
+                color: THEME.emeraldText,
+                fontFamily: THEME.monoFamily,
+                fontSize: 24,
+                fontWeight: 700,
+                padding: '6px 20px',
                 borderRadius: 999,
               }}
             >
-              OSS / {meta.startingPrice}
+              OSS · {meta.startingPrice}
             </span>
           ) : null}
         </div>
         <div
           style={{
-            fontSize: 98,
+            fontSize: 96,
             fontWeight: 800,
             color: THEME.textPrimary,
-            lineHeight: 1.08,
-            letterSpacing: '-0.01em',
-            marginBottom: 14,
-            textShadow: '0 6px 28px rgba(0,0,0,0.55)',
+            lineHeight: 1.06,
+            letterSpacing: '-0.025em',
+            marginBottom: 16,
           }}
         >
           {meta.toolName}
-          <span style={{fontSize: 46, color: THEME.cyan, marginLeft: 24, fontWeight: 800}}>
+          <span
+            style={{
+              fontSize: 42,
+              color: THEME.accentText,
+              marginLeft: 22,
+              fontWeight: 700,
+              letterSpacing: '0',
+            }}
+          >
             （{meta.toolReading}）
           </span>
         </div>
         <div
           style={{
-            fontSize: 46,
-            fontWeight: 800,
+            fontSize: 42,
+            fontWeight: 700,
             color: THEME.textSecondary,
-            lineHeight: 1.32,
-            maxWidth: 1700,
-            marginBottom: 28,
+            lineHeight: 1.34,
+            maxWidth: 1680,
+            marginBottom: 32,
           }}
         >
           {scenes.hook.headline}
         </div>
-        <div style={{display: 'flex', gap: 22}}>
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 22}}>
           {scenes.hook.highlights.slice(0, 3).map((h, i) => {
             const pop =
               activeIndex === 1
@@ -393,30 +408,47 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                 : highlightsActive
                   ? 1
                   : 0;
-            const cardOpacity = highlightsActive ? interpolate(pop, [0, 1], [0.28, 1]) : 0.34;
-            const cardScale = highlightsActive ? interpolate(pop, [0, 1], [0.94, 1]) : 0.96;
-            const cardY = highlightsActive ? interpolate(pop, [0, 1], [18, 0]) : 10;
+            const cardOpacity = highlightsActive ? interpolate(pop, [0, 1], [0.28, 1]) : 0.36;
+            const cardScale = highlightsActive ? interpolate(pop, [0, 1], [0.95, 1]) : 0.97;
+            const cardY = highlightsActive ? interpolate(pop, [0, 1], [16, 0]) : 8;
 
             return (
               <div
                 key={i}
                 style={{
-                  flex: 1,
-                  background: THEME.bgCard,
-                  border: `2.5px solid ${highlightsActive ? THEME.cyan : THEME.borderStrong}`,
-                  borderRadius: 20,
+                  background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
+                  border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
+                  borderTop: `4px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
+                  borderRadius: 16,
                   padding: '22px 26px',
-                  fontSize: 34,
-                  fontWeight: 800,
-                  lineHeight: 1.32,
-                  color: THEME.textPrimary,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
                   opacity: cardOpacity,
                   transform: `translateY(${cardY}px) scale(${cardScale})`,
-                  boxShadow: highlightsActive ? '0 14px 32px rgba(34, 211, 238, 0.22)' : 'none',
                 }}
               >
-                <span style={{color: THEME.cyan, marginRight: 10}}>✦</span>
-                {h}
+                <span
+                  style={{
+                    fontFamily: THEME.monoFamily,
+                    fontSize: 20,
+                    fontWeight: 700,
+                    color: THEME.accentText,
+                    letterSpacing: '0.08em',
+                  }}
+                >
+                  KEY 0{i + 1}
+                </span>
+                <div
+                  style={{
+                    fontSize: 32,
+                    fontWeight: 700,
+                    lineHeight: 1.34,
+                    color: THEME.textPrimary,
+                  }}
+                >
+                  {h}
+                </div>
               </div>
             );
           })}
@@ -437,7 +469,7 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
     narrationFrames,
   );
 
-  // NG赤バツ -> OK緑 対比: Line 0-1 focus NG painPoints; Line 2+ reveals & focuses OK solutionSteps
+  // NG Coral -> OK Emerald progressive reveal (Stitch Slide 1 design)
   const showSolution = activeIndex >= 2 || (problem.dialogue?.length ?? 0) <= 1;
   const solEnter =
     activeIndex === 2
@@ -446,92 +478,133 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
         ? 1
         : 0;
 
-  const ngOpacity = showSolution ? 0.5 : 1;
-  const ngScale = showSolution ? 0.98 : 1.02;
-  const okOpacity = showSolution ? interpolate(solEnter, [0, 1], [0.22, 1]) : 0.22;
-  const okBlur = showSolution ? interpolate(solEnter, [0, 1], [5, 0]) : 5;
-  const okTranslateX = showSolution ? interpolate(solEnter, [0, 1], [48, 0]) : 0;
-  const okScale = showSolution ? interpolate(solEnter, [0, 1], [0.97, 1.02]) : 0.97;
+  const ngOpacity = showSolution ? 0.56 : 1;
+  const ngScale = showSolution ? 0.985 : 1.015;
+  const okOpacity = showSolution ? interpolate(solEnter, [0, 1], [0.24, 1]) : 0.24;
+  const okBlur = showSolution ? interpolate(solEnter, [0, 1], [4, 0]) : 4;
+  const okTranslateX = showSolution ? interpolate(solEnter, [0, 1], [44, 0]) : 0;
+  const okScale = showSolution ? interpolate(solEnter, [0, 1], [0.975, 1.015]) : 0.975;
 
   return (
     <AbsoluteFill>
       <OmniClipLayer accent={showSolution ? THEME.emerald : THEME.rose} dimOpacity={0.76} />
       <SceneBox cameraScale={cameraScale}>
-        <div style={{fontSize: 54, fontWeight: 800, color: THEME.textPrimary, marginBottom: 20}}>
+        <div
+          style={{
+            fontSize: 54,
+            fontWeight: 800,
+            color: THEME.textPrimary,
+            letterSpacing: '-0.02em',
+            marginBottom: 24,
+          }}
+        >
           {problem.title}
         </div>
-        <div style={{display: 'grid', gridTemplateColumns: '1fr 1.12fr', gap: 28}}>
+
+        {/* Weighted 43% / 57% Asymmetric Split matching Stitch Slide 1 */}
+        <div style={{display: 'grid', gridTemplateColumns: '0.88fr 1.12fr', gap: 28}}>
+          {/* Left Panel: NG (Charcoal Surface + Thin Coral Top Bar) */}
           <div
             style={{
-              background: 'rgba(244, 63, 94, 0.14)',
-              border: `3px solid ${showSolution ? 'rgba(244, 63, 94, 0.35)' : 'rgba(244, 63, 94, 0.85)'}`,
-              borderRadius: 22,
-              padding: '24px 28px',
+              background: THEME.bgCard,
+              border: `1.5px solid ${showSolution ? THEME.border : 'rgba(251, 113, 133, 0.55)'}`,
+              borderTop: `5px solid ${THEME.rose}`,
+              borderRadius: 16,
+              padding: '26px 30px',
               opacity: ngOpacity,
               transform: `scale(${ngScale})`,
-              boxShadow: showSolution ? 'none' : '0 18px 44px rgba(244, 63, 94, 0.28)',
+              boxShadow: showSolution ? 'none' : '0 18px 44px rgba(0, 0, 0, 0.45)',
             }}
           >
-            <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
+            <div style={{marginBottom: 22}}>
               <span
                 style={{
-                  background: THEME.rose,
-                  color: '#fff',
+                  display: 'inline-block',
+                  background: THEME.roseSoft,
+                  border: `1px solid rgba(251, 113, 133, 0.45)`,
+                  color: THEME.roseText,
+                  fontFamily: THEME.monoFamily,
                   fontSize: 22,
-                  fontWeight: 800,
-                  padding: '4px 14px',
-                  borderRadius: 999,
+                  fontWeight: 700,
+                  padding: '6px 16px',
+                  borderRadius: 8,
+                  letterSpacing: '0.04em',
                 }}
               >
-                NG
+                NG · 従来の AI 検索
               </span>
-              <div style={{fontSize: 34, fontWeight: 800, color: '#FDA4AF'}}>
-                従来の AI 調査の課題
-              </div>
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
               {problem.painPoints.slice(0, 3).map((p, i) => (
                 <div
                   key={i}
-                  style={{fontSize: 34, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.35}}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 16,
+                    fontSize: 32,
+                    fontWeight: 700,
+                    color: THEME.textPrimary,
+                    lineHeight: 1.38,
+                  }}
                 >
-                  <span style={{color: THEME.rose, marginRight: 12}}>✕</span>
-                  {p}
+                  <span
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 999,
+                      background: THEME.roseSoft,
+                      color: THEME.rose,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 22,
+                      fontWeight: 800,
+                      flexShrink: 0,
+                      marginTop: 4,
+                    }}
+                  >
+                    ✕
+                  </span>
+                  <span>{p}</span>
                 </div>
               ))}
             </div>
           </div>
 
+          {/* Right Panel: OK (Elevated Slate + Thin Emerald Top Bar + Amber 01-04 Badges) */}
           <div
             style={{
-              background: showSolution ? 'rgba(16, 185, 129, 0.12)' : THEME.bgCard,
-              border: `3px solid ${showSolution ? THEME.emerald : THEME.borderStrong}`,
-              borderRadius: 22,
-              padding: '24px 28px',
+              background: showSolution ? THEME.bgCardElevated : THEME.bgCard,
+              border: `1.5px solid ${showSolution ? 'rgba(52, 211, 153, 0.5)' : THEME.border}`,
+              borderTop: `5px solid ${THEME.emerald}`,
+              borderRadius: 16,
+              padding: '26px 30px',
               opacity: okOpacity,
               filter: okBlur > 0.1 ? `blur(${okBlur}px)` : 'none',
               transform: `translateX(${okTranslateX}px) scale(${okScale})`,
-              boxShadow: showSolution ? '0 20px 48px rgba(16, 185, 129, 0.28)' : 'none',
+              boxShadow: showSolution ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
             }}
           >
-            <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
+            <div style={{marginBottom: 20}}>
               <span
                 style={{
-                  background: THEME.emerald,
-                  color: '#064E3B',
+                  display: 'inline-block',
+                  background: THEME.emeraldSoft,
+                  border: `1px solid rgba(52, 211, 153, 0.45)`,
+                  color: THEME.emeraldText,
+                  fontFamily: THEME.monoFamily,
                   fontSize: 22,
-                  fontWeight: 800,
-                  padding: '4px 14px',
-                  borderRadius: 999,
+                  fontWeight: 700,
+                  padding: '6px 16px',
+                  borderRadius: 8,
+                  letterSpacing: '0.04em',
                 }}
               >
-                OK
+                OK · {props.meta.toolName} のアプローチ
               </span>
-              <div style={{fontSize: 34, fontWeight: 800, color: '#6EE7B7'}}>
-                {props.meta.toolName} の解決フロー
-              </div>
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
               {problem.solutionSteps.slice(0, 4).map((s, i) => (
                 <div
                   key={i}
@@ -539,8 +612,9 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                     display: 'flex',
                     alignItems: 'center',
                     gap: 16,
-                    background: 'rgba(99, 102, 241, 0.18)',
-                    borderRadius: 14,
+                    background: 'rgba(13, 14, 18, 0.52)',
+                    border: `1px solid ${THEME.border}`,
+                    borderRadius: 12,
                     padding: '12px 18px',
                   }}
                 >
@@ -548,25 +622,27 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                     style={{
                       width: 44,
                       height: 44,
-                      borderRadius: 999,
-                      background: THEME.indigo,
-                      color: '#fff',
+                      borderRadius: 10,
+                      background: THEME.accentSoft,
+                      border: `1.5px solid ${THEME.accentBorder}`,
+                      color: THEME.accentText,
+                      fontFamily: THEME.monoFamily,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 26,
+                      fontSize: 22,
                       fontWeight: 800,
                       flexShrink: 0,
                     }}
                   >
-                    {i + 1}
+                    0{i + 1}
                   </span>
                   <span
                     style={{
-                      fontSize: 32,
-                      fontWeight: 800,
+                      fontSize: 30,
+                      fontWeight: 700,
                       color: THEME.textPrimary,
-                      lineHeight: 1.28,
+                      lineHeight: 1.3,
                     }}
                   >
                     {s}
@@ -591,7 +667,8 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
     narrationFrames,
   );
 
-  // Line 0-1 focus cards 0 & 1 (Gear + Line-number check); Line 2+ focuses card 2 (imogui)
+  // Asymmetric 2-Column Bento Grid matching Stitch Slide 2 (Left tall card + Right 2 stacked cards)
+  // Line 0-1 focus cards 0 & 1; Line 2+ focuses card 2 (imogui)
   const totalLines = features.dialogue?.length ?? 0;
   const isCardFocused = (i: number) => {
     if (totalLines <= 1) return true;
@@ -599,80 +676,192 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
     return i === 2;
   };
 
+  const items = features.items.slice(0, 3);
+  const first = items[0];
+  const rest = items.slice(1);
+
   return (
     <AbsoluteFill>
-      <OmniClipLayer accent={THEME.cyan} dimOpacity={0.78} />
+      <OmniClipLayer accent={THEME.accent} dimOpacity={0.78} />
       <SceneBox cameraScale={cameraScale}>
-        <div style={{fontSize: 54, fontWeight: 800, color: THEME.textPrimary, marginBottom: 20}}>
-          {features.title}
-        </div>
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: 24,
-            marginBottom: 20,
+            fontSize: 54,
+            fontWeight: 800,
+            color: THEME.textPrimary,
+            letterSpacing: '-0.02em',
+            marginBottom: 22,
           }}
         >
-          {features.items.slice(0, 3).map((item, i) => {
-            const focused = isCardFocused(i);
-            return (
-              <div
-                key={i}
-                style={{
-                  background: focused ? 'rgba(30, 41, 59, 0.94)' : THEME.bgCard,
-                  border: `3px solid ${focused ? THEME.cyan : THEME.borderStrong}`,
-                  borderRadius: 22,
-                  padding: '24px 26px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 12,
-                  opacity: focused ? 1 : 0.45,
-                  filter: focused ? 'none' : 'blur(1.5px)',
-                  transform: `scale(${focused ? 1.03 : 0.96})`,
-                  boxShadow: focused ? '0 18px 44px rgba(34, 211, 238, 0.25)' : 'none',
-                }}
-              >
-                <div style={{color: THEME.cyan, fontSize: 26, fontWeight: 800}}>
-                  POINT 0{i + 1}
+          {features.title}
+        </div>
+
+        {/* Asymmetric 2-Column Bento Grid (48% Tall Featured Left + 52% Stacked Right) */}
+        <div style={{display: 'grid', gridTemplateColumns: '0.96fr 1.04fr', gap: 24}}>
+          {/* Left Tall Featured Card (Feature 01 + Architecture Note Schematic) */}
+          {first ? (
+            <div
+              style={{
+                background: isCardFocused(0) ? THEME.bgCardElevated : THEME.bgCard,
+                border: `2px solid ${isCardFocused(0) ? THEME.accent : THEME.border}`,
+                borderRadius: 18,
+                padding: '26px 30px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 18,
+                opacity: isCardFocused(0) ? 1 : 0.44,
+                transform: `scale(${isCardFocused(0) ? 1.015 : 0.98})`,
+                boxShadow: isCardFocused(0) ? '0 22px 54px rgba(0, 0, 0, 0.5)' : 'none',
+              }}
+            >
+              <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      background: isCardFocused(0) ? THEME.accentSoft : THEME.bgDeep,
+                      border: `1px solid ${isCardFocused(0) ? THEME.accentBorder : THEME.border}`,
+                      color: isCardFocused(0) ? THEME.accentText : THEME.textSecondary,
+                      fontFamily: THEME.monoFamily,
+                      fontSize: 20,
+                      fontWeight: 700,
+                      padding: '5px 14px',
+                      borderRadius: 8,
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    {isCardFocused(0) ? '● FEATURE 01 · ACTIVE' : 'FEATURE 01'}
+                  </span>
                 </div>
                 <div
                   style={{
                     color: THEME.textPrimary,
-                    fontSize: 38,
+                    fontSize: 40,
                     fontWeight: 800,
                     lineHeight: 1.24,
                   }}
                 >
-                  {item.title}
+                  {first.title}
                 </div>
                 <div
                   style={{
                     color: THEME.textSecondary,
                     fontSize: 30,
-                    fontWeight: 700,
-                    lineHeight: 1.38,
+                    fontWeight: 500,
+                    lineHeight: 1.44,
                   }}
                 >
-                  {item.summary}
+                  {first.summary}
                 </div>
               </div>
-            );
-          })}
-        </div>
-        <div
-          style={{
-            background: activeIndex >= 2 ? 'rgba(34, 211, 238, 0.2)' : 'rgba(34, 211, 238, 0.1)',
-            border: `2px solid ${activeIndex >= 2 ? THEME.cyan : 'rgba(34, 211, 238, 0.4)'}`,
-            borderRadius: 16,
-            padding: '16px 24px',
-            fontSize: 30,
-            fontWeight: 800,
-            lineHeight: 1.32,
-            color: '#E0F2FE',
-          }}
-        >
-          構成ポイント：{features.architectureNote}
+
+              {/* Inset Architecture Note Schematic Box */}
+              <div
+                style={{
+                  background: THEME.bgDeep,
+                  border: `1px solid ${THEME.border}`,
+                  borderRadius: 12,
+                  padding: '16px 20px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <div
+                  style={{
+                    fontFamily: THEME.monoFamily,
+                    fontSize: 18,
+                    fontWeight: 700,
+                    color: THEME.accentText,
+                    letterSpacing: '0.08em',
+                  }}
+                >
+                  ARCHITECTURE NOTE
+                </div>
+                <div
+                  style={{
+                    fontSize: 25,
+                    fontWeight: 600,
+                    lineHeight: 1.38,
+                    color: THEME.textPrimary,
+                  }}
+                >
+                  {features.architectureNote}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Right Stacked Cards (Feature 02 & Feature 03) */}
+          <div style={{display: 'flex', flexDirection: 'column', gap: 22}}>
+            {rest.map((item, idx) => {
+              const i = idx + 1;
+              const focused = isCardFocused(i);
+              return (
+                <div
+                  key={i}
+                  style={{
+                    flex: 1,
+                    background: focused ? THEME.bgCardElevated : THEME.bgCard,
+                    border: `2px solid ${focused ? THEME.accent : THEME.border}`,
+                    borderRadius: 18,
+                    padding: '24px 28px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    gap: 10,
+                    opacity: focused ? 1 : 0.44,
+                    transform: `scale(${focused ? 1.015 : 0.98})`,
+                    boxShadow: focused ? '0 20px 48px rgba(0, 0, 0, 0.48)' : 'none',
+                  }}
+                >
+                  <div>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        background: focused ? THEME.accentSoft : THEME.bgDeep,
+                        border: `1px solid ${focused ? THEME.accentBorder : THEME.border}`,
+                        color: focused ? THEME.accentText : THEME.textSecondary,
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 19,
+                        fontWeight: 700,
+                        padding: '4px 14px',
+                        borderRadius: 8,
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      {focused ? `● FEATURE 0${i + 1} · ACTIVE` : `FEATURE 0${i + 1}`}
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      color: THEME.textPrimary,
+                      fontSize: 36,
+                      fontWeight: 800,
+                      lineHeight: 1.24,
+                    }}
+                  >
+                    {item.title}
+                  </div>
+                  <div
+                    style={{
+                      color: THEME.textSecondary,
+                      fontSize: 28,
+                      fontWeight: 500,
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {item.summary}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </SceneBox>
     </AbsoluteFill>
@@ -695,104 +884,158 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer accent={THEME.emerald} dimOpacity={0.78} />
+      <OmniClipLayer accent={THEME.accent} dimOpacity={0.78} />
       <SceneBox cameraScale={cameraScale}>
-        <div style={{fontSize: 54, fontWeight: 800, color: THEME.textPrimary, marginBottom: 20}}>
+        <div
+          style={{
+            fontSize: 54,
+            fontWeight: 800,
+            color: THEME.textPrimary,
+            letterSpacing: '-0.02em',
+            marginBottom: 22,
+          }}
+        >
           {quickstart.title}
         </div>
         <div style={{display: 'grid', gridTemplateColumns: '0.82fr 1.18fr', gap: 28}}>
+          {/* Left: Prerequisites Card */}
           <div
             style={{
-              background: THEME.bgCard,
-              border: `3px solid ${focusLeft ? THEME.emerald : THEME.border}`,
-              borderRadius: 22,
-              padding: '24px 28px',
-              opacity: focusRight ? 0.56 : 1,
-              transform: `scale(${focusLeft ? 1.03 : focusRight ? 0.98 : 1})`,
-              boxShadow: focusLeft ? '0 18px 44px rgba(16, 185, 129, 0.28)' : 'none',
+              background: focusLeft ? THEME.bgCardElevated : THEME.bgCard,
+              border: `1.5px solid ${focusLeft ? THEME.emerald : THEME.border}`,
+              borderTop: `5px solid ${THEME.emerald}`,
+              borderRadius: 16,
+              padding: '26px 28px',
+              opacity: focusRight ? 0.52 : 1,
+              transform: `scale(${focusLeft ? 1.02 : focusRight ? 0.985 : 1})`,
+              boxShadow: focusLeft ? '0 20px 48px rgba(0, 0, 0, 0.48)' : 'none',
             }}
           >
-            <div style={{fontSize: 32, fontWeight: 800, color: THEME.emerald, marginBottom: 16}}>
-              前提条件
+            <div style={{marginBottom: 18}}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  background: THEME.emeraldSoft,
+                  border: `1px solid rgba(52, 211, 153, 0.45)`,
+                  color: THEME.emeraldText,
+                  fontFamily: THEME.monoFamily,
+                  fontSize: 21,
+                  fontWeight: 700,
+                  padding: '5px 14px',
+                  borderRadius: 8,
+                }}
+              >
+                PREREQUISITES · 前提条件
+              </span>
             </div>
             <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
               {quickstart.prerequisites.slice(0, 4).map((p, i) => (
                 <div
                   key={i}
-                  style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.34}}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 12,
+                    fontSize: 30,
+                    fontWeight: 700,
+                    color: THEME.textPrimary,
+                    lineHeight: 1.36,
+                  }}
                 >
-                  <span style={{color: THEME.emerald, marginRight: 10}}>✓</span>
-                  {p}
+                  <span style={{color: THEME.emerald, fontWeight: 800, flexShrink: 0}}>✓</span>
+                  <span>{p}</span>
                 </div>
               ))}
             </div>
           </div>
 
+          {/* Right: Minimalist Dark Terminal Window matching Stitch Slide 3 */}
           <div
             style={{
-              background: '#060A14',
-              border: `3px solid ${focusRight ? THEME.cyan : THEME.borderStrong}`,
-              borderRadius: 22,
+              background: THEME.bgDeep,
+              border: `1.5px solid ${focusRight ? THEME.accent : THEME.border}`,
+              borderRadius: 16,
               overflow: 'hidden',
-              opacity: focusLeft ? 0.48 : 1,
+              opacity: focusLeft ? 0.46 : 1,
               filter: focusLeft ? 'blur(1.5px)' : 'none',
-              transform: `scale(${focusRight ? 1.025 : focusLeft ? 0.98 : 1})`,
-              boxShadow: focusRight
-                ? '0 22px 54px rgba(34, 211, 238, 0.3)'
-                : '0 20px 48px rgba(0,0,0,0.45)',
+              transform: `scale(${focusRight ? 1.02 : focusLeft ? 0.985 : 1})`,
+              boxShadow: '0 22px 54px rgba(0, 0, 0, 0.55)',
             }}
           >
             <div
               style={{
-                background: '#111827',
+                background: THEME.bgCardElevated,
                 padding: '12px 22px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 10,
-                borderBottom: `1.5px solid ${THEME.border}`,
+                justifyContent: 'space-between',
+                borderBottom: `1px solid ${THEME.border}`,
               }}
             >
-              <span style={{width: 15, height: 15, borderRadius: 99, background: '#EF4444'}} />
-              <span style={{width: 15, height: 15, borderRadius: 99, background: '#F59E0B'}} />
-              <span style={{width: 15, height: 15, borderRadius: 99, background: '#10B981'}} />
+              <div style={{display: 'flex', alignItems: 'center', gap: 9}}>
+                <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
+                <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
+                <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
+              </div>
               <span
                 style={{
-                  marginLeft: 12,
                   color: THEME.textSecondary,
-                  fontSize: 24,
+                  fontSize: 21,
                   fontFamily: THEME.monoFamily,
+                  fontWeight: 600,
                 }}
               >
-                terminal — quickstart
+                bash — quickstart
               </span>
+              <span style={{width: 56}} />
             </div>
-            <div style={{padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16}}>
+            <div style={{padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 14}}>
               {quickstart.commands.slice(0, 4).map((cmd, i) => (
                 <div
                   key={i}
                   style={{
-                    fontFamily: THEME.monoFamily,
-                    fontSize: 34,
-                    fontWeight: 700,
-                    color: '#67E8F9',
-                    background: 'rgba(30, 41, 59, 0.72)',
-                    padding: '14px 20px',
+                    background: THEME.bgCard,
+                    border: `1px solid ${THEME.border}`,
                     borderRadius: 12,
-                    borderLeft: `5px solid ${THEME.cyan}`,
-                    lineHeight: 1.3,
+                    padding: '14px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
                   }}
                 >
-                  $ {cmd}
+                  <div
+                    style={{
+                      fontFamily: THEME.monoFamily,
+                      fontSize: 18,
+                      fontWeight: 700,
+                      color: THEME.accentText,
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    STEP 0{i + 1}
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: THEME.monoFamily,
+                      fontSize: 30,
+                      fontWeight: 600,
+                      color: THEME.textPrimary,
+                      lineHeight: 1.28,
+                    }}
+                  >
+                    <span style={{color: THEME.accent, marginRight: 10}}>$</span>
+                    {cmd}
+                  </div>
                 </div>
               ))}
               {quickstart.note ? (
                 <div
                   style={{
                     color: THEME.textSecondary,
-                    fontSize: 26,
-                    fontWeight: 700,
+                    fontSize: 24,
+                    fontWeight: 600,
                     marginTop: 4,
-                    lineHeight: 1.35,
+                    lineHeight: 1.38,
                   }}
                 >
                   ※ {quickstart.note}
@@ -816,96 +1059,158 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
     narrationFrames,
   );
 
-  // Line 0: "ただ、良いことばかりじゃないんです" -> focus Cons (right); Line 1: both; Line 2: focus Pros (left)
+  // Line 0: focus Cons (right); Line 1: both; Line 2: focus Pros (left)
   const focusCons = activeIndex === 0;
   const focusPros = activeIndex >= 2;
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer accent={focusCons ? THEME.rose : THEME.amber} dimOpacity={0.78} />
+      <OmniClipLayer accent={focusCons ? THEME.rose : THEME.emerald} dimOpacity={0.78} />
       <SceneBox cameraScale={cameraScale}>
-        <div style={{fontSize: 54, fontWeight: 800, color: THEME.textPrimary, marginBottom: 22}}>
+        <div
+          style={{
+            fontSize: 54,
+            fontWeight: 800,
+            color: THEME.textPrimary,
+            letterSpacing: '-0.02em',
+            marginBottom: 24,
+          }}
+        >
           {evaluation.title}
         </div>
 
-        <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 26}}>
+        <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
+          {/* Left: Pros Card (Emerald Top Bar) */}
           <div
             style={{
-              background: 'rgba(16, 185, 129, 0.14)',
-              border: `3px solid ${focusPros ? THEME.emerald : 'rgba(16, 185, 129, 0.45)'}`,
-              borderRadius: 22,
-              padding: '24px 28px',
-              opacity: focusCons ? 0.36 : 1,
-              filter: focusCons ? 'blur(2.5px)' : 'none',
-              transform: `scale(${focusPros ? 1.03 : focusCons ? 0.97 : 1})`,
-              boxShadow: focusPros ? '0 18px 46px rgba(16, 185, 129, 0.3)' : 'none',
+              background: focusPros ? THEME.bgCardElevated : THEME.bgCard,
+              border: `1.5px solid ${focusPros ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
+              borderTop: `5px solid ${THEME.emerald}`,
+              borderRadius: 16,
+              padding: '26px 30px',
+              opacity: focusCons ? 0.42 : 1,
+              filter: focusCons ? 'blur(2px)' : 'none',
+              transform: `scale(${focusPros ? 1.02 : focusCons ? 0.98 : 1})`,
+              boxShadow: focusPros ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
             }}
           >
-            <div style={{fontSize: 34, fontWeight: 800, color: '#6EE7B7', marginBottom: 16}}>
-              強み・メリット（Pros）
+            <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
+              <span
+                style={{
+                  background: THEME.emeraldSoft,
+                  border: `1px solid rgba(52, 211, 153, 0.45)`,
+                  color: THEME.emeraldText,
+                  fontFamily: THEME.monoFamily,
+                  fontSize: 20,
+                  fontWeight: 700,
+                  padding: '4px 14px',
+                  borderRadius: 8,
+                }}
+              >
+                PROS
+              </span>
+              <div style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary}}>
+                強み・向いている用途
+              </div>
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
               {evaluation.pros.slice(0, 3).map((reason, i) => (
                 <div
                   key={i}
-                  style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.36}}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 14,
+                    fontSize: 30,
+                    fontWeight: 700,
+                    color: THEME.textPrimary,
+                    lineHeight: 1.38,
+                  }}
                 >
-                  <span style={{color: THEME.emerald, marginRight: 12}}>✓</span>
-                  {reason}
+                  <span style={{color: THEME.emerald, fontWeight: 800, flexShrink: 0}}>●</span>
+                  <span>{reason}</span>
                 </div>
               ))}
             </div>
           </div>
 
+          {/* Right: Caveats Card (Coral Top Bar) */}
           <div
             style={{
-              background: focusCons ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)',
-              border: `3px solid ${focusCons ? '#FBBF24' : 'rgba(245, 158, 11, 0.45)'}`,
-              borderRadius: 22,
-              padding: '24px 28px',
-              opacity: focusPros ? 0.56 : 1,
-              transform: `scale(${focusCons ? 1.03 : focusPros ? 0.98 : 1})`,
-              boxShadow: focusCons ? '0 18px 46px rgba(245, 158, 11, 0.34)' : 'none',
+              background: focusCons ? THEME.bgCardElevated : THEME.bgCard,
+              border: `1.5px solid ${focusCons ? 'rgba(251, 113, 133, 0.55)' : THEME.border}`,
+              borderTop: `5px solid ${THEME.rose}`,
+              borderRadius: 16,
+              padding: '26px 30px',
+              opacity: focusPros ? 0.54 : 1,
+              transform: `scale(${focusCons ? 1.02 : focusPros ? 0.985 : 1})`,
+              boxShadow: focusCons ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
             }}
           >
-            <div style={{fontSize: 34, fontWeight: 800, color: '#FCD34D', marginBottom: 16}}>
-              注意点・向かない点（Cons）
+            <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
+              <span
+                style={{
+                  background: THEME.roseSoft,
+                  border: `1px solid rgba(251, 113, 133, 0.45)`,
+                  color: THEME.roseText,
+                  fontFamily: THEME.monoFamily,
+                  fontSize: 20,
+                  fontWeight: 700,
+                  padding: '4px 14px',
+                  borderRadius: 8,
+                }}
+              >
+                CAVEATS
+              </span>
+              <div style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary}}>
+                導入時の注意点
+              </div>
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
               {evaluation.cons.slice(0, 2).map((reason, i) => (
                 <div
                   key={i}
-                  style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.36}}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 14,
+                    fontSize: 30,
+                    fontWeight: 700,
+                    color: THEME.textPrimary,
+                    lineHeight: 1.38,
+                  }}
                 >
-                  <span style={{color: THEME.amber, marginRight: 12}}>!</span>
-                  {reason}
+                  <span style={{color: THEME.rose, fontWeight: 800, flexShrink: 0}}>●</span>
+                  <span>{reason}</span>
                 </div>
               ))}
             </div>
             {evaluation.relatedTools.length > 0 ? (
-              <div style={{marginTop: 22}}>
+              <div style={{marginTop: 24, paddingTop: 18, borderTop: `1px solid ${THEME.border}`}}>
                 <div
                   style={{
-                    fontSize: 24,
-                    fontWeight: 800,
+                    fontFamily: THEME.monoFamily,
+                    fontSize: 19,
+                    fontWeight: 700,
                     color: THEME.textSecondary,
                     marginBottom: 10,
+                    letterSpacing: '0.06em',
                   }}
                 >
-                  関連・比較対象ツール
+                  RELATED TOOLS · 関連・比較対象
                 </div>
                 <div style={{display: 'flex', flexWrap: 'wrap', gap: 10}}>
                   {evaluation.relatedTools.slice(0, 5).map((t, i) => (
                     <span
                       key={i}
                       style={{
-                        background: 'rgba(15, 23, 42, 0.88)',
-                        border: `1.5px solid ${THEME.border}`,
+                        background: THEME.bgDeep,
+                        border: `1px solid ${THEME.border}`,
                         color: THEME.textSecondary,
-                        fontSize: 24,
-                        fontWeight: 800,
+                        fontSize: 22,
+                        fontWeight: 700,
                         padding: '6px 16px',
-                        borderRadius: 999,
+                        borderRadius: 8,
                       }}
                     >
                       {t}
@@ -930,33 +1235,49 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
     narrationOffset,
     narrationFrames,
   );
-  const ctaPulse = activeIndex >= 1 ? 1 + Math.sin(frame * 0.22) * 0.025 : 1;
+  const ctaPulse = activeIndex >= 1 ? 1 + Math.sin(frame * 0.22) * 0.02 : 1;
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer videoSrc={closing.omniVideo} accent={THEME.indigo} dimOpacity={0.56} />
+      <OmniClipLayer videoSrc={closing.omniVideo} accent={THEME.accent} dimOpacity={0.62} />
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
             background: THEME.bgCard,
-            border: `2.5px solid ${THEME.borderStrong}`,
-            borderRadius: 28,
-            padding: '40px 52px',
+            border: `1.5px solid ${THEME.borderStrong}`,
+            borderTop: `5px solid ${THEME.accent}`,
+            borderRadius: 20,
+            padding: '44px 56px',
             maxWidth: 1580,
             margin: '0 auto',
             textAlign: 'center',
+            boxShadow: '0 24px 60px rgba(0, 0, 0, 0.56)',
           }}
         >
-          <div style={{color: THEME.cyan, fontSize: 32, fontWeight: 800, marginBottom: 16}}>
+          <div
+            style={{
+              display: 'inline-block',
+              background: THEME.accentSoft,
+              border: `1px solid ${THEME.accentBorder}`,
+              color: THEME.accentText,
+              fontFamily: THEME.monoFamily,
+              fontSize: 24,
+              fontWeight: 700,
+              padding: '6px 20px',
+              borderRadius: 8,
+              marginBottom: 18,
+              letterSpacing: '0.06em',
+            }}
+          >
             {closing.title}
           </div>
           <div
             style={{
               color: THEME.textPrimary,
-              fontSize: 48,
+              fontSize: 46,
               fontWeight: 800,
-              lineHeight: 1.38,
-              marginBottom: 28,
+              lineHeight: 1.4,
+              marginBottom: 32,
             }}
           >
             {closing.summary}
@@ -964,14 +1285,14 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
           <div
             style={{
               display: 'inline-block',
-              background: `linear-gradient(135deg, ${THEME.indigo}, ${THEME.cyan})`,
-              color: '#fff',
-              fontSize: 36,
+              background: THEME.accent,
+              color: '#121316',
+              fontSize: 34,
               fontWeight: 800,
-              padding: '18px 44px',
-              borderRadius: 999,
+              padding: '18px 46px',
+              borderRadius: 12,
               transform: `scale(${ctaPulse})`,
-              boxShadow: '0 10px 30px rgba(99, 102, 241, 0.45)',
+              boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
             }}
           >
             {closing.cta}
@@ -1043,7 +1364,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
 
   const segs = props.audio.narrationSegments ?? [];
   const badgeText = props.meta.isOss
-    ? `OSS / ${props.meta.startingPrice}`
+    ? `OSS · ${props.meta.startingPrice}`
     : props.meta.startingPrice;
 
   const renderMainScene = (ch: (typeof mainChapters)[number], mainIdx: number) => {

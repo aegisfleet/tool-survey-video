@@ -28,6 +28,10 @@ export const CharacterStage: React.FC<{
 
   const speaking = activeLine?.speaker ?? 'lead';
   const activeProfile = speaking === 'lead' ? lead : junior;
+  // Studio Minimal speaker indicator: Amber Gold for lead, crisp Silver-Zinc for junior
+  const speakerAccent = speaking === 'lead' ? THEME.accent : '#D4D4D8';
+  const speakerBadgeText = speaking === 'lead' ? '#121316' : '#121316';
+
   const leadAvatar = resolveCharacterAvatar(
     lead,
     speaking === 'lead' ? activeLine?.emotion : 'normal',
@@ -36,8 +40,8 @@ export const CharacterStage: React.FC<{
     junior,
     speaking === 'junior' ? activeLine?.emotion : 'normal',
   );
-  const bobLead = speaking === 'lead' ? Math.sin(frame * 0.25) * 4 : 0;
-  const bobJunior = speaking === 'junior' ? Math.sin(frame * 0.25) * 4 : 0;
+  const bobLead = speaking === 'lead' ? Math.sin(frame * 0.25) * 3.5 : 0;
+  const bobJunior = speaking === 'junior' ? Math.sin(frame * 0.25) * 3.5 : 0;
   const barOpacity = interpolate(frame, [0, 12], [0, 1], {extrapolateRight: 'clamp'});
 
   return (
@@ -47,31 +51,44 @@ export const CharacterStage: React.FC<{
         left: 0,
         right: 0,
         bottom: 0,
-        height: 295,
+        height: 288,
         pointerEvents: 'none',
         opacity: barOpacity,
       }}
     >
+      {/* Subtle studio floor separator band matching Stitch bottom safe zone */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 212,
+          background: 'linear-gradient(180deg, rgba(13, 14, 18, 0.72) 0%, rgba(13, 14, 18, 0.96) 100%)',
+          borderTop: `1px solid ${THEME.border}`,
+        }}
+      />
+
       {!hideAvatars ? (
         <>
           {/* Left Character: 白石 美咲 */}
           <div
             style={{
               position: 'absolute',
-              left: 8,
+              left: 10,
               bottom: 0,
               width: 262,
-              height: 268,
+              height: 266,
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'center',
               transform: `translateY(${bobLead}px) scale(${speaking === 'lead' ? 1.03 : 0.96})`,
               transformOrigin: 'bottom center',
-              opacity: speaking === 'lead' ? 1 : 0.68,
+              opacity: speaking === 'lead' ? 1 : 0.62,
               filter:
                 speaking === 'lead'
-                  ? `drop-shadow(0 0 18px ${lead.accentColor}99)`
-                  : 'brightness(0.82)',
+                  ? 'drop-shadow(0 10px 24px rgba(0, 0, 0, 0.65))'
+                  : 'brightness(0.76)',
             }}
           >
             <Img
@@ -84,20 +101,20 @@ export const CharacterStage: React.FC<{
           <div
             style={{
               position: 'absolute',
-              right: 8,
+              right: 10,
               bottom: 0,
               width: 268,
-              height: 256,
+              height: 254,
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'center',
               transform: `translateY(${bobJunior}px) scale(${speaking === 'junior' ? 1.03 : 0.96})`,
               transformOrigin: 'bottom center',
-              opacity: speaking === 'junior' ? 1 : 0.68,
+              opacity: speaking === 'junior' ? 1 : 0.62,
               filter:
                 speaking === 'junior'
-                  ? `drop-shadow(0 0 18px ${junior.accentColor}99)`
-                  : 'brightness(0.82)',
+                  ? 'drop-shadow(0 10px 24px rgba(0, 0, 0, 0.65))'
+                  : 'brightness(0.76)',
             }}
           >
             <Img
@@ -108,19 +125,20 @@ export const CharacterStage: React.FC<{
         </>
       ) : null}
 
-      {/* Center Subtitle Dialogue Box (Smartphone-optimized large typography) */}
+      {/* Center Subtitle Dialogue Box (Clean Studio Minimal Dark, Smartphone-optimized) */}
       {activeLine ? (
         <div
           style={{
             position: 'absolute',
-            left: hideAvatars ? 120 : 274,
-            right: hideAvatars ? 120 : 274,
+            left: hideAvatars ? 120 : 276,
+            right: hideAvatars ? 120 : 276,
             bottom: 18,
-            minHeight: 174,
-            borderRadius: 24,
-            background: 'rgba(8, 12, 26, 0.95)',
-            border: `3px solid ${activeProfile.accentColor}`,
-            boxShadow: `0 12px 36px rgba(0,0,0,0.55), 0 0 26px ${activeProfile.accentColor}44`,
+            minHeight: 170,
+            borderRadius: 16,
+            background: THEME.bgPanel,
+            border: `1.5px solid ${THEME.borderStrong}`,
+            borderLeft: `6px solid ${speakerAccent}`,
+            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.52)',
             padding: '16px 28px 18px',
             display: 'flex',
             flexDirection: 'column',
@@ -131,29 +149,28 @@ export const CharacterStage: React.FC<{
           <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
             <span
               style={{
-                backgroundColor: activeProfile.accentColor,
-                color: '#FFFFFF',
-                fontSize: 26,
+                backgroundColor: speakerAccent,
+                color: speakerBadgeText,
+                fontSize: 24,
                 fontWeight: 800,
-                padding: '3px 20px',
-                borderRadius: 999,
+                padding: '3px 18px',
+                borderRadius: 8,
                 letterSpacing: '0.04em',
               }}
             >
               {activeProfile.name}
             </span>
-            <span style={{color: THEME.textSecondary, fontSize: 22, fontWeight: 700}}>
+            <span style={{color: THEME.textSecondary, fontSize: 21, fontWeight: 700}}>
               {activeProfile.roleLabel}
             </span>
           </div>
           <div
             style={{
-              color: '#FFFFFF',
-              fontSize: 42,
-              fontWeight: 800,
-              lineHeight: 1.3,
+              color: THEME.textPrimary,
+              fontSize: 41,
+              fontWeight: 700,
+              lineHeight: 1.32,
               letterSpacing: '0.01em',
-              textShadow: '0 2px 10px rgba(0,0,0,0.45)',
             }}
           >
             {activeLine.text}
