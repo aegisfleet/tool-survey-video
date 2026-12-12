@@ -17,7 +17,7 @@
 | :--- | :--- |
 | 解像度 / FPS | `1920 × 1080`（16:9 横長）/ `30 fps` |
 | 推奨尺 | **約 5 分（4〜7 分）** ※ハンズオン特化回でも上限 8〜10 分 |
-| ナレーション | 2人掛け合い（**キャラ別・セリフ単位の単一話者生成**＋`-16 LUFS` 音量正規化＋`ffprobe` 実尺による1フレーム単位の字幕・話者同期） |
+| ナレーション | 2人掛け合い（**キャラ別・セリフ単位の単一話者生成**＋線形 RMS 音量正規化（`-16 dB` 目標・短尺安全＋自動品質ゲート）＋`ffprobe` 実尺による1フレーム単位の字幕・話者同期） |
 | 出力物 | MP4 動画本体、16:9 サムネイル PNG、YouTube 概要欄用チャプター（`.chapters.txt`） |
 
 ### 標準 7 章構成
@@ -71,7 +71,7 @@ npm run studio
 `props.json` の `scenes.intro.omniVideo` / `scenes.hook.omniVideo` / `scenes.closing.omniVideo` や `audio.narrationSegments` にローカルファイルパスを指定すると、`scripts/render.mjs` が自動的に `public/staged/` へステージングして合成します。
 
 - `omniVideo` は `<OffthreadVideo muted>` で背景レイヤーに合成されます（未指定時はアニメーション付きダーク背景へ自動フォールバック）。
-- 各シーンの `dialogue[].audioFile` にキャラクター別の単一話者音声（WAV/MP3）を指定すると、`scripts/render.mjs` が自動的に `-16 LUFS` へ音量正規化したうえで `ffprobe` で実尺を計測し、字幕・話者ハイライト・動画全体のフレーム数・`.chapters.txt` を完全同期します（`characters.*.ttsVoice` / `ttsStyle` に固定スタイルを定義）。従来の章単位 `audio.narrationSegments` 指定にもフォールバック対応しています。
+- 各シーンの `dialogue[].audioFile` にキャラクター別の単一話者音声（WAV/MP3）を指定すると、`scripts/render.mjs` が自動的に 線形 RMS ゲイン（`-16 dB` 目標）＋ピークリミッターで音量正規化・自動品質チェックしたうえで `ffprobe` で実尺を計測し、字幕・話者ハイライト・動画全体のフレーム数・`.chapters.txt` を完全同期します（`characters.*.ttsVoice` / `ttsStyle` に固定スタイルを定義）。従来の章単位 `audio.narrationSegments` 指定にもフォールバック対応しています。
 
 ## ドキュメント
 
