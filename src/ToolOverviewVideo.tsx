@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
+  Img,
   Sequence,
   interpolate,
   spring,
@@ -17,7 +18,7 @@ import {useLoadFonts} from './fonts';
 import {SE_CHIME, SE_WHOOSH} from './se';
 import {THEME} from './theme';
 import {computeChapterTimings} from './timing';
-import {ToolVideoProps} from './types';
+import {CharacterProfile, DialogueLine, SpeakerRole, ToolVideoProps} from './types';
 
 const SceneBox: React.FC<{children: React.ReactNode}> = ({children}) => {
   const frame = useCurrentFrame();
@@ -40,6 +41,191 @@ const SceneBox: React.FC<{children: React.ReactNode}> = ({children}) => {
     >
       {children}
     </div>
+  );
+};
+
+const getActiveSpeaker = (
+  frame: number,
+  dialogue: DialogueLine[] = [],
+  narrationOffset: number,
+  narrationFrames: number,
+): SpeakerRole => {
+  if (dialogue.length === 0) return 'lead';
+  const totalChars = dialogue.reduce((s, l) => s + Math.max(1, l.text.length), 0);
+  const localFrame = Math.max(0, frame - narrationOffset);
+  let acc = 0;
+  for (const line of dialogue) {
+    const span = (Math.max(1, line.text.length) / totalChars) * narrationFrames;
+    if (localFrame < acc + span) return line.speaker;
+    acc += span;
+  }
+  return dialogue[dialogue.length - 1].speaker;
+};
+
+const CharacterIntroCard: React.FC<{
+  profile: CharacterProfile;
+  active: boolean;
+}> = ({profile, active}) => {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '330px 1fr',
+        alignItems: 'center',
+        gap: 24,
+        background: THEME.bgCard,
+        border: `3px solid ${active ? profile.accentColor : THEME.borderStrong}`,
+        borderRadius: 28,
+        padding: '22px 28px 0 18px',
+        height: 490,
+        overflow: 'hidden',
+        boxShadow: active
+          ? `0 20px 50px rgba(0,0,0,0.5), 0 0 36px ${profile.accentColor}55`
+          : '0 14px 34px rgba(0,0,0,0.38)',
+        transform: `scale(${active ? 1.015 : 0.985})`,
+        opacity: active ? 1 : 0.84,
+      }}
+    >
+      <div
+        style={{
+          height: '100%',
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+        }}
+      >
+        <Img
+          src={staticFile(profile.avatar)}
+          style={{
+            width: '100%',
+            height: 455,
+            objectFit: 'contain',
+            objectPosition: 'bottom center',
+            filter: active ? `drop-shadow(0 0 22px ${profile.accentColor}88)` : 'none',
+          }}
+        />
+      </div>
+
+      <div style={{display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 24}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
+          <span
+            style={{
+              backgroundColor: profile.accentColor,
+              color: '#FFFFFF',
+              fontSize: 26,
+              fontWeight: 800,
+              padding: '6px 20px',
+              borderRadius: 999,
+            }}
+          >
+            {profile.roleLabel}
+          </span>
+          {profile.age ? (
+            <span
+              style={{
+                background: 'rgba(148, 163, 184, 0.16)',
+                border: `1.5px solid ${THEME.borderStrong}`,
+                color: THEME.textSecondary,
+                fontSize: 24,
+                fontWeight: 800,
+                padding: '5px 16px',
+                borderRadius: 999,
+              }}
+            >
+              {profile.age}
+            </span>
+          ) : null}
+        </div>
+
+        <div>
+          <div style={{fontSize: 52, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.12}}>
+            {profile.name}
+          </div>
+          {profile.reading ? (
+            <div style={{fontSize: 24, fontWeight: 700, color: THEME.cyan, marginTop: 4}}>
+              {profile.reading}
+            </div>
+          ) : null}
+        </div>
+
+        {profile.bio ? (
+          <div style={{fontSize: 29, fontWeight: 700, color: THEME.textSecondary, lineHeight: 1.4}}>
+            {profile.bio}
+          </div>
+        ) : null}
+
+        {profile.catchphrase ? (
+          <div
+            style={{
+              marginTop: 4,
+              background: 'rgba(15, 23, 42, 0.9)',
+              borderLeft: `5px solid ${profile.accentColor}`,
+              borderRadius: 12,
+              padding: '12px 18px',
+              fontSize: 26,
+              fontWeight: 800,
+              color: '#F8FAFC',
+              lineHeight: 1.32,
+            }}
+          >
+            {profile.catchphrase}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+const IntroSlide: React.FC<{
+  props: ToolVideoProps;
+  narrationOffset: number;
+  narrationFrames: number;
+}> = ({props, narrationOffset, narrationFrames}) => {
+  const frame = useCurrentFrame();
+  const {intro} = props.scenes;
+  const speaking = getActiveSpeaker(frame, intro.dialogue, narrationOffset, narrationFrames);
+
+  return (
+    <AbsoluteFill>
+      <OmniClipLayer videoSrc={intro.omniVideo} accent={THEME.indigo} dimOpacity={0.56} />
+      <SceneBox>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: 22,
+          }}
+        >
+          <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
+            <span
+              style={{
+                background: `linear-gradient(135deg, ${THEME.indigo}, ${THEME.cyan})`,
+                color: '#FFFFFF',
+                fontSize: 26,
+                fontWeight: 800,
+                padding: '7px 22px',
+                borderRadius: 999,
+                letterSpacing: '0.06em',
+              }}
+            >
+              CAST
+            </span>
+            <div style={{fontSize: 50, fontWeight: 800, color: THEME.textPrimary}}>
+              {intro.title}
+            </div>
+          </div>
+          <div style={{fontSize: 28, fontWeight: 700, color: THEME.textSecondary}}>
+            {intro.subtitle}
+          </div>
+        </div>
+
+        <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
+          <CharacterIntroCard profile={props.characters.lead} active={speaking === 'lead'} />
+          <CharacterIntroCard profile={props.characters.junior} active={speaking === 'junior'} />
+        </div>
+      </SceneBox>
+    </AbsoluteFill>
   );
 };
 
@@ -384,25 +570,8 @@ const EvaluationSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
     <AbsoluteFill>
       <OmniClipLayer accent={THEME.amber} dimOpacity={0.78} />
       <SceneBox>
-        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18}}>
-          <div style={{fontSize: 54, fontWeight: 800, color: THEME.textPrimary}}>
-            {evaluation.title}
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'baseline',
-              gap: 12,
-              background: 'rgba(16, 185, 129, 0.18)',
-              border: `2.5px solid ${THEME.emerald}`,
-              borderRadius: 18,
-              padding: '8px 28px',
-            }}
-          >
-            <span style={{fontSize: 28, fontWeight: 800, color: THEME.emerald}}>総合スコア</span>
-            <span style={{fontSize: 64, fontWeight: 800, color: '#fff'}}>{evaluation.score}</span>
-            <span style={{fontSize: 28, fontWeight: 700, color: THEME.textMuted}}>/ 100</span>
-          </div>
+        <div style={{fontSize: 54, fontWeight: 800, color: THEME.textPrimary, marginBottom: 22}}>
+          {evaluation.title}
         </div>
 
         <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 26}}>
@@ -411,17 +580,17 @@ const EvaluationSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
               background: 'rgba(16, 185, 129, 0.12)',
               border: `2.5px solid rgba(16, 185, 129, 0.5)`,
               borderRadius: 22,
-              padding: '22px 26px',
+              padding: '24px 28px',
             }}
           >
-            <div style={{fontSize: 34, fontWeight: 800, color: '#6EE7B7', marginBottom: 14}}>
-              強み・加点（Pros）
+            <div style={{fontSize: 34, fontWeight: 800, color: '#6EE7B7', marginBottom: 16}}>
+              強み・メリット（Pros）
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-              {evaluation.plusPoints.slice(0, 3).map((p, i) => (
-                <div key={i} style={{fontSize: 31, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.34}}>
-                  <span style={{color: THEME.emerald, marginRight: 10}}>+{p.point}</span>
-                  {p.reason}
+            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+              {evaluation.pros.slice(0, 3).map((reason, i) => (
+                <div key={i} style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.36}}>
+                  <span style={{color: THEME.emerald, marginRight: 12}}>✓</span>
+                  {reason}
                 </div>
               ))}
             </div>
@@ -432,38 +601,43 @@ const EvaluationSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
               background: 'rgba(245, 158, 11, 0.12)',
               border: `2.5px solid rgba(245, 158, 11, 0.5)`,
               borderRadius: 22,
-              padding: '22px 26px',
+              padding: '24px 28px',
             }}
           >
-            <div style={{fontSize: 34, fontWeight: 800, color: '#FCD34D', marginBottom: 14}}>
-              注意点・減点（Cons）
+            <div style={{fontSize: 34, fontWeight: 800, color: '#FCD34D', marginBottom: 16}}>
+              注意点・向かない点（Cons）
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-              {evaluation.minusPoints.slice(0, 2).map((m, i) => (
-                <div key={i} style={{fontSize: 31, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.34}}>
-                  <span style={{color: THEME.amber, marginRight: 10}}>{m.point}</span>
-                  {m.reason}
+            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+              {evaluation.cons.slice(0, 2).map((reason, i) => (
+                <div key={i} style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.36}}>
+                  <span style={{color: THEME.amber, marginRight: 12}}>!</span>
+                  {reason}
                 </div>
               ))}
             </div>
             {evaluation.relatedTools.length > 0 ? (
-              <div style={{marginTop: 18, display: 'flex', flexWrap: 'wrap', gap: 10}}>
-                {evaluation.relatedTools.slice(0, 4).map((t, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      background: 'rgba(15, 23, 42, 0.88)',
-                      border: `1.5px solid ${THEME.border}`,
-                      color: THEME.textSecondary,
-                      fontSize: 24,
-                      fontWeight: 800,
-                      padding: '6px 16px',
-                      borderRadius: 999,
-                    }}
-                  >
-                    {t}
-                  </span>
-                ))}
+              <div style={{marginTop: 22}}>
+                <div style={{fontSize: 24, fontWeight: 800, color: THEME.textSecondary, marginBottom: 10}}>
+                  関連・比較対象ツール
+                </div>
+                <div style={{display: 'flex', flexWrap: 'wrap', gap: 10}}>
+                  {evaluation.relatedTools.slice(0, 5).map((t, i) => (
+                    <span
+                      key={i}
+                      style={{
+                        background: 'rgba(15, 23, 42, 0.88)',
+                        border: `1.5px solid ${THEME.border}`,
+                        color: THEME.textSecondary,
+                        fontSize: 24,
+                        fontWeight: 800,
+                        padding: '6px 16px',
+                        borderRadius: 999,
+                      }}
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>
@@ -534,7 +708,14 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
     if (frame >= chapters[i].from) activeIndex = i;
   }
 
+  const introChapter = chapters[0];
   const sceneNodes = [
+    <IntroSlide
+      key="intro"
+      props={props}
+      narrationOffset={introChapter.narrationOffset}
+      narrationFrames={introChapter.narrationFrames}
+    />,
     <HookSlide key="hook" props={props} />,
     <ProblemSlide key="problem" props={props} />,
     <FeaturesSlide key="features" props={props} />,
@@ -544,6 +725,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
   ];
 
   const dialogues = [
+    props.scenes.intro.dialogue,
     props.scenes.hook.dialogue,
     props.scenes.problem.dialogue,
     props.scenes.features.dialogue,
@@ -553,6 +735,9 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
   ];
 
   const segs = props.audio.narrationSegments ?? [];
+  const badgeText = props.meta.isOss
+    ? `OSS / ${props.meta.startingPrice}`
+    : props.meta.startingPrice;
 
   return (
     <AbsoluteFill style={{fontFamily: THEME.fontFamily, backgroundColor: THEME.bgDark}}>
@@ -565,6 +750,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
             dialogue={dialogues[idx]}
             narrationOffset={ch.narrationOffset}
             narrationFrames={ch.narrationFrames}
+            hideAvatars={ch.id === 'intro'}
           />
           {idx > 0 ? (
             <Sequence from={0} durationInFrames={12}>
@@ -586,7 +772,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
       <SlideChrome
         toolName={props.meta.toolName}
         category={props.meta.category}
-        score={props.meta.score}
+        badgeText={badgeText}
         chapters={chapters}
         activeIndex={activeIndex}
       />

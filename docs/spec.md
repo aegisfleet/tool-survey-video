@@ -8,17 +8,17 @@
 
 - **公開先**: YouTube にそのまま公開し、`tool-survey-report` 側の各レポート記事に YouTube リンク／埋め込みを掲載する。
 - **役割分担**:
-  - **動画（約 5 分）**: ツールの概要、解決する課題、主要機能、導入イメージ、正直な評価（Pros / Cons）を 2 人の掛け合いで直感的に伝える。
+  - **動画（約 5 分）**: ツールの概要、解決する課題、主要機能、導入イメージ、強みと注意点（Pros / Cons）を 2 人の掛け合いで直感的に伝える。**調査時点の数値スコアは掲載せず、ツール自体の機能・特徴にフォーカスする。**
   - **レポート記事**: 18 セクションの網羅情報、星取表の細部、コピペ用コマンド、最新アップデート履歴を担う。
 - **YouTube 最適化**:
-  - 各章（45〜75 秒）の開始時刻を `timing.ts` から算出し、YouTube 概要欄用のチャプター一覧（`00:00 ...`）を自動出力する。
+  - 各章の開始時刻を `timing.ts` から算出し、YouTube 概要欄用のチャプター一覧（`00:00 ...`）を自動出力する。
   - 動画と同じ `props.json` から 16:9 サムネイル（`<Still>`）も書き出せるようにする。
 
 ---
 
 ## 2. キャラクター設計（差し替え可能な設定構造）
 
-デフォルトペアは「**頼れる美人上司 × ポテンシャルの高い天然新人**」を採用しつつ、Remotion 側では `characters` 設定として外出しし、立ち絵・名前・テーマカラー・音声設定を差し替え可能にする。
+デフォルトペアは「**頼れる美人上司 × ポテンシャルの高い天然新人**」を採用しつつ、Remotion 側では `characters` 設定として外出しし、立ち絵・名前・プロフィール・テーマカラー・音声設定を差し替え可能にする。
 
 | 役割 | キャラクター設定 | 性格・得意分野 | 口癖・トーク指針 |
 | :--- | :--- | :--- | :--- |
@@ -30,18 +30,19 @@
 
 ---
 
-## 3. 入力レポートと動画セクションの対応
+## 3. 入力レポートと動画セクションの対応（全 7 章）
 
 参照モデル: [`aegisfleet/tool-survey-report/_reports/imozuru.md`](https://raw.githubusercontent.com/aegisfleet/tool-survey-report/main/_reports/imozuru.md)
 
 | 動画チャプター | 目安尺 | 参照するレポート要素 | 主な画面表現 |
 | :--- | :--- | :--- | :--- |
-| 1. フック & 結論 | 30s | frontmatter (`tool_name`, `tool_reading`, `category`, `description`, `quick_summary`, `evaluation.score`) | タイトルカード、OSS/無料/スコアバッジ、Gemini Omni OP 動画対応 |
-| 2. 課題 & 利用フロー | 60s | セクション 2（目的と主な利用シーン）、2.1（Mermaid フロー図） | 課題ポイント＋利用フロー |
-| 3. 主要機能 & 仕組み | 75s | セクション 3（主要機能）、4（動作原理・Mermaid 構成図） | 機能カード 3 選＋構成ポイント |
-| 4. クイックスタート | 50s | セクション 5（前提条件・インストール手順） | ターミナル風コマンド表示＋前提条件チェック |
-| 5. 評価 & 比較 | 55s | frontmatter (`evaluation.plus_points`, `minus_points`), セクション 17（類似ツール比較） | スコア表示、Pros/Cons 対比カード、関連ツール |
-| 6. まとめ & 記事誘導 | 30s | frontmatter (`evaluation.summary`, `official_site`), セクション 18（総評） | 向いている人まとめ＋レポート記事・概要欄誘導 CTA、Gemini Omni ED 動画対応 |
+| 1. オープニング・キャラ紹介 | 15〜20s | `characters` プロフィール設定 | 白石 美咲・高橋 翔太のプロフィールカード、口癖紹介、Gemini Omni OP 動画対応 |
+| 2. 概要・結論 | 30s | frontmatter (`tool_name`, `tool_reading`, `category`, `description`, `quick_summary`, `is_oss`, `starting_price`) | タイトルカード、OSS/料金バッジ、主要ハイライト 3 点、Gemini Omni OP 動画対応 |
+| 3. 課題と流れ | 60s | セクション 2（目的と主な利用シーン）、2.1（Mermaid フロー図） | 課題ポイント＋利用フロー |
+| 4. 主要機能と仕組み | 75s | セクション 3（主要機能）、4（動作原理・Mermaid 構成図） | 機能カード 3 選＋構成ポイント |
+| 5. クイックスタート | 50s | セクション 5（前提条件・インストール手順） | ターミナル風コマンド表示＋前提条件チェック |
+| 6. 強みと注意点（Pros/Cons） | 55s | frontmatter (`evaluation.plus_points`, `minus_points` の理由テキスト), セクション 17（類似ツール比較） | 数値スコアなしの Pros / Cons 対比カード＋関連ツール一覧 |
+| 7. まとめ・レポート案内 | 30s | frontmatter (`evaluation.summary`, `official_site`), セクション 18（総評） | 使い分けまとめ＋レポート記事・概要欄誘導 CTA、Gemini Omni ED 動画対応 |
 
 ---
 
@@ -58,19 +59,26 @@
     "reportUrl": "https://tool-survey-report.example/reports/imozuru",
     "isOss": true,
     "hasFreePlan": true,
-    "startingPrice": "無料",
-    "score": 85
+    "startingPrice": "無料"
   },
   "characters": {
     "lead": {
       "name": "白石 美咲",
+      "reading": "しらいし みさき",
+      "age": "28歳",
       "roleLabel": "解説・進行",
+      "bio": "ITツール全般・効率化・問題解決が得意な、しっかり者で面倒見の良い頼れる先輩上司。",
+      "catchphrase": "「そこは押さえておきましょう！」",
       "avatar": "characters/boss.png",
       "accentColor": "#6366F1"
     },
     "junior": {
       "name": "高橋 翔太",
+      "reading": "たかはし しょうた",
+      "age": "24歳",
       "roleLabel": "新人・質問役",
+      "bio": "素直で好奇心旺盛なポテンシャル新人。視聴者目線の疑問から実践的な応用まで引き出す。",
+      "catchphrase": "「えっ、そんなこともできるんですか？」",
       "avatar": "characters/junior.png",
       "accentColor": "#0EA5E9"
     }

@@ -8,36 +8,52 @@
     "reportUrl": "https://github.com/aegisfleet/tool-survey-report/blob/main/_reports/imozuru.md",
     "isOss": true,
     "hasFreePlan": true,
-    "startingPrice": "無料",
-    "score": 85
+    "startingPrice": "無料"
   },
   "characters": {
     "lead": {
       "name": "白石 美咲",
+      "reading": "しらいし みさき",
+      "age": "28歳",
       "roleLabel": "解説・進行",
+      "bio": "ITツール全般・効率化・問題解決が得意な、しっかり者で面倒見の良い頼れる先輩上司。",
+      "catchphrase": "「そこは押さえておきましょう！」",
       "avatar": "characters/boss.png",
       "accentColor": "#6366F1"
     },
     "junior": {
       "name": "高橋 翔太",
+      "reading": "たかはし しょうた",
+      "age": "24歳",
       "roleLabel": "新人・質問役",
+      "bio": "素直で好奇心旺盛なポテンシャル新人。視聴者目線の疑問から実践的な応用まで引き出す。",
+      "catchphrase": "「えっ、そんなこともできるんですか？」",
       "avatar": "characters/junior.png",
       "accentColor": "#0EA5E9"
     }
   },
   "scenes": {
+    "intro": {
+      "title": "今日の解説メンバー",
+      "subtitle": "頼れる先輩上司 × ポテンシャル新人でお届けします",
+      "dialogue": [
+        {"speaker": "lead", "text": "こんにちは！ITツールの解説と進行を担当する、白石美咲です。気になるツールの要点をわかりやすくお届けします。"},
+        {"speaker": "junior", "text": "新人の高橋翔太です！視聴者のみなさんと同じ目線で、素朴な疑問をどんどん聞いていきます！"},
+        {"speaker": "lead", "text": "それではさっそく、今日取り上げるツールを見ていきましょう。"}
+      ]
+    },
     "hook": {
       "headline": "AIリサーチの『浅い要約』を終わらせる一次資料スキル集",
       "subheadline": "要約禁止の原文ストア × 相棒スキル imogui",
       "highlights": [
         "MITライセンス・完全無料OSS",
         "行番号ベースの厳密な引用照合",
-        "総合評価 85 / 100点"
+        "相棒スキル imogui で4問盲検監査"
       ],
       "dialogue": [
         {"speaker": "junior", "text": "白石さん！AIに技術調査を頼むと、検索上位の浅いまとめばっかり返ってきて困ってるんです。"},
-        {"speaker": "lead", "text": "それなら今日紹介する imozuru を試してみましょう。完全無料OSSで評価は85点。そこは押さえておきましょう！"},
-        {"speaker": "junior", "text": "85点！いったいどんなツールなんですか？"}
+        {"speaker": "lead", "text": "それなら今日紹介する imozuru を試してみましょう。一次資料の原文を丸ごと保存して、引用を機械照合する完全無料OSSなんです。そこは押さえておきましょう！"},
+        {"speaker": "junior", "text": "一次資料を機械照合ですか！？いったいどんなツールなんですか？"}
       ]
     },
     "problem": {
@@ -103,16 +119,15 @@
       ]
     },
     "evaluation": {
-      "title": "本音の評価（Pros / Cons）と関連ツール",
-      "score": 85,
-      "plusPoints": [
-        {"point": 6, "reason": "原文保存＋行番号照合＋4問盲検監査でハルシネーションを機械的に防止"},
-        {"point": 5, "reason": "図書館情報学に基づく体系的な探索設計と充実した日本語ドキュメント"},
-        {"point": 4, "reason": "MIT OSS・完全無料・Python標準ライブラリのみで依存負担が極小"}
+      "title": "強みと注意点（Pros / Cons）と関連ツール",
+      "pros": [
+        "原文保存＋行番号照合＋4問盲検監査でハルシネーションを機械的に防止",
+        "図書館情報学に基づく体系的な探索設計と充実した日本語ドキュメント",
+        "MIT OSS・完全無料・Python標準ライブラリのみで依存負担が極小"
       ],
-      "minusPoints": [
-        {"point": -2, "reason": "Gear 2〜3 の深い探索ではトークン消費量と実行時間が大きくなりやすい"},
-        {"point": -2, "reason": "Paywall・ログイン壁・画像主体の資料は手動取り込み（ingest.py）が必要"}
+      "cons": [
+        "Gear 2〜3 の深い探索ではトークン消費量と実行時間が大きくなりやすい",
+        "Paywall・ログイン壁・画像主体の資料は手動取り込み（ingest.py）が必要"
       ],
       "relatedTools": ["Claude Code", "OpenAI Codex CLI", "Antigravity CLI", "Agent Skills", "Perplexity"],
       "dialogue": [

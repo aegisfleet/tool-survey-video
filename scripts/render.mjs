@@ -88,6 +88,7 @@ const measureLufs = (videoFile) => {
 // Stage media assets
 if (props.characters?.lead?.avatar) props.characters.lead.avatar = stage(props.characters.lead.avatar);
 if (props.characters?.junior?.avatar) props.characters.junior.avatar = stage(props.characters.junior.avatar);
+if (props.scenes?.intro?.omniVideo) props.scenes.intro.omniVideo = stage(props.scenes.intro.omniVideo);
 if (props.scenes?.hook?.omniVideo) props.scenes.hook.omniVideo = stage(props.scenes.hook.omniVideo);
 if (props.scenes?.closing?.omniVideo) props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
 if (props.audio?.bgm) props.audio.bgm = stage(props.audio.bgm);
@@ -95,11 +96,12 @@ if (props.audio?.bgm) props.audio.bgm = stage(props.audio.bgm);
 const isStill = comp === 'ToolThumbnail';
 const FPS = 30;
 const CHAPTER_DEFS = [
-  {label: '概要・結論', defaultSeconds: 18, minSeconds: 8, offset: 12, pad: 0.8},
+  {label: 'オープニング・キャラ紹介', defaultSeconds: 15, minSeconds: 8, offset: 12, pad: 0.8},
+  {label: '概要・結論', defaultSeconds: 18, minSeconds: 8, offset: 10, pad: 0.8},
   {label: '課題と流れ', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
   {label: '主要機能と仕組み', defaultSeconds: 26, minSeconds: 12, offset: 10, pad: 0.9},
   {label: 'クイックスタート', defaultSeconds: 20, minSeconds: 10, offset: 10, pad: 0.8},
-  {label: '本音の評価（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
+  {label: '強みと注意点（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
   {label: 'まとめ・レポート案内', defaultSeconds: 16, minSeconds: 8, offset: 10, pad: 1.2},
 ];
 

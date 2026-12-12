@@ -9,7 +9,8 @@ export const CharacterStage: React.FC<{
   dialogue?: DialogueLine[];
   narrationOffset: number;
   narrationFrames: number;
-}> = ({lead, junior, dialogue = [], narrationOffset, narrationFrames}) => {
+  hideAvatars?: boolean;
+}> = ({lead, junior, dialogue = [], narrationOffset, narrationFrames, hideAvatars = false}) => {
   const frame = useCurrentFrame();
 
   // Distribute dialogue lines proportionally by character count across narrationFrames
@@ -47,65 +48,69 @@ export const CharacterStage: React.FC<{
         opacity: barOpacity,
       }}
     >
-      {/* Left Character: 白石 美咲 */}
-      <div
-        style={{
-          position: 'absolute',
-          left: 8,
-          bottom: 0,
-          width: 262,
-          height: 268,
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'center',
-          transform: `translateY(${bobLead}px) scale(${speaking === 'lead' ? 1.03 : 0.96})`,
-          transformOrigin: 'bottom center',
-          opacity: speaking === 'lead' ? 1 : 0.68,
-          filter:
-            speaking === 'lead'
-              ? `drop-shadow(0 0 18px ${lead.accentColor}99)`
-              : 'brightness(0.82)',
-        }}
-      >
-        <Img
-          src={staticFile(lead.avatar)}
-          style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
-        />
-      </div>
+      {!hideAvatars ? (
+        <>
+          {/* Left Character: 白石 美咲 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 8,
+              bottom: 0,
+              width: 262,
+              height: 268,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              transform: `translateY(${bobLead}px) scale(${speaking === 'lead' ? 1.03 : 0.96})`,
+              transformOrigin: 'bottom center',
+              opacity: speaking === 'lead' ? 1 : 0.68,
+              filter:
+                speaking === 'lead'
+                  ? `drop-shadow(0 0 18px ${lead.accentColor}99)`
+                  : 'brightness(0.82)',
+            }}
+          >
+            <Img
+              src={staticFile(lead.avatar)}
+              style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
+            />
+          </div>
 
-      {/* Right Character: 高橋 翔太 */}
-      <div
-        style={{
-          position: 'absolute',
-          right: 8,
-          bottom: 0,
-          width: 268,
-          height: 256,
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'center',
-          transform: `translateY(${bobJunior}px) scale(${speaking === 'junior' ? 1.03 : 0.96})`,
-          transformOrigin: 'bottom center',
-          opacity: speaking === 'junior' ? 1 : 0.68,
-          filter:
-            speaking === 'junior'
-              ? `drop-shadow(0 0 18px ${junior.accentColor}99)`
-              : 'brightness(0.82)',
-        }}
-      >
-        <Img
-          src={staticFile(junior.avatar)}
-          style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
-        />
-      </div>
+          {/* Right Character: 高橋 翔太 */}
+          <div
+            style={{
+              position: 'absolute',
+              right: 8,
+              bottom: 0,
+              width: 268,
+              height: 256,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              transform: `translateY(${bobJunior}px) scale(${speaking === 'junior' ? 1.03 : 0.96})`,
+              transformOrigin: 'bottom center',
+              opacity: speaking === 'junior' ? 1 : 0.68,
+              filter:
+                speaking === 'junior'
+                  ? `drop-shadow(0 0 18px ${junior.accentColor}99)`
+                  : 'brightness(0.82)',
+            }}
+          >
+            <Img
+              src={staticFile(junior.avatar)}
+              style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
+            />
+          </div>
+        </>
+      ) : null}
 
       {/* Center Subtitle Dialogue Box (Smartphone-optimized large typography) */}
       {activeLine ? (
         <div
           style={{
             position: 'absolute',
-            left: 274,
-            right: 274,
+            left: hideAvatars ? 120 : 274,
+            right: hideAvatars ? 120 : 274,
             bottom: 18,
             minHeight: 174,
             borderRadius: 24,

@@ -8,11 +8,12 @@ export const CHAPTER_DEFS: {
   narrationOffsetFrames: number;
   tailPadSeconds: number;
 }[] = [
-  {id: 'hook', label: '概要・結論', defaultSeconds: 18, minSeconds: 8, narrationOffsetFrames: 12, tailPadSeconds: 0.8},
+  {id: 'intro', label: 'オープニング・キャラ紹介', defaultSeconds: 15, minSeconds: 8, narrationOffsetFrames: 12, tailPadSeconds: 0.8},
+  {id: 'hook', label: '概要・結論', defaultSeconds: 18, minSeconds: 8, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
   {id: 'problem', label: '課題と流れ', defaultSeconds: 22, minSeconds: 10, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
   {id: 'features', label: '主要機能と仕組み', defaultSeconds: 26, minSeconds: 12, narrationOffsetFrames: 10, tailPadSeconds: 0.9},
   {id: 'quickstart', label: 'クイックスタート', defaultSeconds: 20, minSeconds: 10, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
-  {id: 'evaluation', label: '本音の評価（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
+  {id: 'evaluation', label: '強みと注意点（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
   {id: 'closing', label: 'まとめ・レポート案内', defaultSeconds: 16, minSeconds: 8, narrationOffsetFrames: 10, tailPadSeconds: 1.2},
 ];
 
