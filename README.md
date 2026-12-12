@@ -91,3 +91,7 @@ npm run studio
 ## License
 
 MIT License — see [LICENSE](./LICENSE) for details.
+
+## キャラクター表情差分
+- 白石 美咲（`normal` / `explain` / `playful` / `caution`）と高橋 翔太（`normal` / `thinking` / `surprised` / `sparkle`）の透過PNG表情差分を `public/characters/` に収録しています。
+- 台本 JSON の各セリフに `emotion` を指定するだけで、発話に同期して表情が自動で切り替わります。

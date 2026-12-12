@@ -94,3 +94,9 @@
 - **チャプター出力**: 計算した各シーンの開始フレームから YouTube 概要欄用のタイムスタンプ（`.chapters.txt`）を同時出力する。
 - **スマホ視認性**: 16:9 画面をスマートフォン縦持ちで視聴しても読めるよう、字幕 `42px`・スライド本文 `30〜34px`・見出し `54px` 以上を標準とする。
 - **プレビュー対応**: 確認用には `--preview`（`960 × 540` の半解像度）で高速レンダリングし、本番書き出しのみ `1920 × 1080` で出力する。
+
+## キャラクター表情差分（`avatars` / `emotion`）
+- `characters.lead.avatars` / `characters.junior.avatars` に表情キーごとの透過PNG（`960x960` RGBA）を登録可能。
+  - 白石 美咲: `normal` / `explain` / `playful` / `caution`
+  - 高橋 翔太: `normal` / `thinking` / `surprised` / `sparkle`
+- 各セリフ（`DialogueLine`）に `emotion` を指定すると、発話中のキャラクター立ち絵が自動切り替えされる（未指定・未定義キーは `normal` または `avatar` にフォールバック）。

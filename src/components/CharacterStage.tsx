@@ -2,7 +2,7 @@ import React from 'react';
 import {Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {THEME} from '../theme';
 import {computeLineTimings} from '../timing';
-import {CharacterProfile, DialogueLine} from '../types';
+import {CharacterProfile, DialogueLine, resolveCharacterAvatar} from '../types';
 
 export const CharacterStage: React.FC<{
   lead: CharacterProfile;
@@ -28,6 +28,14 @@ export const CharacterStage: React.FC<{
 
   const speaking = activeLine?.speaker ?? 'lead';
   const activeProfile = speaking === 'lead' ? lead : junior;
+  const leadAvatar = resolveCharacterAvatar(
+    lead,
+    speaking === 'lead' ? activeLine?.emotion : 'normal',
+  );
+  const juniorAvatar = resolveCharacterAvatar(
+    junior,
+    speaking === 'junior' ? activeLine?.emotion : 'normal',
+  );
   const bobLead = speaking === 'lead' ? Math.sin(frame * 0.25) * 4 : 0;
   const bobJunior = speaking === 'junior' ? Math.sin(frame * 0.25) * 4 : 0;
   const barOpacity = interpolate(frame, [0, 12], [0, 1], {extrapolateRight: 'clamp'});
@@ -67,7 +75,7 @@ export const CharacterStage: React.FC<{
             }}
           >
             <Img
-              src={staticFile(lead.avatar)}
+              src={staticFile(leadAvatar)}
               style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
             />
           </div>
@@ -93,7 +101,7 @@ export const CharacterStage: React.FC<{
             }}
           >
             <Img
-              src={staticFile(junior.avatar)}
+              src={staticFile(juniorAvatar)}
               style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
             />
           </div>
