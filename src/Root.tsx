@@ -1,5 +1,6 @@
 import React from 'react';
 import {Composition, Still} from 'remotion';
+import {SafeZoneShorts} from './SafeZoneShorts';
 import {ToolOverviewVideo} from './ToolOverviewVideo';
 import {ToolShortsVideo} from './ToolShortsVideo';
 import {ToolThumbnail} from './ToolThumbnail';
@@ -168,6 +169,26 @@ const DEFAULT_PROPS: ToolVideoProps = {
   },
 };
 
+const calculateShortsMetadata = ({props}: {props: ToolVideoProps}) => {
+  const openerSec = props.scenes?.opener
+    ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)
+    : null;
+  const chapters = computeShortsChapterTimings(
+    {
+      hook: props.scenes?.hook?.dialogue,
+      problem: props.scenes?.problem?.dialogue,
+      features: props.scenes?.features?.dialogue,
+      quickstart: props.scenes?.quickstart?.dialogue,
+      evaluation: props.scenes?.evaluation?.dialogue,
+      closing: props.scenes?.closing?.dialogue,
+    },
+    {openerSec},
+  );
+  return {
+    durationInFrames: totalVideoFrames(chapters),
+  };
+};
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
@@ -220,25 +241,19 @@ export const RemotionRoot: React.FC = () => {
           computeShortsChapterTimings({}, {openerSec: DEFAULT_OPENER_SEC}),
         )}
         defaultProps={DEFAULT_PROPS}
-        calculateMetadata={({props}) => {
-          const openerSec = props.scenes?.opener
-            ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)
-            : null;
-          const chapters = computeShortsChapterTimings(
-            {
-              hook: props.scenes?.hook?.dialogue,
-              problem: props.scenes?.problem?.dialogue,
-              features: props.scenes?.features?.dialogue,
-              quickstart: props.scenes?.quickstart?.dialogue,
-              evaluation: props.scenes?.evaluation?.dialogue,
-              closing: props.scenes?.closing?.dialogue,
-            },
-            {openerSec},
-          );
-          return {
-            durationInFrames: totalVideoFrames(chapters),
-          };
-        }}
+        calculateMetadata={calculateShortsMetadata}
+      />
+      <Composition
+        id="SafeZoneShorts"
+        component={SafeZoneShorts}
+        width={SHORTS_WIDTH}
+        height={SHORTS_HEIGHT}
+        fps={FPS}
+        durationInFrames={totalVideoFrames(
+          computeShortsChapterTimings({}, {openerSec: DEFAULT_OPENER_SEC}),
+        )}
+        defaultProps={DEFAULT_PROPS}
+        calculateMetadata={calculateShortsMetadata}
       />
       <Still
         id="ToolThumbnail"

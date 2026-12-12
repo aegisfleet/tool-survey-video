@@ -33,6 +33,9 @@ const previewMode = hasFlag('preview');
 const skipAudioReview = hasFlag('skip-audio-review');
 const prepareBundleDir = getArg('prepare-bundle');
 const concurrencyArg = getArg('concurrency');
+const frameArg = getArg('frame');
+const shortsTempoRaw = getArg('shorts-tempo');
+const shortsTempo = shortsTempoRaw != null ? Math.max(0.5, Math.min(2.0, Number(shortsTempoRaw) || 1.10)) : 1.10;
 
 const targetComps = compsArg
   ? compsArg.split(',').map((s) => s.trim()).filter(Boolean)
@@ -42,7 +45,7 @@ const targetComps = compsArg
 
 if (targetComps.length === 0 || !propsPath || (!outPath && !prepareBundleDir)) {
   console.error(
-    'Usage: node scripts/render.mjs --comp ToolOverviewVideo|ToolShortsVideo|ToolThumbnail|ToolShortsThumbnail --props <props.json> --out <out.mp4|out.png> [--preview] [--concurrency <n>] [--prepare-bundle <dir>] [--comps A,B]',
+    'Usage: node scripts/render.mjs --comp ToolOverviewVideo|ToolShortsVideo|SafeZoneShorts|ToolThumbnail|ToolShortsThumbnail --props <props.json> --out <out.mp4|out.png> [--preview] [--shorts-tempo 1.10] [--frame <n>] [--concurrency <n>] [--prepare-bundle <dir>] [--comps A,B]',
   );
   process.exit(1);
 }
@@ -107,13 +110,15 @@ const detectVolume = (audioFile) => {
 // single-pass ffmpeg loudnorm can collapse volume by 30+ dB). Includes a post-normalization sanity gate.
 const TARGET_SPEECH_MEAN_DB = -16.0;
 const MIN_SAFE_MEAN_DB = -26.0;
-const stageNormalizedSpeech = (value) => {
+const stageNormalizedSpeech = (value, tempo = 1.0) => {
   if (typeof value !== 'string' || value.trim().length === 0) return value;
   const found = resolveExistingFile(value);
   if (!found) return value;
+  const hasTempo = Math.abs(tempo - 1.0) >= 0.005;
   const hash = createHash('sha1').update(found).digest('hex').slice(0, 8);
   const base = path.basename(found, path.extname(found));
-  const name = `${hash}-${base}-norm.wav`;
+  const tempoSuffix = hasTempo ? `-t${Math.round(tempo * 100)}` : '';
+  const name = `${hash}-${base}-norm${tempoSuffix}.wav`;
   const dest = path.join(stagedDir, name);
 
   const before = detectVolume(found);
@@ -122,7 +127,9 @@ const stageNormalizedSpeech = (value) => {
   }
 
   const gainDb = Math.max(-12, Math.min(12, TARGET_SPEECH_MEAN_DB - before.meanDb));
-  const af = `volume=${gainDb.toFixed(2)}dB,alimiter=limit=0.89:attack=5:release=50`;
+  const filters = [`volume=${gainDb.toFixed(2)}dB`, 'alimiter=limit=0.89:attack=5:release=50'];
+  if (hasTempo) filters.push(`atempo=${tempo.toFixed(3)}`);
+  const af = filters.join(',');
   const res = spawnSync(
     'ffmpeg',
     ['-y', '-i', found, '-af', af, '-ar', '24000', '-ac', '1', '-c:a', 'pcm_s16le', dest],
@@ -141,7 +148,7 @@ const stageNormalizedSpeech = (value) => {
     );
   }
   console.log(
-    `[audio-ok] ${path.basename(found)}: ${before.meanDb.toFixed(1)} dB -> ${after.meanDb.toFixed(1)} dB (peak ${after.maxDb?.toFixed(1) ?? '?'} dB)`,
+    `[audio-ok${hasTempo ? ` ${tempo.toFixed(2)}x` : ''}] ${path.basename(found)}: ${before.meanDb.toFixed(1)} dB -> ${after.meanDb.toFixed(1)} dB (peak ${after.maxDb?.toFixed(1) ?? '?'} dB)`,
   );
   usedStagedNames.add(name);
   return `staged/${name}`;
@@ -205,10 +212,11 @@ if (props.audio?.se && typeof props.audio.se === 'object') {
 }
 
 const hasOverview = targetComps.includes('ToolOverviewVideo');
-const hasShorts = targetComps.includes('ToolShortsVideo');
+const hasShorts = targetComps.includes('ToolShortsVideo') || targetComps.includes('SafeZoneShorts');
 const hasThumbnail = targetComps.includes('ToolThumbnail') || targetComps.includes('ToolShortsThumbnail');
-const isStill = targetComps.length === 1 && hasThumbnail;
-const isShorts = targetComps.length === 1 && hasShorts;
+const isSafeZoneStill = targetComps.length === 1 && targetComps[0] === 'SafeZoneShorts';
+const isStill = targetComps.length === 1 && (hasThumbnail || isSafeZoneStill);
+const isShorts = targetComps.length === 1 && targetComps[0] === 'ToolShortsVideo';
 const FPS = 30;
 const DEFAULT_LINE_PAUSE_SEC = 0.28;
 const DEFAULT_OPENER_SEC = 2.8;
@@ -231,7 +239,19 @@ const formatStamp = (frames) => {
 };
 
 let chaptersTxt = '';
-if (!isStill) {
+let shortsProps = null;
+if (!isStill || isSafeZoneStill) {
+  // Keep original body dialogue audio paths before 1.0x staging so Shorts can build pitch-preserved tempo clips
+  const originalBodyAudio = new Map();
+  if (hasShorts) {
+    for (const def of CHAPTER_DEFS) {
+      if (def.id === 'intro') continue;
+      const dialogue = props.scenes?.[def.id]?.dialogue;
+      if (!Array.isArray(dialogue)) continue;
+      originalBodyAudio.set(def.id, dialogue.map((l) => l.audioFile ?? null));
+    }
+  }
+
   // Stage & loudness-normalize opener voice hook if present
   if (props.scenes?.opener?.audioFile) {
     props.scenes.opener.audioFile = stageNormalizedSpeech(props.scenes.opener.audioFile);
@@ -324,10 +344,29 @@ if (!isStill) {
 
   const computedOverviewFrames = cursor;
   chaptersTxt = lines.join('\n') + '\n';
-  if (!isShorts) {
+  if (!isShorts && !isSafeZoneStill) {
     props.durationInFrames = computedOverviewFrames;
   } else {
     delete props.durationInFrames;
+  }
+
+  if (hasShorts) {
+    shortsProps = structuredClone(props);
+    delete shortsProps.durationInFrames;
+    if (Math.abs(shortsTempo - 1.0) >= 0.005) {
+      console.log(`[shorts-tempo] Preparing ${shortsTempo.toFixed(2)}x pitch-preserved body audio for ToolShortsVideo...`);
+      for (const [sceneId, origFiles] of originalBodyAudio.entries()) {
+        const dialogue = shortsProps.scenes?.[sceneId]?.dialogue;
+        if (!Array.isArray(dialogue)) continue;
+        for (let i = 0; i < dialogue.length; i++) {
+          const origFile = origFiles[i];
+          if (!origFile) continue;
+          dialogue[i].audioFile = stageNormalizedSpeech(origFile, shortsTempo);
+          const probed = probeSeconds(dialogue[i].audioFile);
+          if (probed != null) dialogue[i].durationSec = probed;
+        }
+      }
+    }
   }
 }
 
@@ -378,8 +417,9 @@ if (prepareBundleDir) {
 
   const propsByComp = {};
   for (const c of targetComps) {
-    const cloned = structuredClone(props);
-    if (c === 'ToolShortsVideo') {
+    const sourceProps = (c === 'ToolShortsVideo' || c === 'SafeZoneShorts') && shortsProps ? shortsProps : props;
+    const cloned = structuredClone(sourceProps);
+    if (c === 'ToolShortsVideo' || c === 'SafeZoneShorts') {
       delete cloned.durationInFrames;
     }
     const fname = `props-${c}.json`;
@@ -408,12 +448,22 @@ if (prepareBundleDir) {
 }
 
 const tmpProps = path.join(stagedDir, `props-${Date.now()}.json`);
-fs.writeFileSync(tmpProps, JSON.stringify(props));
+const activeProps = (comp === 'ToolShortsVideo' || comp === 'SafeZoneShorts') && shortsProps ? shortsProps : props;
+fs.writeFileSync(tmpProps, JSON.stringify(activeProps));
 const outAbs = path.resolve(outPath);
 fs.mkdirSync(path.dirname(outAbs), {recursive: true});
 
+const stillFrame = frameArg ?? (isSafeZoneStill ? '150' : undefined);
 const remotionArgs = isStill
-  ? ['remotion', 'still', 'src/index.ts', comp, outAbs, `--props=${tmpProps}`]
+  ? [
+      'remotion',
+      'still',
+      'src/index.ts',
+      comp,
+      outAbs,
+      `--props=${tmpProps}`,
+      ...(stillFrame != null ? [`--frame=${stillFrame}`] : []),
+    ]
   : [
       'remotion',
       'render',
