@@ -98,7 +98,7 @@ const pickSection = (num) => {
 const pickBullets = (sectionText, limit = 3) => {
   const res = [];
   for (const line of sectionText.split(/\r?\n/)) {
-    const m = line.match(/^\*\s+\*\*(.+?)\*\*:\s*(.+)$/);
+    const m = line.match(/^[\*-]\s+\*\*(.+?)\*\*[：:]\s*(.+)$/);
     if (m) {
       res.push({title: m[1].trim(), summary: m[2].trim().replace(/`([^`]+)`/g, '$1')});
       if (res.length >= limit) break;
@@ -206,16 +206,17 @@ const props = {
     },
     problem: {
       title: `${toolName} が解決する課題と利用の流れ`,
+      ngLabel: 'NG · 従来の課題',
       painPoints: [
-        '一般的なAI検索では上位記事の浅い要約になりがち',
-        '一次資料の裏付けや専門用語の網羅が難しい',
-        '検証なしのハルシネーションを防ぎにくい',
+        '導入前の環境構築や手作業の負担が大きい',
+        '再現性や安全性を保ちながら素早く検証しにくい',
+        '既存ワークフローとの連携に手間がかかる',
       ],
       solutionSteps: [
-        '調査テーマ・問いと探索ルートを設計',
-        '一次資料を要約せずローカルへ保存',
-        '引用を行番号ベースで機械照合',
-        '検証済みのレポート・洞察を出力',
+        `${toolName} をローカルまたは開発環境に導入`,
+        '最小構成で設定・初期化を実行',
+        '日常の開発・検証フローに組み込み',
+        'チーム全体で高速かつ安全に運用',
       ],
     },
     features: {

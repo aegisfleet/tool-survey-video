@@ -152,7 +152,8 @@
           "emotion": "explain",
           "se": "sparkle"
         }
-      ]
+      ],
+      "ngLabel": "NG · 従来の AI 検索"
     },
     "features": {
       "title": "imozuru を支える 3 つの主要機能",
@@ -287,17 +288,20 @@
             "tone": "warning",
             "durationSec": 1.35
           },
-          "se": "alert"
+          "se": "alert",
+          "focus": "cons"
         },
         {
           "speaker": "junior",
           "text": "なるほど、導入前にそこを知っておけるのは助かります！",
-          "emotion": "sparkle"
+          "emotion": "sparkle",
+          "focus": "both"
         },
         {
           "speaker": "lead",
           "text": "ペイウォールやログイン壁のある資料も手動取り込みが必要です。でも一次資料の裏付けを強制できる独自性は抜群なので、厳密な調査には本当に頼れますよ！",
-          "emotion": "explain"
+          "emotion": "explain",
+          "focus": "pros"
         }
       ]
     },
