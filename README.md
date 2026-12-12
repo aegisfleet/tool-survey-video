@@ -87,6 +87,22 @@ Remotion Studio でブラウザプレビューする場合:
 npm run studio
 ```
 
+## 自動音声・BGM レビューフェーズ（再発防止ゲート）
+
+レンダリング前・レンダリング後・YouTube アップロード前の3段階で `scripts/review-audio.mjs` が自動実行され、BGM のループ切れや意図しない無音区間（BGM 欠落）を検出してブロックします。
+
+```bash
+# BGM 素材の前後・内部無音チェック（ループ時の音切れ防止）
+npm run review:audio -- --bgm public/media/bgm-theme.mp3
+
+# 書き出し済み MP4 の BGM 欠落・無音区間・ラウドネスチェック
+npm run review:audio -- --video out/aws_emulator.mp4
+```
+
+- **BGM 素材チェック**: `-45 dB` 以下が `0.35s` 以上続く先頭・内部・末尾無音を検出します。
+- **書き出し動画チェック**: 冒頭・末尾のフェード領域を除き、本編中に `-35 dB` 以下が `0.35s` 以上続く BGM 欠落・無音区間を `MM:SS.s` 単位で報告し、エラー終了します。
+- **BGM ダッキング方針**: `src/components/Bgm.tsx` はアクセント区間でも完全無音（`0`）にせず `25%` のダッキング下限を保つため、効果音だけになって BGM が途切れたように聞こえる現象を防止します。
+
 ## Gemini Omni 動画（OP / ED）と音声の差し込み
 
 `props.json` の `scenes.intro.omniVideo` / `scenes.hook.omniVideo` / `scenes.closing.omniVideo` や `audio.narrationSegments` にローカルファイルパスを指定すると、`scripts/render.mjs` が自動的に `public/staged/` へステージングして合成します。

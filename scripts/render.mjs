@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {validateProps} from './validate-props.mjs';
+import {reviewBgmAsset, reviewRenderedVideo} from './review-audio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(root, 'public');
@@ -29,6 +30,7 @@ const compsArg = getArg('comps');
 const propsPath = getArg('props');
 const outPath = getArg('out');
 const previewMode = hasFlag('preview');
+const skipAudioReview = hasFlag('skip-audio-review');
 const prepareBundleDir = getArg('prepare-bundle');
 const concurrencyArg = getArg('concurrency');
 
@@ -178,7 +180,22 @@ if (props.scenes?.intro?.omniVideo) props.scenes.intro.omniVideo = stage(props.s
 if (props.scenes?.hook?.omniVideo) props.scenes.hook.omniVideo = stage(props.scenes.hook.omniVideo);
 if (props.scenes?.closing?.omniVideo) props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
 if (props.scenes?.ending?.omniVideo) props.scenes.ending.omniVideo = stage(props.scenes.ending.omniVideo);
-if (props.audio?.bgm) props.audio.bgm = stage(props.audio.bgm);
+if (props.audio?.bgm) {
+  props.audio.bgm = stage(props.audio.bgm);
+  if (!skipAudioReview) {
+    const bgmStagedPath = path.join(publicDir, props.audio.bgm);
+    if (fs.existsSync(bgmStagedPath)) {
+      const bgmCheck = reviewBgmAsset(bgmStagedPath);
+      if (!bgmCheck.ok) {
+        for (const e of bgmCheck.errors) console.error(`[audio-review FAIL] ${e}`);
+        process.exit(1);
+      }
+      console.log(
+        `[audio-review PASS] BGM ${path.basename(bgmStagedPath)} (${bgmCheck.durationSec.toFixed(1)}s, 0 silence gaps)`,
+      );
+    }
+  }
+}
 if (props.audio?.se && typeof props.audio.se === 'object') {
   for (const key of ['whoosh', 'chime', 'impact', 'outro', 'pop', 'sparkle', 'alert']) {
     if (typeof props.audio.se[key] === 'string' && props.audio.se[key].trim()) {
@@ -423,9 +440,24 @@ if (!isStill) {
     fs.writeFileSync(chaptersPath, chaptersTxt, 'utf8');
     console.log(`Chapters written: ${chaptersPath}`);
   }
-  const vol = detectVolume(outAbs);
-  if (vol.meanDb != null) {
-    console.log(`Final video audio: mean=${vol.meanDb.toFixed(1)} dB, max=${vol.maxDb?.toFixed(1) ?? '?'} dB`);
+  if (!skipAudioReview) {
+    const audioReview = reviewRenderedVideo(outAbs);
+    if (audioReview.volume.meanDb != null) {
+      console.log(
+        `Final video audio: mean=${audioReview.volume.meanDb.toFixed(1)} dB, max=${audioReview.volume.maxDb?.toFixed(1) ?? '?'} dB`,
+      );
+    }
+    if (!audioReview.ok) {
+      console.error(`[audio-review FAIL] ${path.basename(outAbs)} has BGM/audio issues:`);
+      for (const e of audioReview.errors) console.error(`  - ${e}`);
+      process.exit(1);
+    }
+    console.log(`[audio-review PASS] ${path.basename(outAbs)}: 0 unexpected BGM dropouts`);
+  } else {
+    const vol = detectVolume(outAbs);
+    if (vol.meanDb != null) {
+      console.log(`Final video audio: mean=${vol.meanDb.toFixed(1)} dB, max=${vol.maxDb?.toFixed(1) ?? '?'} dB`);
+    }
   }
 }
 

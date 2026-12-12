@@ -21,6 +21,7 @@ import os from "node:os";
 import http from "node:http";
 import readline from "node:readline";
 import { URL, URLSearchParams } from "node:url";
+import { reviewRenderedVideo } from "./review-audio.mjs";
 
 const DEFAULT_CONFIG_DIR = path.join(os.homedir(), ".config", "tool-survey-video");
 const DEFAULT_CLIENT_SECRET_PATH = path.join(DEFAULT_CONFIG_DIR, "youtube-client-secret.json");
@@ -56,6 +57,7 @@ function parseArgs(argv) {
     update: "",
     setThumbnail: "",
     waitProcessingSec: 180,
+    skipAudioReview: false,
   };
 
   for (let i = 2; i < argv.length; i++) {
@@ -123,6 +125,9 @@ function parseArgs(argv) {
         break;
       case "--set-thumbnail":
         args.setThumbnail = next();
+        break;
+      case "--skip-audio-review":
+        args.skipAudioReview = true;
         break;
       case "--wait-processing-sec":
         args.waitProcessingSec = Number(next()) || 180;
@@ -580,6 +585,18 @@ async function runUpload(args) {
   }
   if (!["private", "unlisted", "public"].includes(args.privacy)) {
     throw new Error(`Invalid --privacy "${args.privacy}". Must be private, unlisted, or public.`);
+  }
+  if (!args.skipAudioReview) {
+    const audioReview = reviewRenderedVideo(args.video);
+    if (!audioReview.ok) {
+      const details = audioReview.errors.map((e) => `  - ${e}`).join("\n");
+      throw new Error(
+        `Pre-upload audio/BGM review failed for ${path.basename(args.video)}:\n${details}\n(Pass --skip-audio-review only if intentional.)`
+      );
+    }
+    console.log(
+      `[audio-review PASS] ${path.basename(args.video)} (mean=${audioReview.volume.meanDb?.toFixed(1) ?? "?"} dB, 0 unexpected BGM dropouts)`
+    );
   }
 
   const meta = buildMetadataFromProps(args);

@@ -1,6 +1,12 @@
 import React from 'react';
 import {Audio, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 
+/**
+ * Keep a gentle ducking floor instead of hard-muting to 0 so BGM never drops
+ * into dead silence or leaves an awkward SE-only gap during chapter accents.
+ */
+const DUCK_FLOOR_RATIO = 0.25;
+
 export const Bgm: React.FC<{
   src?: string;
   volume?: number;
@@ -19,21 +25,23 @@ export const Bgm: React.FC<{
     {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
   );
 
-  // Brief silence windows (e.g. 0.3s in opening hook or dramatic mid-video turns before "ドン！")
+  // Brief ducking windows (e.g. 0.3s in opening hook or dramatic mid-video turns)
   const ranges: Array<[number, number]> = [];
   if (muteRange) ranges.push(muteRange);
   if (muteRanges) ranges.push(...muteRanges);
 
   for (const [mStart, mEnd] of ranges) {
     if (frame >= mStart && frame <= mEnd) {
-      vol = 0;
+      vol *= DUCK_FLOOR_RATIO;
       break;
     }
-    // 2-frame smooth ramp into and out of silence to prevent audio clicks
+    // 2-frame smooth ramp into and out of ducking to prevent audio clicks
     if (frame >= mStart - 2 && frame < mStart) {
-      vol *= (mStart - frame) / 2;
+      const t = (mStart - frame) / 2; // 1 -> 0.5 -> 0
+      vol *= DUCK_FLOOR_RATIO + (1 - DUCK_FLOOR_RATIO) * t;
     } else if (frame > mEnd && frame <= mEnd + 2) {
-      vol *= (frame - mEnd) / 2;
+      const t = (frame - mEnd) / 2; // 0 -> 0.5 -> 1
+      vol *= DUCK_FLOOR_RATIO + (1 - DUCK_FLOOR_RATIO) * t;
     }
   }
 
