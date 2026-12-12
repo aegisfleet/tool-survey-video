@@ -57,7 +57,8 @@
       "okLabel": "OK！結論から",
       "okConclusion": "原文保存 × 行番号照合",
       "okSubtext": "無料OSS「imozuru」で根拠ある調査へ！",
-      "durationSec": 2.8
+      "durationSec": 2.8,
+      "omniVideo": "media/op-omni-bg.mp4"
     },
     "intro": {
       "title": "今日の解説メンバー",
@@ -273,7 +274,8 @@
       "reportTitle": "詳しい比較表・導入コマンドは概要欄の調査レポートへ",
       "reportUrlLabel": "aegisfleet/tool-survey-report",
       "subscribeLabel": "チャンネル登録 & 高評価で応援よろしくお願いします！",
-      "durationSec": 4.5
+      "durationSec": 4.5,
+      "omniVideo": "media/ed-omni-bg.mp4"
     }
   },
   "audio": {
