@@ -98,12 +98,27 @@
         {
           "speaker": "lead",
           "text": "それなら今日紹介する imozuru を試してみましょう！一次資料の原文を丸ごと保存して、引用を機械照合する完全無料OSSなんです。そこは押さえておきましょう！",
-          "emotion": "explain"
+          "emotion": "explain",
+          "stamp": {
+            "label": "一次資料を機械照合",
+            "bigText": "完全無料 OSS",
+            "tone": "ok",
+            "durationSec": 1.15
+          },
+          "se": "sparkle"
         },
         {
           "speaker": "junior",
           "text": "一次資料を機械照合ですか！？いったいどんなツールなんですか？",
-          "emotion": "surprised"
+          "emotion": "surprised",
+          "cameraZoom": 1.1,
+          "cutIn": {
+            "badge": "えっ！？",
+            "text": "一次資料を機械照合！？",
+            "tone": "surprise",
+            "durationSec": 1.05
+          },
+          "se": "pop"
         }
       ]
     },
@@ -134,7 +149,8 @@
         {
           "speaker": "lead",
           "text": "imozuru は図書館情報学の探索理論をベースに、用語や著者、引用を芋づる式にたどって、一次資料の原文を丸ごとローカルに保存してくれるんです！",
-          "emotion": "explain"
+          "emotion": "explain",
+          "se": "sparkle"
         }
       ]
     },
@@ -159,7 +175,14 @@
         {
           "speaker": "lead",
           "text": "特に強いのが3つの仕組み！まず調査の深さに応じて自動で切り替わる3段階ギア構成と、原文の行番号ベースでの機械照合です。",
-          "emotion": "explain"
+          "emotion": "explain",
+          "stamp": {
+            "label": "3つの核心機能",
+            "bigText": "3段階ギア × 行番号照合",
+            "tone": "accent",
+            "durationSec": 1.15
+          },
+          "se": "impact"
         },
         {
           "speaker": "junior",
@@ -169,7 +192,15 @@
         {
           "speaker": "lead",
           "text": "さらに相棒スキルの imogui が、台帳管理と4問の盲検監査まで回して、検証済みのレポートにまとめてくれるんですよ！",
-          "emotion": "playful"
+          "emotion": "playful",
+          "cutIn": {
+            "badge": "相棒スキル",
+            "text": "imogui で4問盲検監査！",
+            "subtext": "台帳管理＋数値検算で検証済みレポートを生成",
+            "tone": "ok",
+            "durationSec": 1.25
+          },
+          "se": "sparkle"
         }
       ]
     },
@@ -195,12 +226,27 @@
         {
           "speaker": "lead",
           "text": "それが意外とかんたんなんです！Python 3.10以上の標準ライブラリだけで動いて、APIキーも不要なんですよ。そこは押さえておきましょう！",
-          "emotion": "explain"
+          "emotion": "explain",
+          "stamp": {
+            "label": "Python 標準ライブラリのみ",
+            "bigText": "APIキー 不要（0）",
+            "tone": "ok",
+            "durationSec": 1.15
+          },
+          "se": "chime"
         },
         {
           "speaker": "junior",
           "text": "えっ、追加の依存ライブラリなしですか！？",
-          "emotion": "surprised"
+          "emotion": "surprised",
+          "cameraZoom": 1.12,
+          "cutIn": {
+            "badge": "ここがスゴい",
+            "text": "追加ライブラリなしで動作！",
+            "tone": "surprise",
+            "durationSec": 1.1
+          },
+          "se": "pop"
         },
         {
           "speaker": "lead",
@@ -231,7 +277,17 @@
         {
           "speaker": "lead",
           "text": "ただ、良いことばかりじゃないんです。深いギアで並列検索と監査を回すので、トークン消費と実行時間は重くなりがちですね。",
-          "emotion": "caution"
+          "emotion": "caution",
+          "bgmDropSec": 0.3,
+          "cameraZoom": 1.08,
+          "cutIn": {
+            "badge": "注意点",
+            "text": "ただ、良いことばかりじゃない！",
+            "subtext": "深いギアではトークン消費と実行時間に注意",
+            "tone": "warning",
+            "durationSec": 1.35
+          },
+          "se": "alert"
         },
         {
           "speaker": "junior",
@@ -258,7 +314,8 @@
         {
           "speaker": "lead",
           "text": "さすが翔太くん、飲み込みが早い！詳しい比較表やコピペ用の導入コマンドは、概要欄の調査レポートにまとめてあるのでチェックしてみてくださいね！",
-          "emotion": "playful"
+          "emotion": "playful",
+          "se": "chime"
         },
         {
           "speaker": "junior",
@@ -285,7 +342,10 @@
       "whoosh": "media/se/whoosh.mp3",
       "chime": "media/se/chime.mp3",
       "impact": "media/se/impact.mp3",
-      "outro": "media/se/outro.mp3"
+      "outro": "media/se/outro.mp3",
+      "pop": "media/se/pop.mp3",
+      "sparkle": "media/se/sparkle.mp3",
+      "alert": "media/se/alert.mp3"
     }
   }
 }

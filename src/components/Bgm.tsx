@@ -5,7 +5,8 @@ export const Bgm: React.FC<{
   src?: string;
   volume?: number;
   muteRange?: [number, number];
-}> = ({src, volume = 0.14, muteRange}) => {
+  muteRanges?: Array<[number, number]>;
+}> = ({src, volume = 0.14, muteRange, muteRanges}) => {
   const frame = useCurrentFrame();
   const {durationInFrames} = useVideoConfig();
   if (!src) return null;
@@ -18,11 +19,21 @@ export const Bgm: React.FC<{
     {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
   );
 
-  // Brief silence window (e.g. 0.3s in opening hook before the "ドン！" drop)
-  if (muteRange) {
-    const [mStart, mEnd] = muteRange;
+  // Brief silence windows (e.g. 0.3s in opening hook or dramatic mid-video turns before "ドン！")
+  const ranges: Array<[number, number]> = [];
+  if (muteRange) ranges.push(muteRange);
+  if (muteRanges) ranges.push(...muteRanges);
+
+  for (const [mStart, mEnd] of ranges) {
     if (frame >= mStart && frame <= mEnd) {
       vol = 0;
+      break;
+    }
+    // 2-frame smooth ramp into and out of silence to prevent audio clicks
+    if (frame >= mStart - 2 && frame < mStart) {
+      vol *= (mStart - frame) / 2;
+    } else if (frame > mEnd && frame <= mEnd + 2) {
+      vol *= (frame - mEnd) / 2;
     }
   }
 

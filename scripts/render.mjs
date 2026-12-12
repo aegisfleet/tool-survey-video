@@ -160,7 +160,7 @@ if (props.scenes?.closing?.omniVideo) props.scenes.closing.omniVideo = stage(pro
 if (props.scenes?.ending?.omniVideo) props.scenes.ending.omniVideo = stage(props.scenes.ending.omniVideo);
 if (props.audio?.bgm) props.audio.bgm = stage(props.audio.bgm);
 if (props.audio?.se && typeof props.audio.se === 'object') {
-  for (const key of ['whoosh', 'chime', 'impact', 'outro']) {
+  for (const key of ['whoosh', 'chime', 'impact', 'outro', 'pop', 'sparkle', 'alert']) {
     if (typeof props.audio.se[key] === 'string' && props.audio.se[key].trim()) {
       props.audio.se[key] = stage(props.audio.se[key]);
     }
