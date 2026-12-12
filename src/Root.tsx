@@ -15,27 +15,42 @@ const DEFAULT_PROPS: ToolVideoProps = {
     isOss: true,
     hasFreePlan: true,
     startingPrice: '無料',
-    score: 85,
   },
   characters: {
     lead: {
-      name: '先輩',
-      roleLabel: 'テックリード',
+      name: '白石 美咲',
+      reading: 'しらいし みさき',
+      age: '28歳',
+      roleLabel: '解説・進行',
+      bio: 'ITツール全般・効率化・問題解決が得意な、しっかり者で面倒見の良い頼れる先輩上司。',
+      catchphrase: '「そこは押さえておきましょう！」',
       avatar: 'characters/boss.png',
       accentColor: '#6366F1',
     },
     junior: {
-      name: '新人',
-      roleLabel: 'エンジニア',
+      name: '高橋 翔太',
+      reading: 'たかはし しょうた',
+      age: '24歳',
+      roleLabel: '新人・質問役',
+      bio: '素直で好奇心旺盛なポテンシャル新人。視聴者目線の疑問から実践的な応用まで引き出す。',
+      catchphrase: '「えっ、そんなこともできるんですか？」',
       avatar: 'characters/junior.png',
       accentColor: '#0EA5E9',
     },
   },
   scenes: {
+    intro: {
+      title: '今日の解説メンバー',
+      subtitle: '頼れる先輩上司 × ポテンシャル新人でお届けします',
+    },
     hook: {
-      headline: '一次資料を芋づる式に保存・機械照合するAIリサーチスキル',
+      headline: 'AIリサーチの『浅い要約』を終わらせる一次資料スキル集',
       subheadline: '要約禁止の原文ストア × 相棒スキル imogui',
-      highlights: ['MITライセンス・完全無料OSS', '行番号ベースの厳密な引用照合', '総合スコア 85 / 100'],
+      highlights: [
+        'MITライセンス・完全無料OSS',
+        '行番号ベースの厳密な引用照合',
+        '相棒スキル imogui で4問盲検監査',
+      ],
     },
     problem: {
       title: 'なぜ通常の AI 検索だけでは不十分なのか？',
@@ -85,16 +100,15 @@ const DEFAULT_PROPS: ToolVideoProps = {
       note: 'PDF抽出やOCRを使う場合のみ pdftotext / pdfminer.six 等を追加導入',
     },
     evaluation: {
-      title: '本音の評価（Pros / Cons）と関連ツール',
-      score: 85,
-      plusPoints: [
-        {point: 6, reason: '原文保存＋行番号照合＋盲検監査でハルシネーションを機械的に防止'},
-        {point: 5, reason: '図書館情報学に基づく体系的な探索設計と充実した日本語ドキュメント'},
-        {point: 4, reason: 'MIT OSS・完全無料・Python標準ライブラリのみで依存負担が極小'},
+      title: '強みと注意点（Pros / Cons）と関連ツール',
+      pros: [
+        '原文保存＋行番号照合＋盲検監査でハルシネーションを機械的に防止',
+        '図書館情報学に基づく体系的な探索設計と充実した日本語ドキュメント',
+        'MIT OSS・完全無料・Python標準ライブラリのみで依存負担が極小',
       ],
-      minusPoints: [
-        {point: -2, reason: 'Gear 2〜3 の深い探索ではトークン消費量と実行時間が大きくなりやすい'},
-        {point: -2, reason: 'Paywall・ログイン壁・画像主体の資料は手動取り込み（ingest.py）が必要'},
+      cons: [
+        'Gear 2〜3 の深い探索ではトークン消費量と実行時間が大きくなりやすい',
+        'Paywall・ログイン壁・画像主体の資料は手動取り込み（ingest.py）が必要',
       ],
       relatedTools: ['Claude Code', 'OpenAI Codex CLI', 'Antigravity CLI', 'Agent Skills', 'Perplexity'],
     },

@@ -64,12 +64,11 @@ const pickNestedList = (parentKey) => {
   return items;
 };
 
-const pickEvalPoints = (key) => {
+const pickEvalReasons = (key) => {
   const lines = fmText.split(/\r?\n/);
   const res = [];
   let inBlock = false;
   let baseIndent = 0;
-  let cur = null;
   for (const line of lines) {
     const trimmed = line.trim();
     if (!inBlock) {
@@ -82,18 +81,11 @@ const pickEvalPoints = (key) => {
     if (!trimmed) continue;
     const indent = line.search(/\S/);
     if (indent <= baseIndent) break;
-    const pt = trimmed.match(/^-\s+point:\s*(-?\d+)/);
-    if (pt) {
-      if (cur) res.push(cur);
-      cur = {point: Number(pt[1]), reason: ''};
-      continue;
-    }
     const rs = trimmed.match(/^reason:\s*(.+)$/);
-    if (rs && cur) {
-      cur.reason = rs[1].trim().replace(/^['"]|['"]$/g, '');
+    if (rs) {
+      res.push(rs[1].trim().replace(/^['"]|['"]$/g, ''));
     }
   }
-  if (cur) res.push(cur);
   return res;
 };
 
@@ -137,7 +129,6 @@ const developer = pickScalar('developer') || '';
 const officialSite = pickScalar('official_site') || '';
 const description = pickScalar('description') || '';
 const startingPrice = pickScalar('starting_price') || '無料';
-const score = Number(pickScalar('score') || 80);
 const evalSummary = pickScalar('summary') || description;
 
 const sec3 = pickSection(3);
@@ -147,8 +138,8 @@ const features = pickBullets(sec3, 3).map((f) => ({
   summary: f.summary.slice(0, 68) + (f.summary.length > 68 ? '…' : ''),
 }));
 
-const plusPoints = pickEvalPoints('plus_points').slice(0, 3);
-const minusPoints = pickEvalPoints('minus_points').slice(0, 2);
+const pros = pickEvalReasons('plus_points').slice(0, 3);
+const cons = pickEvalReasons('minus_points').slice(0, 2);
 const relatedTools = pickNestedList('related_tools').slice(0, 5);
 const commands = pickCommands(sec5, 3);
 
@@ -162,30 +153,46 @@ const props = {
     isOss: pickBool('is_oss'),
     hasFreePlan: pickBool('has_free_plan'),
     startingPrice,
-    score,
   },
   characters: {
     lead: {
       name: '白石 美咲',
+      reading: 'しらいし みさき',
+      age: '28歳',
       roleLabel: '解説・進行',
+      bio: 'ITツール全般・効率化・問題解決が得意な、しっかり者で面倒見の良い頼れる先輩上司。',
+      catchphrase: '「そこは押さえておきましょう！」',
       avatar: 'characters/boss.png',
       accentColor: '#6366F1',
     },
     junior: {
       name: '高橋 翔太',
+      reading: 'たかはし しょうた',
+      age: '24歳',
       roleLabel: '新人・質問役',
+      bio: '素直で好奇心旺盛なポテンシャル新人。視聴者目線の疑問から実践的な応用まで引き出す。',
+      catchphrase: '「えっ、そんなこともできるんですか？」',
       avatar: 'characters/junior.png',
       accentColor: '#0EA5E9',
     },
   },
   scenes: {
+    intro: {
+      title: '今日の解説メンバー',
+      subtitle: '頼れる先輩上司 × ポテンシャル新人でお届けします',
+      dialogue: [
+        {speaker: 'lead', text: 'こんにちは！ITツールの解説と進行を担当する、白石美咲です。気になるツールの要点をわかりやすくお届けします。'},
+        {speaker: 'junior', text: '新人の高橋翔太です！視聴者のみなさんと同じ目線で、素朴な疑問をどんどん聞いていきます！'},
+        {speaker: 'lead', text: 'それではさっそく、今日取り上げるツールを見ていきましょう。'},
+      ],
+    },
     hook: {
       headline: description.slice(0, 44) + (description.length > 44 ? '…' : ''),
       subheadline: `${category} / ${startingPrice}`,
       highlights: [
         pickBool('is_oss') ? `OSS / ${startingPrice}` : `料金: ${startingPrice}`,
-        plusPoints[0]?.reason.slice(0, 26) || '高い実用性と独自性',
-        `総合スコア ${score} / 100`,
+        pros[0]?.slice(0, 28) || '高い実用性と独自性',
+        pros[1]?.slice(0, 28) || `${category} の注目ツール`,
       ],
     },
     problem: {
@@ -216,10 +223,9 @@ const props = {
       commands: commands.length > 0 ? commands : ['# 公式サイトのインストール手順を参照'],
     },
     evaluation: {
-      title: '本音の評価（Pros / Cons）と関連ツール',
-      score,
-      plusPoints,
-      minusPoints,
+      title: '強みと注意点（Pros / Cons）と関連ツール',
+      pros,
+      cons,
       relatedTools,
     },
     closing: {

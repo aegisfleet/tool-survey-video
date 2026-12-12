@@ -7,6 +7,7 @@ import {ToolVideoProps} from './types';
 export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
   useLoadFonts();
   const {meta, characters, scenes} = props;
+  const priceBadge = meta.isOss ? `OSS / ${meta.startingPrice}` : meta.startingPrice;
   return (
     <AbsoluteFill
       style={{
@@ -80,7 +81,7 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
               borderRadius: 999,
             }}
           >
-            評価 {meta.score}点 / {meta.startingPrice}
+            {priceBadge}
           </span>
         </div>
 

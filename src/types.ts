@@ -11,7 +11,11 @@ export type DialogueLine = {
 
 export type CharacterProfile = {
   name: string;
+  reading?: string;
+  age?: string;
   roleLabel: string;
+  bio?: string;
+  catchphrase?: string;
   avatar: string;
   accentColor: string;
 };
@@ -19,11 +23,6 @@ export type CharacterProfile = {
 export type FeatureItem = {
   title: string;
   summary: string;
-};
-
-export type PointItem = {
-  point: number;
-  reason: string;
 };
 
 export type ToolVideoProps = {
@@ -37,7 +36,6 @@ export type ToolVideoProps = {
     isOss: boolean;
     hasFreePlan: boolean;
     startingPrice: string;
-    score: number;
     latestHighlight?: string;
     targetUsers?: string[];
   };
@@ -46,6 +44,12 @@ export type ToolVideoProps = {
     junior: CharacterProfile;
   };
   scenes: {
+    intro: {
+      title: string;
+      subtitle: string;
+      omniVideo?: string;
+      dialogue?: DialogueLine[];
+    };
     hook: {
       headline: string;
       subheadline: string;
@@ -74,9 +78,8 @@ export type ToolVideoProps = {
     };
     evaluation: {
       title: string;
-      score: number;
-      plusPoints: PointItem[];
-      minusPoints: PointItem[];
+      pros: string[];
+      cons: string[];
       relatedTools: string[];
       dialogue?: DialogueLine[];
     };
@@ -97,7 +100,7 @@ export type ToolVideoProps = {
 };
 
 export type ChapterTiming = {
-  id: 'hook' | 'problem' | 'features' | 'quickstart' | 'evaluation' | 'closing';
+  id: 'intro' | 'hook' | 'problem' | 'features' | 'quickstart' | 'evaluation' | 'closing';
   label: string;
   from: number;
   durationInFrames: number;

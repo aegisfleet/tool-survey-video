@@ -5,10 +5,10 @@ import {ChapterTiming} from '../types';
 export const SlideChrome: React.FC<{
   toolName: string;
   category: string;
-  score: number;
+  badgeText: string;
   chapters: ChapterTiming[];
   activeIndex: number;
-}> = ({toolName, category, score, chapters, activeIndex}) => {
+}> = ({toolName, category, badgeText, chapters, activeIndex}) => {
   return (
     <div
       style={{
@@ -44,7 +44,7 @@ export const SlideChrome: React.FC<{
       </div>
 
       {/* Mobile-readable chapter indicator: active chapter expands with large label, others stay compact numbered pills */}
-      <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
         {chapters.map((ch, idx) => {
           const active = idx === activeIndex;
           const done = idx < activeIndex;
@@ -52,9 +52,9 @@ export const SlideChrome: React.FC<{
             <div
               key={ch.id}
               style={{
-                padding: active ? '8px 22px' : '8px 16px',
+                padding: active ? '8px 20px' : '8px 15px',
                 borderRadius: 999,
-                fontSize: active ? 24 : 22,
+                fontSize: active ? 23 : 21,
                 fontWeight: 800,
                 background: active
                   ? THEME.indigo
@@ -75,17 +75,17 @@ export const SlideChrome: React.FC<{
       <div
         style={{
           display: 'flex',
-          alignItems: 'baseline',
+          alignItems: 'center',
           gap: 8,
           background: 'rgba(16, 185, 129, 0.18)',
           border: `2px solid ${THEME.emerald}`,
-          padding: '6px 20px',
+          padding: '8px 22px',
           borderRadius: 14,
         }}
       >
-        <span style={{color: THEME.emerald, fontSize: 20, fontWeight: 800}}>SCORE</span>
-        <span style={{color: '#fff', fontSize: 34, fontWeight: 800}}>{score}</span>
-        <span style={{color: THEME.textMuted, fontSize: 20, fontWeight: 700}}>/100</span>
+        <span style={{color: '#A7F3D0', fontSize: 24, fontWeight: 800, whiteSpace: 'nowrap'}}>
+          {badgeText}
+        </span>
       </div>
     </div>
   );
