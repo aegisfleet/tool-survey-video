@@ -25,32 +25,36 @@ import {
 
 const TONE_PALETTE = {
   accent: {
-    bg: 'linear-gradient(135deg, rgba(79, 70, 229, 0.96), rgba(14, 165, 233, 0.94))',
-    border: '#67E8F9',
-    badgeBg: '#0F172A',
-    badgeText: '#67E8F9',
-    glow: 'rgba(56, 189, 248, 0.55)',
+    bg: '#1E2028',
+    border: THEME.accent,
+    badgeBg: THEME.accent,
+    badgeText: '#121316',
+    textColor: THEME.textPrimary,
+    subColor: THEME.textSecondary,
   },
   ok: {
-    bg: 'linear-gradient(135deg, rgba(5, 150, 105, 0.96), rgba(16, 185, 129, 0.92))',
-    border: '#6EE7B7',
-    badgeBg: '#064E3B',
-    badgeText: '#A7F3D0',
-    glow: 'rgba(16, 185, 129, 0.55)',
+    bg: '#172320',
+    border: THEME.emerald,
+    badgeBg: THEME.emerald,
+    badgeText: '#0B1612',
+    textColor: THEME.textPrimary,
+    subColor: THEME.emeraldText,
   },
   warning: {
-    bg: 'linear-gradient(135deg, rgba(225, 29, 72, 0.96), rgba(245, 158, 11, 0.94))',
-    border: '#FDE047',
-    badgeBg: '#4C0519',
-    badgeText: '#FDE047',
-    glow: 'rgba(244, 63, 94, 0.6)',
+    bg: '#24181C',
+    border: THEME.rose,
+    badgeBg: THEME.rose,
+    badgeText: '#1A0B0E',
+    textColor: THEME.textPrimary,
+    subColor: THEME.roseText,
   },
   surprise: {
-    bg: 'linear-gradient(135deg, rgba(2, 132, 199, 0.96), rgba(99, 102, 241, 0.94))',
-    border: '#FDE047',
-    badgeBg: '#0C4A6E',
-    badgeText: '#FEF08A',
-    glow: 'rgba(56, 189, 248, 0.6)',
+    bg: '#231F16',
+    border: THEME.accent,
+    badgeBg: THEME.accent,
+    badgeText: '#121316',
+    textColor: THEME.textPrimary,
+    subColor: THEME.accentText,
   },
 } as const;
 
@@ -65,7 +69,6 @@ const CutInBanner: React.FC<{
   const {fps} = useVideoConfig();
   const tone = TONE_PALETTE[cutIn.tone ?? 'accent'];
 
-  // Fast entrance (< 0.25s) matching the "画面割り込み (0.5秒以内に差し込む)" rule
   const enter = spring({
     frame,
     fps,
@@ -91,12 +94,12 @@ const CutInBanner: React.FC<{
     <div
       style={{
         position: 'absolute',
-        top: 132,
+        top: 124,
         left: 0,
         right: 0,
         display: 'flex',
         justifyContent: fromLeft ? 'flex-start' : 'flex-end',
-        padding: '0 44px',
+        padding: '0 48px',
         pointerEvents: 'none',
         opacity,
         transform: `translateX(${translateX}px)`,
@@ -110,28 +113,27 @@ const CutInBanner: React.FC<{
           alignItems: 'center',
           gap: 24,
           background: tone.bg,
-          border: `3.5px solid ${tone.border}`,
-          borderRadius: 24,
-          padding: '16px 36px 16px 24px',
+          border: `2px solid ${tone.border}`,
+          borderLeft: fromLeft ? `8px solid ${tone.border}` : `2px solid ${tone.border}`,
+          borderRight: fromLeft ? `2px solid ${tone.border}` : `8px solid ${tone.border}`,
+          borderRadius: 16,
+          padding: '16px 34px 16px 24px',
           maxWidth: 1260,
-          boxShadow: `0 18px 48px rgba(0,0,0,0.58), 0 0 36px ${tone.glow}`,
-          transform: fromLeft ? 'skewX(-5deg)' : 'skewX(5deg)',
+          boxShadow: '0 22px 54px rgba(0, 0, 0, 0.68)',
         }}
       >
-        {/* Character portrait medallion */}
         <div
           style={{
-            width: 112,
-            height: 112,
-            borderRadius: 999,
-            background: 'rgba(15, 23, 42, 0.85)',
-            border: `3px solid ${tone.border}`,
+            width: 108,
+            height: 108,
+            borderRadius: 14,
+            background: THEME.bgDeep,
+            border: `2px solid ${tone.border}`,
             overflow: 'hidden',
             flexShrink: 0,
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'center',
-            transform: fromLeft ? 'skewX(5deg)' : 'skewX(-5deg)',
           }}
         >
           <Img
@@ -145,14 +147,12 @@ const CutInBanner: React.FC<{
           />
         </div>
 
-        {/* Text block */}
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             gap: 6,
             textAlign: fromLeft ? 'left' : 'right',
-            transform: fromLeft ? 'skewX(5deg)' : 'skewX(-5deg)',
           }}
         >
           {cutIn.badge ? (
@@ -161,10 +161,11 @@ const CutInBanner: React.FC<{
                 style={{
                   background: tone.badgeBg,
                   color: tone.badgeText,
-                  fontSize: 24,
+                  fontFamily: THEME.monoFamily,
+                  fontSize: 22,
                   fontWeight: 800,
-                  padding: '4px 16px',
-                  borderRadius: 999,
+                  padding: '4px 14px',
+                  borderRadius: 6,
                   letterSpacing: '0.08em',
                 }}
               >
@@ -174,11 +175,10 @@ const CutInBanner: React.FC<{
           ) : null}
           <div
             style={{
-              fontSize: 52,
+              fontSize: 50,
               fontWeight: 800,
-              color: '#FFFFFF',
+              color: tone.textColor,
               lineHeight: 1.15,
-              textShadow: '0 4px 16px rgba(0,0,0,0.45)',
             }}
           >
             {cutIn.text}
@@ -186,10 +186,9 @@ const CutInBanner: React.FC<{
           {cutIn.subtext ? (
             <div
               style={{
-                fontSize: 28,
+                fontSize: 26,
                 fontWeight: 700,
-                color: '#F8FAFC',
-                opacity: 0.94,
+                color: tone.subColor,
               }}
             >
               {cutIn.subtext}
@@ -224,7 +223,7 @@ const StampOverlay: React.FC<{
   );
 
   const scale =
-    interpolate(slam, [0, 1], [1.28, 1]) * interpolate(exitProgress, [0, 1], [1, 0.94]);
+    interpolate(slam, [0, 1], [1.24, 1]) * interpolate(exitProgress, [0, 1], [1, 0.94]);
   const opacity = interpolate(slam, [0, 0.35, 1], [0, 1, 1]) * (1 - exitProgress);
   const blurPx = interpolate(opacity, [0, 1], [0, 6]);
 
@@ -232,15 +231,15 @@ const StampOverlay: React.FC<{
     <div
       style={{
         position: 'absolute',
-        top: 100,
+        top: 88,
         left: 0,
         right: 0,
-        bottom: 295,
+        bottom: 288,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         pointerEvents: 'none',
-        background: `rgba(7, 11, 22, ${0.56 * opacity})`,
+        background: `rgba(13, 14, 18, ${0.68 * opacity})`,
         backdropFilter: `blur(${blurPx}px)`,
         WebkitBackdropFilter: `blur(${blurPx}px)`,
       }}
@@ -250,24 +249,26 @@ const StampOverlay: React.FC<{
           transform: `scale(${scale})`,
           opacity,
           background: tone.bg,
-          border: `4px solid ${tone.border}`,
-          borderRadius: 32,
-          padding: '34px 68px',
+          border: `2.5px solid ${tone.border}`,
+          borderTop: `8px solid ${tone.border}`,
+          borderRadius: 20,
+          padding: '34px 72px',
           textAlign: 'center',
-          boxShadow: `0 28px 72px rgba(0,0,0,0.65), 0 0 56px ${tone.glow}`,
+          boxShadow: '0 28px 72px rgba(0, 0, 0, 0.72)',
           maxWidth: 1540,
         }}
       >
         {stamp.label ? (
-          <div style={{marginBottom: 14}}>
+          <div style={{marginBottom: 16}}>
             <span
               style={{
                 background: tone.badgeBg,
                 color: tone.badgeText,
-                fontSize: 30,
+                fontFamily: THEME.monoFamily,
+                fontSize: 26,
                 fontWeight: 800,
-                padding: '6px 24px',
-                borderRadius: 999,
+                padding: '6px 22px',
+                borderRadius: 8,
                 letterSpacing: '0.08em',
               }}
             >
@@ -277,12 +278,11 @@ const StampOverlay: React.FC<{
         ) : null}
         <div
           style={{
-            fontSize: 92,
+            fontSize: 90,
             fontWeight: 800,
-            color: '#FFFFFF',
+            color: tone.textColor,
             lineHeight: 1.12,
-            letterSpacing: '-0.01em',
-            textShadow: '0 6px 24px rgba(0,0,0,0.45)',
+            letterSpacing: '-0.02em',
           }}
         >
           {stamp.bigText}

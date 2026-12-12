@@ -6,10 +6,10 @@ export const OmniClipLayer: React.FC<{
   videoSrc?: string;
   accent?: string;
   dimOpacity?: number;
-}> = ({videoSrc, accent = THEME.indigo, dimOpacity = 0.56}) => {
+}> = ({videoSrc, accent = THEME.accent, dimOpacity = 0.62}) => {
   const frame = useCurrentFrame();
-  const shiftX = interpolate(frame % 300, [0, 150, 300], [-30, 30, -30]);
-  const shiftY = interpolate(frame % 240, [0, 120, 240], [-20, 20, -20]);
+  const shiftX = interpolate(frame % 360, [0, 180, 360], [-18, 18, -18]);
+  const shiftY = interpolate(frame % 300, [0, 150, 300], [-12, 12, -12]);
 
   return (
     <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden'}}>
@@ -21,16 +21,17 @@ export const OmniClipLayer: React.FC<{
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            filter: 'saturate(1.08)',
+            filter: 'saturate(0.88) contrast(1.04)',
           }}
         />
       ) : (
         <>
+          {/* Restrained Obsidian Graphite studio canvas with ultra-subtle architectural vignette */}
           <div
             style={{
               position: 'absolute',
-              inset: -80,
-              background: `radial-gradient(circle at ${30 + shiftX * 0.2}% ${25 + shiftY * 0.2}%, ${accent}44 0%, transparent 48%), radial-gradient(circle at ${78 - shiftX * 0.15}% ${75 - shiftY * 0.15}%, ${THEME.cyan}33 0%, transparent 46%), linear-gradient(135deg, #090E1E 0%, #101A36 52%, #0B1226 100%)`,
+              inset: -60,
+              background: `radial-gradient(circle at ${24 + shiftX * 0.15}% ${18 + shiftY * 0.15}%, ${accent}14 0%, transparent 46%), linear-gradient(180deg, #14161B 0%, ${THEME.bgDark} 58%, ${THEME.bgDeep} 100%)`,
             }}
           />
           <div
@@ -38,9 +39,9 @@ export const OmniClipLayer: React.FC<{
               position: 'absolute',
               inset: 0,
               backgroundImage:
-                'linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)',
-              backgroundSize: '64px 64px',
-              transform: `translate(${(frame * 0.35) % 64}px, ${(frame * 0.2) % 64}px)`,
+                'linear-gradient(rgba(244, 244, 245, 0.028) 1px, transparent 1px), linear-gradient(90deg, rgba(244, 244, 245, 0.028) 1px, transparent 1px)',
+              backgroundSize: '72px 72px',
+              transform: `translate(${(frame * 0.18) % 72}px, ${(frame * 0.1) % 72}px)`,
             }}
           />
         </>
@@ -49,7 +50,9 @@ export const OmniClipLayer: React.FC<{
         style={{
           position: 'absolute',
           inset: 0,
-          background: `linear-gradient(180deg, rgba(11,16,32,${dimOpacity * 0.85}) 0%, rgba(11,16,32,${dimOpacity}) 65%, rgba(7,10,22,0.92) 100%)`,
+          background: videoSrc
+            ? `linear-gradient(180deg, rgba(18,19,22,${dimOpacity * 0.85}) 0%, rgba(18,19,22,${dimOpacity}) 68%, rgba(13,14,18,0.94) 100%)`
+            : `linear-gradient(180deg, rgba(18,19,22,0.18) 0%, rgba(18,19,22,0.36) 72%, rgba(13,14,18,0.88) 100%)`,
         }}
       />
     </AbsoluteFill>

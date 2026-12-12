@@ -7,15 +7,27 @@ import {ToolVideoProps} from './types';
 export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
   useLoadFonts();
   const {meta, characters, scenes} = props;
-  const priceBadge = meta.isOss ? `OSS / ${meta.startingPrice}` : meta.startingPrice;
+  const priceBadge = meta.isOss ? `OSS · ${meta.startingPrice}` : meta.startingPrice;
   return (
     <AbsoluteFill
       style={{
         fontFamily: THEME.fontFamily,
-        background: 'linear-gradient(135deg, #090E1E 0%, #172146 52%, #0C1A32 100%)',
+        background: `radial-gradient(circle at 50% 24%, rgba(245, 158, 11, 0.14) 0%, ${THEME.bgDark} 58%, ${THEME.bgDeep} 100%)`,
         overflow: 'hidden',
       }}
     >
+      {/* Top Amber Hairline */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 6,
+          background: THEME.accent,
+        }}
+      />
+
       {/* Left Character: 白石 美咲 */}
       <Img
         src={staticFile(characters.lead.avatar)}
@@ -26,7 +38,7 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
           height: 580,
           objectFit: 'contain',
           objectPosition: 'bottom left',
-          filter: 'drop-shadow(0 0 26px rgba(99,102,241,0.55))',
+          filter: 'drop-shadow(0 16px 34px rgba(0, 0, 0, 0.7))',
         }}
       />
       {/* Right Character: 高橋 翔太 */}
@@ -39,11 +51,11 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
           height: 560,
           objectFit: 'contain',
           objectPosition: 'bottom right',
-          filter: 'drop-shadow(0 0 26px rgba(14,165,233,0.55))',
+          filter: 'drop-shadow(0 16px 34px rgba(0, 0, 0, 0.7))',
         }}
       />
 
-      {/* Top High-Impact Panel (Smartphone feed optimized, clear of character faces) */}
+      {/* Top High-Impact Panel */}
       <div
         style={{
           position: 'absolute',
@@ -61,24 +73,26 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
         <div style={{display: 'flex', gap: 18}}>
           <span
             style={{
-              background: THEME.indigo,
-              color: '#fff',
-              fontSize: 38,
+              background: THEME.accent,
+              color: '#121316',
+              fontSize: 36,
               fontWeight: 800,
-              padding: '12px 32px',
-              borderRadius: 999,
+              padding: '10px 30px',
+              borderRadius: 12,
             }}
           >
             {meta.category}
           </span>
           <span
             style={{
-              background: THEME.emerald,
-              color: '#06281E',
-              fontSize: 38,
+              background: THEME.emeraldSoft,
+              border: `2.5px solid ${THEME.emerald}`,
+              color: THEME.emeraldText,
+              fontFamily: THEME.monoFamily,
+              fontSize: 36,
               fontWeight: 800,
-              padding: '12px 32px',
-              borderRadius: 999,
+              padding: '10px 30px',
+              borderRadius: 12,
             }}
           >
             {priceBadge}
@@ -89,9 +103,9 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
           style={{
             fontSize: 152,
             fontWeight: 800,
-            color: '#FFFFFF',
+            color: THEME.textPrimary,
             lineHeight: 1.02,
-            textShadow: '0 12px 36px rgba(0,0,0,0.7)',
+            letterSpacing: '-0.03em',
           }}
         >
           {meta.toolName}
@@ -99,17 +113,18 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
 
         <div
           style={{
-            background: 'rgba(10, 15, 30, 0.92)',
-            border: `4px solid ${THEME.cyan}`,
-            borderRadius: 26,
+            background: THEME.bgPanel,
+            border: `2px solid ${THEME.borderStrong}`,
+            borderTop: `6px solid ${THEME.accent}`,
+            borderRadius: 18,
             padding: '22px 44px',
-            fontSize: 48,
+            fontSize: 46,
             fontWeight: 800,
-            color: '#F8FAFC',
+            color: THEME.textPrimary,
             lineHeight: 1.3,
             maxWidth: 1620,
             textWrap: 'balance',
-            boxShadow: '0 16px 44px rgba(0,0,0,0.55)',
+            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)',
           }}
         >
           {scenes.hook.headline}
