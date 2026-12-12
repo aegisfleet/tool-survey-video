@@ -63,7 +63,29 @@ const stage = (value) => {
   return `staged/${name}`;
 };
 
-// Normalize speech clips to uniform loudness (-16 LUFS, 24kHz mono WAV) so per-line clips match seamlessly.
+const detectVolume = (audioFile) => {
+  try {
+    const res = spawnSync(
+      'ffmpeg',
+      ['-i', audioFile, '-af', 'volumedetect', '-f', 'null', '-'],
+      {encoding: 'utf8'},
+    );
+    const stderr = res.stderr ?? '';
+    const meanMatch = stderr.match(/mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/);
+    const maxMatch = stderr.match(/max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/);
+    return {
+      meanDb: meanMatch ? parseFloat(meanMatch[1]) : null,
+      maxDb: maxMatch ? parseFloat(maxMatch[1]) : null,
+    };
+  } catch {
+    return {meanDb: null, maxDb: null};
+  }
+};
+
+// Normalize speech clips using linear RMS gain + gentle peak limiter (safe for short <3s clips where
+// single-pass ffmpeg loudnorm can collapse volume by 30+ dB). Includes a post-normalization sanity gate.
+const TARGET_SPEECH_MEAN_DB = -16.0;
+const MIN_SAFE_MEAN_DB = -26.0;
 const stageNormalizedSpeech = (value) => {
   if (typeof value !== 'string' || value.trim().length === 0) return value;
   const found = resolveExistingFile(value);
@@ -72,28 +94,34 @@ const stageNormalizedSpeech = (value) => {
   const base = path.basename(found, path.extname(found));
   const name = `${hash}-${base}-norm.wav`;
   const dest = path.join(stagedDir, name);
+
+  const before = detectVolume(found);
+  if (before.meanDb == null || before.meanDb < -55) {
+    throw new Error(`Input speech audio appears silent or unreadable: ${found} (mean=${before.meanDb} dB)`);
+  }
+
+  const gainDb = Math.max(-12, Math.min(12, TARGET_SPEECH_MEAN_DB - before.meanDb));
+  const af = `volume=${gainDb.toFixed(2)}dB,alimiter=limit=0.89:attack=5:release=50`;
   const res = spawnSync(
     'ffmpeg',
-    [
-      '-y',
-      '-i',
-      found,
-      '-af',
-      'loudnorm=I=-16:TP=-1.5:LRA=11',
-      '-ar',
-      '24000',
-      '-ac',
-      '1',
-      '-c:a',
-      'pcm_s16le',
-      dest,
-    ],
+    ['-y', '-i', found, '-af', af, '-ar', '24000', '-ac', '1', '-c:a', 'pcm_s16le', dest],
     {encoding: 'utf8'},
   );
   if (res.status !== 0 || !fs.existsSync(dest)) {
-    fs.copyFileSync(found, path.join(stagedDir, `${hash}-${path.basename(found)}`));
-    return `staged/${hash}-${path.basename(found)}`;
+    throw new Error(`Failed to normalize speech audio: ${found}`);
   }
+
+  // Post-normalization audio sanity gate: abort immediately if any clip is unexpectedly quiet/crushed
+  const after = detectVolume(dest);
+  if (after.meanDb == null || after.meanDb < MIN_SAFE_MEAN_DB) {
+    throw new Error(
+      `Audio sanity check failed after normalization for ${path.basename(found)}: ` +
+        `mean=${after.meanDb} dB (min allowed ${MIN_SAFE_MEAN_DB} dB).`,
+    );
+  }
+  console.log(
+    `[audio-ok] ${path.basename(found)}: ${before.meanDb.toFixed(1)} dB -> ${after.meanDb.toFixed(1)} dB (peak ${after.maxDb?.toFixed(1) ?? '?'} dB)`,
+  );
   return `staged/${name}`;
 };
 
@@ -107,20 +135,6 @@ const probeSeconds = (stagedName) => {
     );
     const sec = parseFloat(out.trim());
     return Number.isFinite(sec) ? sec : null;
-  } catch {
-    return null;
-  }
-};
-
-const measureLufs = (videoFile) => {
-  try {
-    const res = spawnSync(
-      'ffmpeg',
-      ['-i', videoFile, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'],
-      {encoding: 'utf8'},
-    );
-    const match = (res.stderr ?? '').match(/Integrated loudness:[\s\S]*?I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/);
-    return match ? parseFloat(match[1]) : null;
   } catch {
     return null;
   }
@@ -255,9 +269,9 @@ if (!isStill) {
   const chaptersPath = outAbs.replace(/\.[^.]+$/, '.chapters.txt');
   fs.writeFileSync(chaptersPath, chaptersTxt, 'utf8');
   console.log(`Chapters written: ${chaptersPath}`);
-  const lufs = measureLufs(outAbs);
-  if (lufs != null) {
-    console.log(`Integrated loudness: ${lufs.toFixed(1)} LUFS`);
+  const vol = detectVolume(outAbs);
+  if (vol.meanDb != null) {
+    console.log(`Final video audio: mean=${vol.meanDb.toFixed(1)} dB, max=${vol.maxDb?.toFixed(1) ?? '?'} dB`);
   }
 }
 
