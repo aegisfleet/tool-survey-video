@@ -634,6 +634,13 @@ async function runUpdate(args) {
   }
   console.log(`Updated video ${args.update} successfully!`);
   console.log(`  Studio URL: https://studio.youtube.com/video/${args.update}/edit`);
+  if (args.thumbnail) {
+    if (!fs.existsSync(args.thumbnail)) {
+      throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
+    }
+    await uploadThumbnail(token.access_token, args.update, args.thumbnail);
+    console.log(`  Thumbnail:  uploaded (${args.thumbnail})`);
+  }
 }
 
 async function main() {
