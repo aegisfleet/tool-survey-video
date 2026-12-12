@@ -98,7 +98,7 @@ const pickSection = (num) => {
 const pickBullets = (sectionText, limit = 3) => {
   const res = [];
   for (const line of sectionText.split(/\r?\n/)) {
-    const m = line.match(/^[\*-]\s+\*\*(.+?)\*\*[：:]\s*(.+)$/);
+    const m = line.match(/^[*-]\s+\*\*(.+?)\*\*[：:]\s*(.+)$/);
     if (m) {
       res.push({title: m[1].trim(), summary: m[2].trim().replace(/`([^`]+)`/g, '$1')});
       if (res.length >= limit) break;
@@ -190,8 +190,14 @@ const props = {
       title: '今日の解説メンバー',
       subtitle: '頼れる先輩上司 × ポテンシャル新人でお届けします',
       dialogue: [
-        {speaker: 'lead', text: 'こんにちは！ITツールの解説と進行を担当する、白石美咲です。気になるツールの要点を、わかりやすく解説していきます。'},
-        {speaker: 'junior', text: '新人の高橋翔太です！視聴者のみなさんと同じ目線で、素朴な疑問をどんどん聞いていきます！'},
+        {
+          speaker: 'lead',
+          text: 'こんにちは！ITツールの解説と進行を担当する、白石美咲です。気になるツールの要点を、わかりやすく解説していきます。',
+        },
+        {
+          speaker: 'junior',
+          text: '新人の高橋翔太です！視聴者のみなさんと同じ目線で、素朴な疑問をどんどん聞いていきます！',
+        },
         {speaker: 'lead', text: 'それではさっそく、今日取り上げるツールを見ていきましょう。'},
       ],
     },
@@ -222,14 +228,15 @@ const props = {
     features: {
       title: `${toolName} の主要機能 3 選`,
       items:
-        features.length > 0
-          ? features
-          : [{title: '主要機能', summary: description.slice(0, 64)}],
+        features.length > 0 ? features : [{title: '主要機能', summary: description.slice(0, 64)}],
       architectureNote: `${category} としてローカル環境で再現性高く運用可能。`,
     },
     quickstart: {
       title: 'セットアップとクイックスタート',
-      prerequisites: ['公式ドキュメントの動作環境を確認', '基本機能は無料／APIキー不要から開始可能'],
+      prerequisites: [
+        '公式ドキュメントの動作環境を確認',
+        '基本機能は無料／APIキー不要から開始可能',
+      ],
       commands: commands.length > 0 ? commands : ['# 公式サイトのインストール手順を参照'],
     },
     evaluation: {
@@ -251,5 +258,5 @@ const props = {
 };
 
 fs.mkdirSync(path.dirname(path.resolve(outputPath)), {recursive: true});
-fs.writeFileSync(path.resolve(outputPath), JSON.stringify(props, null, 2) + '\n', 'utf8');
+fs.writeFileSync(path.resolve(outputPath), `${JSON.stringify(props, null, 2)}\n`, 'utf8');
 console.log(`Generated props JSON: ${path.resolve(outputPath)}`);

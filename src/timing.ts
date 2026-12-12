@@ -1,4 +1,11 @@
-import {ChapterId, ChapterTiming, DialogueLine, FPS, LineTiming, MAX_SHORTS_SEC} from './types';
+import {
+  type ChapterId,
+  type ChapterTiming,
+  type DialogueLine,
+  FPS,
+  type LineTiming,
+  MAX_SHORTS_SEC,
+} from './types';
 
 export const DEFAULT_LINE_PAUSE_SEC = 0.28;
 export const DEFAULT_SHORTS_LINE_PAUSE_SEC = 0.16;
@@ -13,13 +20,62 @@ export const MAIN_CHAPTER_DEFS: {
   narrationOffsetFrames: number;
   tailPadSeconds: number;
 }[] = [
-  {id: 'intro', label: 'オープニング・キャラ紹介', defaultSeconds: 15, minSeconds: 8, narrationOffsetFrames: 6, tailPadSeconds: 0.8},
-  {id: 'hook', label: '概要・結論', defaultSeconds: 18, minSeconds: 8, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
-  {id: 'problem', label: '課題と流れ', defaultSeconds: 22, minSeconds: 10, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
-  {id: 'features', label: '主要機能と仕組み', defaultSeconds: 26, minSeconds: 12, narrationOffsetFrames: 10, tailPadSeconds: 0.9},
-  {id: 'quickstart', label: 'クイックスタート', defaultSeconds: 20, minSeconds: 10, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
-  {id: 'evaluation', label: '強みと注意点（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, narrationOffsetFrames: 10, tailPadSeconds: 0.8},
-  {id: 'closing', label: 'まとめ・レポート案内', defaultSeconds: 16, minSeconds: 8, narrationOffsetFrames: 10, tailPadSeconds: 1.2},
+  {
+    id: 'intro',
+    label: 'オープニング・キャラ紹介',
+    defaultSeconds: 15,
+    minSeconds: 8,
+    narrationOffsetFrames: 6,
+    tailPadSeconds: 0.8,
+  },
+  {
+    id: 'hook',
+    label: '概要・結論',
+    defaultSeconds: 18,
+    minSeconds: 8,
+    narrationOffsetFrames: 10,
+    tailPadSeconds: 0.8,
+  },
+  {
+    id: 'problem',
+    label: '課題と流れ',
+    defaultSeconds: 22,
+    minSeconds: 10,
+    narrationOffsetFrames: 10,
+    tailPadSeconds: 0.8,
+  },
+  {
+    id: 'features',
+    label: '主要機能と仕組み',
+    defaultSeconds: 26,
+    minSeconds: 12,
+    narrationOffsetFrames: 10,
+    tailPadSeconds: 0.9,
+  },
+  {
+    id: 'quickstart',
+    label: 'クイックスタート',
+    defaultSeconds: 20,
+    minSeconds: 10,
+    narrationOffsetFrames: 10,
+    tailPadSeconds: 0.8,
+  },
+  {
+    id: 'evaluation',
+    label: '強みと注意点（Pros/Cons）',
+    defaultSeconds: 22,
+    minSeconds: 10,
+    narrationOffsetFrames: 10,
+    tailPadSeconds: 0.8,
+  },
+  {
+    id: 'closing',
+    label: 'まとめ・レポート案内',
+    defaultSeconds: 16,
+    minSeconds: 8,
+    narrationOffsetFrames: 10,
+    tailPadSeconds: 1.2,
+  },
 ];
 
 export const CHAPTER_DEFS = MAIN_CHAPTER_DEFS;
@@ -32,14 +88,21 @@ export type TimingOptions = {
 export const hasPerLineDurations = (dialogue?: DialogueLine[]): boolean =>
   Array.isArray(dialogue) &&
   dialogue.length > 0 &&
-  dialogue.some((l) => typeof l.durationSec === 'number' && Number.isFinite(l.durationSec) && l.durationSec > 0);
+  dialogue.some(
+    (l) => typeof l.durationSec === 'number' && Number.isFinite(l.durationSec) && l.durationSec > 0,
+  );
 
-export const computeDialogueFrames = (dialogue: DialogueLine[], defaultPauseSec = DEFAULT_LINE_PAUSE_SEC): number => {
+export const computeDialogueFrames = (
+  dialogue: DialogueLine[],
+  defaultPauseSec = DEFAULT_LINE_PAUSE_SEC,
+): number => {
   let total = 0;
   for (let i = 0; i < dialogue.length; i++) {
     const line = dialogue[i];
     const sec =
-      typeof line.durationSec === 'number' && Number.isFinite(line.durationSec) && line.durationSec > 0
+      typeof line.durationSec === 'number' &&
+      Number.isFinite(line.durationSec) &&
+      line.durationSec > 0
         ? line.durationSec
         : Math.max(1.8, line.text.length * 0.14);
     const audioFrames = Math.ceil(sec * FPS);
@@ -62,7 +125,9 @@ export const computeLineTimings = (
     let cursor = narrationOffset;
     return dialogue.map((line, i) => {
       const sec =
-        typeof line.durationSec === 'number' && Number.isFinite(line.durationSec) && line.durationSec > 0
+        typeof line.durationSec === 'number' &&
+        Number.isFinite(line.durationSec) &&
+        line.durationSec > 0
           ? line.durationSec
           : Math.max(1.8, line.text.length * 0.14);
       const audioFrames = Math.ceil(sec * FPS);
@@ -142,7 +207,8 @@ export const computeChapterTimings = (
         def.narrationOffsetFrames + narrationFrames + Math.round(def.tailPadSeconds * FPS),
       );
     } else {
-      narrationFrames = Math.round((def.defaultSeconds - def.tailPadSeconds) * FPS) - def.narrationOffsetFrames;
+      narrationFrames =
+        Math.round((def.defaultSeconds - def.tailPadSeconds) * FPS) - def.narrationOffsetFrames;
       durationInFrames = Math.round(def.defaultSeconds * FPS);
     }
 
@@ -186,7 +252,8 @@ export const formatTimestamp = (frames: number): string => {
 export const buildYouTubeChapters = (chapters: ChapterTiming[]): string =>
   chapters.map((c) => `${formatTimestamp(c.from)} ${c.label}`).join('\n');
 
-export type ShortsChapterId = 'hook' | 'problem' | 'features' | 'quickstart' | 'evaluation' | 'closing';
+export type ShortsChapterId =
+  'hook' | 'problem' | 'features' | 'quickstart' | 'evaluation' | 'closing';
 
 const SHORTS_CHAPTER_DEFS: {
   id: ShortsChapterId;
@@ -196,12 +263,54 @@ const SHORTS_CHAPTER_DEFS: {
   narrationOffsetFrames: number;
   tailPadSeconds: number;
 }[] = [
-  {id: 'hook', label: '概要・結論', defaultSeconds: 15, minSeconds: 6, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
-  {id: 'problem', label: '課題と解決', defaultSeconds: 18, minSeconds: 8, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
-  {id: 'features', label: '主要機能', defaultSeconds: 22, minSeconds: 8, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
-  {id: 'quickstart', label: 'クイックスタート', defaultSeconds: 16, minSeconds: 6, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
-  {id: 'evaluation', label: '強みと注意点', defaultSeconds: 20, minSeconds: 8, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
-  {id: 'closing', label: 'まとめ・本編案内', defaultSeconds: 12, minSeconds: 6, narrationOffsetFrames: 4, tailPadSeconds: 0.45},
+  {
+    id: 'hook',
+    label: '概要・結論',
+    defaultSeconds: 15,
+    minSeconds: 6,
+    narrationOffsetFrames: 4,
+    tailPadSeconds: 0.35,
+  },
+  {
+    id: 'problem',
+    label: '課題と解決',
+    defaultSeconds: 18,
+    minSeconds: 8,
+    narrationOffsetFrames: 4,
+    tailPadSeconds: 0.35,
+  },
+  {
+    id: 'features',
+    label: '主要機能',
+    defaultSeconds: 22,
+    minSeconds: 8,
+    narrationOffsetFrames: 4,
+    tailPadSeconds: 0.35,
+  },
+  {
+    id: 'quickstart',
+    label: 'クイックスタート',
+    defaultSeconds: 16,
+    minSeconds: 6,
+    narrationOffsetFrames: 4,
+    tailPadSeconds: 0.35,
+  },
+  {
+    id: 'evaluation',
+    label: '強みと注意点',
+    defaultSeconds: 20,
+    minSeconds: 8,
+    narrationOffsetFrames: 4,
+    tailPadSeconds: 0.35,
+  },
+  {
+    id: 'closing',
+    label: 'まとめ・本編案内',
+    defaultSeconds: 12,
+    minSeconds: 6,
+    narrationOffsetFrames: 4,
+    tailPadSeconds: 0.45,
+  },
 ];
 
 // Trim priority when total exceeds YouTube Shorts 3-minute hard cap (175s safety ceiling)

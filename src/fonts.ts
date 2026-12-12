@@ -14,13 +14,19 @@ export const useLoadFonts = () => {
       new FontFace('M PLUS Rounded 1c', `url(${staticFile('fonts/MPLUSRounded1c-Bold.ttf')})`, {
         weight: '700',
       }),
-      new FontFace('M PLUS Rounded 1c', `url(${staticFile('fonts/MPLUSRounded1c-ExtraBold.ttf')})`, {
-        weight: '800',
-      }),
+      new FontFace(
+        'M PLUS Rounded 1c',
+        `url(${staticFile('fonts/MPLUSRounded1c-ExtraBold.ttf')})`,
+        {
+          weight: '800',
+        },
+      ),
     ];
     Promise.all(faces.map((f) => f.load()))
       .then((loadedFaces) => {
-        loadedFaces.forEach((f) => document.fonts.add(f));
+        for (const f of loadedFaces) {
+          document.fonts.add(f);
+        }
         loaded = true;
         continueRender(handle);
       })

@@ -1,8 +1,8 @@
-import React from 'react';
+import type React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {useLoadFonts} from './fonts';
 import {THEME} from './theme';
-import {ToolVideoProps} from './types';
+import type {ToolVideoProps} from './types';
 
 const STROKE_STYLE: React.CSSProperties = {
   paintOrder: 'stroke fill',
@@ -65,8 +65,7 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
           style={{
             position: 'absolute',
             inset: 0,
-            backgroundImage:
-              'radial-gradient(rgba(255, 255, 255, 0.06) 1.5px, transparent 1.5px)',
+            backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.06) 1.5px, transparent 1.5px)',
             backgroundSize: '36px 36px',
             opacity: 0.7,
           }}
@@ -178,7 +177,9 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
 
           {/* Tool Name + Killer Hook */}
           <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
-            <div style={{display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10}}>
+            <div
+              style={{display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10}}
+            >
               <div
                 style={{
                   fontSize: 156,
@@ -287,8 +288,7 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
         style={{
           position: 'absolute',
           inset: 0,
-          backgroundImage:
-            'radial-gradient(rgba(255, 255, 255, 0.065) 1.5px, transparent 1.5px)',
+          backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.065) 1.5px, transparent 1.5px)',
           backgroundSize: '36px 36px',
           opacity: 0.75,
         }}

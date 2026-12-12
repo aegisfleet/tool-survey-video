@@ -1,18 +1,18 @@
-import React from 'react';
+import type React from 'react';
 import {
   AbsoluteFill,
   Audio,
   Img,
-  Sequence,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {SE_OUTRO, resolveSeSrc} from '../se';
+import {resolveSeSrc, SE_OUTRO} from '../se';
 import {THEME} from '../theme';
-import {ToolVideoProps, resolveCharacterAvatar} from '../types';
+import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {OmniClipLayer} from './OmniClipLayer';
 
 const PARTICLES = [
@@ -62,7 +62,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
         style={{position: 'absolute', inset: 0, pointerEvents: 'none'}}
       >
         {PARTICLES.map((p, i) => {
-          const cy = (((p.y - frame * p.speed * 1.8) % 1160) + 1160) % 1160 - 40;
+          const cy = ((((p.y - frame * p.speed * 1.8) % 1160) + 1160) % 1160) - 40;
           return (
             <g key={i}>
               <circle cx={p.x} cy={cy} r={p.r} fill={p.color} opacity={0.32} />
@@ -126,7 +126,14 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
               fontFamily: THEME.monoFamily,
             }}
           >
-            <span style={{color: THEME.accentText, fontSize: 23, fontWeight: 800, letterSpacing: '0.08em'}}>
+            <span
+              style={{
+                color: THEME.accentText,
+                fontSize: 23,
+                fontWeight: 800,
+                letterSpacing: '0.08em',
+              }}
+            >
               THANKS FOR WATCHING
             </span>
             <span style={{color: THEME.textPrimary, fontSize: 23, fontWeight: 700}}>
@@ -183,7 +190,9 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
             >
               ▶
             </div>
-            <div style={{fontSize: 28, fontWeight: 700, color: THEME.textPrimary, textAlign: 'center'}}>
+            <div
+              style={{fontSize: 28, fontWeight: 700, color: THEME.textPrimary, textAlign: 'center'}}
+            >
               {ending.nextVideoLabel ?? 'おすすめ動画はこちら'}
             </div>
           </div>
@@ -216,7 +225,9 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
             >
               FULL SURVEY REPORT
             </div>
-            <div style={{fontSize: 30, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.32}}>
+            <div
+              style={{fontSize: 30, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.32}}
+            >
               {ending.reportTitle ?? '比較表・導入コマンドは概要欄へ'}
             </div>
             {ending.reportUrlLabel ? (

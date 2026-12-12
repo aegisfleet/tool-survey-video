@@ -17,14 +17,7 @@ export type CharacterEmotion =
   | 'sparkle'
   | (string & {});
 
-export type SeKind =
-  | 'whoosh'
-  | 'chime'
-  | 'impact'
-  | 'outro'
-  | 'pop'
-  | 'sparkle'
-  | 'alert';
+export type SeKind = 'whoosh' | 'chime' | 'impact' | 'outro' | 'pop' | 'sparkle' | 'alert';
 
 export type SeAudioConfig = Partial<Record<SeKind, string>>;
 
@@ -97,10 +90,7 @@ export type CharacterProfile = {
   ttsStyle?: string;
 };
 
-export const resolveCharacterAvatar = (
-  profile: CharacterProfile,
-  emotion?: string,
-): string => {
+export const resolveCharacterAvatar = (profile: CharacterProfile, emotion?: string): string => {
   if (emotion && profile.avatars?.[emotion]) {
     return profile.avatars[emotion];
   }

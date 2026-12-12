@@ -1,18 +1,18 @@
-import React from 'react';
+import type React from 'react';
 import {Composition, Still} from 'remotion';
 import {SafeZoneShorts} from './SafeZoneShorts';
 import {ToolOverviewVideo} from './ToolOverviewVideo';
+import {ToolShortsThumbnail} from './ToolShortsThumbnail';
 import {ToolShortsVideo} from './ToolShortsVideo';
 import {ToolThumbnail} from './ToolThumbnail';
-import {ToolShortsThumbnail} from './ToolShortsThumbnail';
 import {
-  DEFAULT_ENDING_SEC,
-  DEFAULT_OPENER_SEC,
   computeChapterTimings,
   computeShortsChapterTimings,
+  DEFAULT_ENDING_SEC,
+  DEFAULT_OPENER_SEC,
   totalVideoFrames,
 } from './timing';
-import {FPS, HEIGHT, SHORTS_HEIGHT, SHORTS_WIDTH, ToolVideoProps, WIDTH} from './types';
+import {FPS, HEIGHT, SHORTS_HEIGHT, SHORTS_WIDTH, type ToolVideoProps, WIDTH} from './types';
 
 const DEFAULT_PROPS: ToolVideoProps = {
   meta: {
@@ -147,11 +147,18 @@ const DEFAULT_PROPS: ToolVideoProps = {
         'Gear 2〜3 の深い探索ではトークン消費量と実行時間が大きくなりやすい',
         'Paywall・ログイン壁・画像主体の資料は手動取り込み（ingest.py）が必要',
       ],
-      relatedTools: ['Claude Code', 'OpenAI Codex CLI', 'Antigravity CLI', 'Agent Skills', 'Perplexity'],
+      relatedTools: [
+        'Claude Code',
+        'OpenAI Codex CLI',
+        'Antigravity CLI',
+        'Agent Skills',
+        'Perplexity',
+      ],
     },
     closing: {
       title: 'まとめ & 詳細レポート',
-      summary: '一次資料の徹底的な裏付けと検証済みの洞察構築を強制できる、完成度の高いリサーチスキル群。',
+      summary:
+        '一次資料の徹底的な裏付けと検証済みの洞察構築を強制できる、完成度の高いリサーチスキル群。',
       cta: '詳しい比較表・導入コマンドは概要欄のレポートへ！',
     },
     ending: {
@@ -221,11 +228,10 @@ export const RemotionRoot: React.FC = () => {
           const endingSec = props.scenes?.ending
             ? (props.scenes.ending.durationSec ?? DEFAULT_ENDING_SEC)
             : null;
-          const chapters = computeChapterTimings(
-            props.audio?.segmentDurations ?? [],
-            dialogues,
-            {openerSec, endingSec},
-          );
+          const chapters = computeChapterTimings(props.audio?.segmentDurations ?? [], dialogues, {
+            openerSec,
+            endingSec,
+          });
           return {
             durationInFrames: props.durationInFrames ?? totalVideoFrames(chapters),
           };

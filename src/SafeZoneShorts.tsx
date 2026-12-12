@@ -1,7 +1,7 @@
-import React from 'react';
+import type React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {ToolShortsVideo} from './ToolShortsVideo';
-import {ToolVideoProps} from './types';
+import type {ToolVideoProps} from './types';
 
 /**
  * QA Still composition overlaying YouTube Shorts UI danger zones

@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import {Audio, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 
 /**

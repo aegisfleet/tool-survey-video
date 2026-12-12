@@ -28,7 +28,8 @@ export const VALID_FOCUS_TARGETS = new Set([
 ]);
 
 const PROS_CUE_RE = /強み|メリット|良い点|おすすめ|魅力|強固|抜群/;
-const CONS_CUE_RE = /注意点|弱み|デメリット|制限|制約|限定的|良いことばかりじゃない|気をつけ|未実装|重くなりがち/;
+const CONS_CUE_RE =
+  /注意点|弱み|デメリット|制限|制約|限定的|良いことばかりじゃない|気をつけ|未実装|重くなりがち/;
 
 const checkStringArray = (errors, arr, fieldPath, {required = true, minLen = 0} = {}) => {
   if (arr === undefined || arr === null) {
@@ -79,14 +80,27 @@ export function validateProps(props) {
     errors.push('scenes.features.items must be an array of {title, summary} objects.');
   } else {
     scenes.features.items.forEach((item, idx) => {
-      if (!item || typeof item !== 'object' || typeof item.title !== 'string' || typeof item.summary !== 'string') {
+      if (
+        !item ||
+        typeof item !== 'object' ||
+        typeof item.title !== 'string' ||
+        typeof item.summary !== 'string'
+      ) {
         errors.push(`scenes.features.items[${idx}] must have string title and summary.`);
       }
     });
   }
 
   // Validate dialogue lines across all scenes
-  const dialogueScenes = ['intro', 'hook', 'problem', 'features', 'quickstart', 'evaluation', 'closing'];
+  const dialogueScenes = [
+    'intro',
+    'hook',
+    'problem',
+    'features',
+    'quickstart',
+    'evaluation',
+    'closing',
+  ];
   for (const sceneKey of dialogueScenes) {
     const dialogue = scenes[sceneKey]?.dialogue;
     if (!Array.isArray(dialogue)) continue;
@@ -109,7 +123,11 @@ export function validateProps(props) {
         }
       }
       if (line.stamp !== undefined) {
-        if (!line.stamp || typeof line.stamp !== 'object' || typeof line.stamp.bigText !== 'string') {
+        if (
+          !line.stamp ||
+          typeof line.stamp !== 'object' ||
+          typeof line.stamp.bigText !== 'string'
+        ) {
           errors.push(`${p}.stamp must be an object with a string "bigText" property.`);
         }
       }

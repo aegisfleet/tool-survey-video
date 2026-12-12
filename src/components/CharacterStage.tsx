@@ -1,8 +1,8 @@
-import React from 'react';
+import type React from 'react';
 import {Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {THEME} from '../theme';
 import {computeLineTimings} from '../timing';
-import {CharacterProfile, DialogueLine, resolveCharacterAvatar} from '../types';
+import {type CharacterProfile, type DialogueLine, resolveCharacterAvatar} from '../types';
 import {KineticSubtitleText} from './MotionEffects';
 
 export const CharacterStage: React.FC<{
@@ -74,7 +74,8 @@ export const CharacterStage: React.FC<{
           right: 0,
           bottom: 0,
           height: 212,
-          background: 'linear-gradient(180deg, rgba(13, 14, 18, 0.72) 0%, rgba(13, 14, 18, 0.96) 100%)',
+          background:
+            'linear-gradient(180deg, rgba(13, 14, 18, 0.72) 0%, rgba(13, 14, 18, 0.96) 100%)',
           borderTop: `1px solid ${THEME.border}`,
         }}
       />
@@ -103,7 +104,12 @@ export const CharacterStage: React.FC<{
           >
             <Img
               src={staticFile(leadAvatar)}
-              style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                objectPosition: 'bottom',
+              }}
             />
           </div>
 
@@ -129,7 +135,12 @@ export const CharacterStage: React.FC<{
           >
             <Img
               src={staticFile(juniorAvatar)}
-              style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                objectPosition: 'bottom',
+              }}
             />
           </div>
         </>

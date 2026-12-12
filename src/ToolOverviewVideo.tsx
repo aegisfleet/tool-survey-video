@@ -1,10 +1,10 @@
-import React from 'react';
+import type React from 'react';
 import {
   AbsoluteFill,
   Audio,
   Img,
-  Sequence,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -29,20 +29,20 @@ import {
 } from './components/OpenerHookSlide';
 import {SlideChrome} from './components/SlideChrome';
 import {useLoadFonts} from './fonts';
-import {SE_CHIME, SE_WHOOSH, resolveSeSrc} from './se';
+import {resolveSeSrc, SE_CHIME, SE_WHOOSH} from './se';
 import {THEME} from './theme';
 import {
-  DEFAULT_ENDING_SEC,
-  DEFAULT_OPENER_SEC,
   computeChapterTimings,
   computeLineTimings,
+  DEFAULT_ENDING_SEC,
+  DEFAULT_OPENER_SEC,
 } from './timing';
 import {
-  CharacterProfile,
-  DialogueLine,
+  type CharacterProfile,
+  type DialogueLine,
   FPS,
-  ToolVideoProps,
   resolveCharacterAvatar,
+  type ToolVideoProps,
 } from './types';
 
 type ActiveLineState = {
@@ -61,7 +61,13 @@ const getActiveLineState = (
 ): ActiveLineState => {
   const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames);
   if (timings.length === 0) {
-    return {activeIndex: 0, lineStartFrame: 0, elapsedInLine: frame, activeLine: null, cameraScale: 1};
+    return {
+      activeIndex: 0,
+      lineStartFrame: 0,
+      elapsedInLine: frame,
+      activeLine: null,
+      cameraScale: 1,
+    };
   }
   let idx = timings.length - 1;
   for (let i = 0; i < timings.length; i++) {
@@ -229,7 +235,9 @@ const CharacterIntroCard: React.FC<{
         </div>
 
         {profile.bio ? (
-          <div style={{fontSize: 27, fontWeight: 500, color: THEME.textSecondary, lineHeight: 1.45}}>
+          <div
+            style={{fontSize: 27, fontWeight: 500, color: THEME.textSecondary, lineHeight: 1.45}}
+          >
             {profile.bio}
           </div>
         ) : null}
@@ -494,7 +502,12 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
     : explicitSolution || activeIndex >= revealThreshold || lines.length <= 1;
   const solEnter =
     activeIndex === revealThreshold
-      ? spring({frame: elapsedInLine, fps, config: {damping: 15, stiffness: 210}, durationInFrames: 16})
+      ? spring({
+          frame: elapsedInLine,
+          fps,
+          config: {damping: 15, stiffness: 210},
+          durationInFrames: 16,
+        })
       : showSolution
         ? 1
         : 0;
@@ -745,7 +758,9 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
             >
               <ShineSweep active={isCardFocused(0)} triggerFrame={lineStartFrame} />
               <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                <div
+                  style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}
+                >
                   <span
                     style={{
                       display: 'inline-flex',
@@ -912,12 +927,8 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
 
   // Supports explicit line.focus ("prerequisites"|"left" vs "commands"|"right" vs "both")
   const qsFocus = activeLine?.focus;
-  const focusLeft = qsFocus
-    ? qsFocus === 'prerequisites' || qsFocus === 'left'
-    : activeIndex === 1;
-  const focusRight = qsFocus
-    ? qsFocus === 'commands' || qsFocus === 'right'
-    : activeIndex >= 2;
+  const focusLeft = qsFocus ? qsFocus === 'prerequisites' || qsFocus === 'left' : activeIndex === 1;
+  const focusRight = qsFocus ? qsFocus === 'commands' || qsFocus === 'right' : activeIndex >= 2;
 
   return (
     <AbsoluteFill>
@@ -1061,7 +1072,12 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                     }}
                   >
                     <span style={{color: THEME.accent, marginRight: 10}}>$</span>
-                    <TypewriterCommand command={cmd} startFrame={8 + i * 18} charsPerFrame={1.5} fontSize={30} />
+                    <TypewriterCommand
+                      command={cmd}
+                      startFrame={8 + i * 18}
+                      charsPerFrame={1.5}
+                      fontSize={30}
+                    />
                   </div>
                 </div>
               ))}
@@ -1394,7 +1410,11 @@ const OverviewChapterShell: React.FC<{
     activeLine?.se === 'impact';
   return (
     <ChapterSlideIn enabled={enableSlideIn}>
-      <MicroShakeContainer active={shouldShake} localFrame={localFrame} lineStartFrame={lineStartFrame}>
+      <MicroShakeContainer
+        active={shouldShake}
+        localFrame={localFrame}
+        lineStartFrame={lineStartFrame}
+      >
         {children}
       </MicroShakeContainer>
     </ChapterSlideIn>
