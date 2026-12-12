@@ -1,14 +1,16 @@
 import React from 'react';
 import {Composition, Still} from 'remotion';
 import {ToolOverviewVideo} from './ToolOverviewVideo';
+import {ToolShortsVideo} from './ToolShortsVideo';
 import {ToolThumbnail} from './ToolThumbnail';
 import {
   DEFAULT_ENDING_SEC,
   DEFAULT_OPENER_SEC,
   computeChapterTimings,
+  computeShortsChapterTimings,
   totalVideoFrames,
 } from './timing';
-import {FPS, HEIGHT, ToolVideoProps, WIDTH} from './types';
+import {FPS, HEIGHT, SHORTS_HEIGHT, SHORTS_WIDTH, ToolVideoProps, WIDTH} from './types';
 
 const DEFAULT_PROPS: ToolVideoProps = {
   meta: {
@@ -204,6 +206,36 @@ export const RemotionRoot: React.FC = () => {
           );
           return {
             durationInFrames: props.durationInFrames ?? totalVideoFrames(chapters),
+          };
+        }}
+      />
+      <Composition
+        id="ToolShortsVideo"
+        component={ToolShortsVideo}
+        width={SHORTS_WIDTH}
+        height={SHORTS_HEIGHT}
+        fps={FPS}
+        durationInFrames={totalVideoFrames(
+          computeShortsChapterTimings({}, {openerSec: DEFAULT_OPENER_SEC}),
+        )}
+        defaultProps={DEFAULT_PROPS}
+        calculateMetadata={({props}) => {
+          const openerSec = props.scenes?.opener
+            ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)
+            : null;
+          const chapters = computeShortsChapterTimings(
+            {
+              hook: props.scenes?.hook?.dialogue,
+              problem: props.scenes?.problem?.dialogue,
+              features: props.scenes?.features?.dialogue,
+              quickstart: props.scenes?.quickstart?.dialogue,
+              evaluation: props.scenes?.evaluation?.dialogue,
+              closing: props.scenes?.closing?.dialogue,
+            },
+            {openerSec},
+          );
+          return {
+            durationInFrames: totalVideoFrames(chapters),
           };
         }}
       />
