@@ -127,6 +127,8 @@ const toolReading = pickScalar('tool_reading') || toolName;
 const category = pickScalar('category') || '開発ツール';
 const developer = pickScalar('developer') || '';
 const officialSite = pickScalar('official_site') || '';
+const reportSlug = path.basename(inputPath, path.extname(inputPath));
+const reportUrl = `https://aegisfleet.github.io/tool-survey-report/reports/${reportSlug}/`;
 const description = pickScalar('description') || '';
 const startingPrice = pickScalar('starting_price') || '無料';
 const evalSummary = pickScalar('summary') || description;
@@ -150,6 +152,7 @@ const props = {
     category,
     developer,
     officialSite,
+    reportUrl,
     isOss: pickBool('is_oss'),
     hasFreePlan: pickBool('has_free_plan'),
     startingPrice,
