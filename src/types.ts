@@ -43,6 +43,21 @@ export type DialogueStamp = {
   delaySec?: number;
 };
 
+export type SlideFocusTarget =
+  | 'both'
+  | 'left'
+  | 'right'
+  | 'pros'
+  | 'cons'
+  | 'pain'
+  | 'solution'
+  | 'prerequisites'
+  | 'commands'
+  | 'feature-0'
+  | 'feature-1'
+  | 'feature-2'
+  | 'features-0-1';
+
 export type DialogueLine = {
   speaker: SpeakerRole;
   text: string;
@@ -55,6 +70,7 @@ export type DialogueLine = {
   stamp?: DialogueStamp;
   cameraZoom?: number;
   bgmDropSec?: number;
+  focus?: SlideFocusTarget;
 };
 
 export type LineTiming = {
@@ -151,6 +167,7 @@ export type ToolVideoProps = {
     };
     problem: {
       title: string;
+      ngLabel?: string;
       painPoints: string[];
       solutionSteps: string[];
       dialogue?: DialogueLine[];

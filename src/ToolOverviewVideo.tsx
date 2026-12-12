@@ -396,7 +396,7 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
           {scenes.hook.headline}
         </div>
         <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 22}}>
-          {scenes.hook.highlights.slice(0, 3).map((h, i) => {
+          {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {
             const pop =
               activeIndex === 1
                 ? spring({
@@ -462,17 +462,29 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const {problem} = props.scenes;
-  const {activeIndex, elapsedInLine, cameraScale} = getActiveLineState(
+  const {activeIndex, elapsedInLine, activeLine, cameraScale} = getActiveLineState(
     frame,
     problem.dialogue,
     narrationOffset,
     narrationFrames,
   );
 
-  // NG Coral -> OK Emerald progressive reveal (Stitch Slide 1 design)
-  const showSolution = activeIndex >= 2 || (problem.dialogue?.length ?? 0) <= 1;
+  // NG Coral -> OK Emerald progressive reveal (supports explicit line.focus)
+  const lines = problem.dialogue ?? [];
+  const firstSolutionIdx = lines.findIndex(
+    (l) => l.focus === 'solution' || l.focus === 'right' || l.focus === 'both',
+  );
+  const explicitPain = activeLine?.focus === 'pain' || activeLine?.focus === 'left';
+  const explicitSolution =
+    activeLine?.focus === 'solution' ||
+    activeLine?.focus === 'right' ||
+    activeLine?.focus === 'both';
+  const revealThreshold = firstSolutionIdx >= 0 ? firstSolutionIdx : 2;
+  const showSolution = explicitPain
+    ? false
+    : explicitSolution || activeIndex >= revealThreshold || lines.length <= 1;
   const solEnter =
-    activeIndex === 2
+    activeIndex === revealThreshold
       ? spring({frame: elapsedInLine, fps, config: {damping: 15, stiffness: 210}, durationInFrames: 16})
       : showSolution
         ? 1
@@ -531,11 +543,11 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                   letterSpacing: '0.04em',
                 }}
               >
-                NG · 従来の AI 検索
+                {problem.ngLabel ?? 'NG · 従来の課題'}
               </span>
             </div>
             <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
-              {problem.painPoints.slice(0, 3).map((p, i) => (
+              {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
                 <div
                   key={i}
                   style={{
@@ -605,7 +617,7 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
               </span>
             </div>
             <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-              {problem.solutionSteps.slice(0, 4).map((s, i) => (
+              {(problem.solutionSteps ?? []).slice(0, 4).map((s, i) => (
                 <div
                   key={i}
                   style={{
@@ -660,23 +672,28 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
 const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
   const {features} = props.scenes;
-  const {activeIndex, cameraScale} = getActiveLineState(
+  const {activeIndex, activeLine, cameraScale} = getActiveLineState(
     frame,
     features.dialogue,
     narrationOffset,
     narrationFrames,
   );
 
-  // Asymmetric 2-Column Bento Grid matching Stitch Slide 2 (Left tall card + Right 2 stacked cards)
-  // Line 0-1 focus cards 0 & 1; Line 2+ focuses card 2 (imogui)
+  // Asymmetric 2-Column Bento Grid (supports explicit line.focus)
   const totalLines = features.dialogue?.length ?? 0;
+  const featFocus = activeLine?.focus;
   const isCardFocused = (i: number) => {
+    if (featFocus === 'both') return true;
+    if (featFocus === 'feature-0' || featFocus === 'left') return i === 0;
+    if (featFocus === 'feature-1') return i === 1;
+    if (featFocus === 'feature-2' || featFocus === 'right') return i === 2;
+    if (featFocus === 'features-0-1') return i === 0 || i === 1;
     if (totalLines <= 1) return true;
     if (activeIndex <= 1) return i === 0 || i === 1;
     return i === 2;
   };
 
-  const items = features.items.slice(0, 3);
+  const items = (features.items ?? []).slice(0, 3);
   const first = items[0];
   const rest = items.slice(1);
 
@@ -871,16 +888,21 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
 const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
   const {quickstart} = props.scenes;
-  const {activeIndex, cameraScale} = getActiveLineState(
+  const {activeIndex, activeLine, cameraScale} = getActiveLineState(
     frame,
     quickstart.dialogue,
     narrationOffset,
     narrationFrames,
   );
 
-  // Line 0: neutral; Line 1: focus prerequisites (left); Line 2-3: focus terminal commands (right)
-  const focusLeft = activeIndex === 1;
-  const focusRight = activeIndex >= 2;
+  // Supports explicit line.focus ("prerequisites"|"left" vs "commands"|"right" vs "both")
+  const qsFocus = activeLine?.focus;
+  const focusLeft = qsFocus
+    ? qsFocus === 'prerequisites' || qsFocus === 'left'
+    : activeIndex === 1;
+  const focusRight = qsFocus
+    ? qsFocus === 'commands' || qsFocus === 'right'
+    : activeIndex >= 2;
 
   return (
     <AbsoluteFill>
@@ -929,7 +951,7 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
               </span>
             </div>
             <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-              {quickstart.prerequisites.slice(0, 4).map((p, i) => (
+              {(quickstart.prerequisites ?? []).slice(0, 4).map((p, i) => (
                 <div
                   key={i}
                   style={{
@@ -990,7 +1012,7 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
               <span style={{width: 56}} />
             </div>
             <div style={{padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 14}}>
-              {quickstart.commands.slice(0, 4).map((cmd, i) => (
+              {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
                 <div
                   key={i}
                   style={{
@@ -1052,16 +1074,43 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
 const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
   const {evaluation} = props.scenes;
-  const {activeIndex, cameraScale} = getActiveLineState(
+  const {activeIndex, activeLine, cameraScale} = getActiveLineState(
     frame,
     evaluation.dialogue,
     narrationOffset,
     narrationFrames,
   );
 
-  // Line 0: focus Cons (right); Line 1: both; Line 2: focus Pros (left)
-  const focusCons = activeIndex === 0;
-  const focusPros = activeIndex >= 2;
+  // Declarative focus first ("pros"|"left" -> left card, "cons"|"right" -> right card, "both" -> both).
+  // When omitted, infer safely from emotion/cutIn/keywords before falling back to left-to-right order.
+  const evalFocus = activeLine?.focus;
+  let focusPros = false;
+  let focusCons = false;
+  if (evalFocus === 'pros' || evalFocus === 'left') {
+    focusPros = true;
+  } else if (evalFocus === 'cons' || evalFocus === 'right') {
+    focusCons = true;
+  } else if (evalFocus === 'both') {
+    focusPros = false;
+    focusCons = false;
+  } else {
+    const txt = activeLine?.text ?? '';
+    const looksCons =
+      activeLine?.emotion === 'caution' ||
+      activeLine?.cutIn?.tone === 'warning' ||
+      (/注意点|弱み|デメリット|制限|制約|限定的|良いことばかりじゃない|未実装/.test(txt) &&
+        !/^強み/.test(txt));
+    const looksPros = /強み|メリット|良い点|おすすめ|魅力/.test(txt) && !looksCons;
+    if (looksCons) {
+      focusCons = true;
+    } else if (looksPros) {
+      focusPros = true;
+    } else if (activeIndex === 0) {
+      focusPros = true;
+    } else if (activeIndex === 1) {
+      focusCons = true;
+    }
+  }
 
   return (
     <AbsoluteFill>
@@ -1114,7 +1163,7 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
               </div>
             </div>
             <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
-              {evaluation.pros.slice(0, 3).map((reason, i) => (
+              {(evaluation.pros ?? []).slice(0, 3).map((reason, i) => (
                 <div
                   key={i}
                   style={{
@@ -1167,7 +1216,7 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
               </div>
             </div>
             <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
-              {evaluation.cons.slice(0, 2).map((reason, i) => (
+              {(evaluation.cons ?? []).slice(0, 2).map((reason, i) => (
                 <div
                   key={i}
                   style={{
@@ -1185,7 +1234,7 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 </div>
               ))}
             </div>
-            {evaluation.relatedTools.length > 0 ? (
+            {(evaluation.relatedTools?.length ?? 0) > 0 ? (
               <div style={{marginTop: 24, paddingTop: 18, borderTop: `1px solid ${THEME.border}`}}>
                 <div
                   style={{
@@ -1200,7 +1249,7 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                   RELATED TOOLS · 関連・比較対象
                 </div>
                 <div style={{display: 'flex', flexWrap: 'wrap', gap: 10}}>
-                  {evaluation.relatedTools.slice(0, 5).map((t, i) => (
+                  {(evaluation.relatedTools ?? []).slice(0, 5).map((t, i) => (
                     <span
                       key={i}
                       style={{

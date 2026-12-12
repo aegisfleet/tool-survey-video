@@ -11,6 +11,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {validateProps} from './validate-props.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(root, 'public');
@@ -37,6 +38,12 @@ if (!comp || !propsPath || !outPath) {
 
 const propsAbs = path.resolve(propsPath);
 const props = JSON.parse(fs.readFileSync(propsAbs, 'utf8'));
+const validation = validateProps(props);
+for (const w of validation.warnings) console.warn(`[props-warn] ${w}`);
+if (validation.errors.length > 0) {
+  for (const e of validation.errors) console.error(`[props-error] ${e}`);
+  process.exit(1);
+}
 fs.mkdirSync(stagedDir, {recursive: true});
 
 const resolveExistingFile = (value) => {
