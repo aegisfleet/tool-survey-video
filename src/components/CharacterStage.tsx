@@ -42,7 +42,7 @@ export const CharacterStage: React.FC<{
         left: 0,
         right: 0,
         bottom: 0,
-        height: 290,
+        height: 295,
         pointerEvents: 'none',
         opacity: barOpacity,
       }}
@@ -51,10 +51,10 @@ export const CharacterStage: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: 28,
+          left: 18,
           bottom: -14,
-          width: 248,
-          height: 315,
+          width: 232,
+          height: 295,
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
@@ -76,10 +76,10 @@ export const CharacterStage: React.FC<{
       <div
         style={{
           position: 'absolute',
-          right: 28,
+          right: 18,
           bottom: -14,
-          width: 248,
-          height: 315,
+          width: 232,
+          height: 295,
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
@@ -97,51 +97,52 @@ export const CharacterStage: React.FC<{
         />
       </div>
 
-      {/* Center Subtitle Dialogue Box */}
+      {/* Center Subtitle Dialogue Box (Smartphone-optimized large typography) */}
       {activeLine ? (
         <div
           style={{
             position: 'absolute',
-            left: 294,
-            right: 294,
-            bottom: 26,
-            minHeight: 146,
-            borderRadius: 22,
-            background: 'rgba(10, 15, 30, 0.92)',
-            border: `2.5px solid ${activeProfile.accentColor}`,
-            boxShadow: `0 12px 32px rgba(0,0,0,0.45), 0 0 24px ${activeProfile.accentColor}33`,
-            padding: '18px 30px 20px',
+            left: 264,
+            right: 264,
+            bottom: 18,
+            minHeight: 174,
+            borderRadius: 24,
+            background: 'rgba(8, 12, 26, 0.95)',
+            border: `3px solid ${activeProfile.accentColor}`,
+            boxShadow: `0 12px 36px rgba(0,0,0,0.55), 0 0 26px ${activeProfile.accentColor}44`,
+            padding: '16px 28px 18px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
             gap: 8,
           }}
         >
-          <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
             <span
               style={{
                 backgroundColor: activeProfile.accentColor,
                 color: '#FFFFFF',
-                fontSize: 20,
+                fontSize: 26,
                 fontWeight: 800,
-                padding: '3px 16px',
+                padding: '3px 20px',
                 borderRadius: 999,
                 letterSpacing: '0.04em',
               }}
             >
               {activeProfile.name}
             </span>
-            <span style={{color: THEME.textMuted, fontSize: 18, fontWeight: 700}}>
+            <span style={{color: THEME.textSecondary, fontSize: 22, fontWeight: 700}}>
               {activeProfile.roleLabel}
             </span>
           </div>
           <div
             style={{
-              color: THEME.textPrimary,
-              fontSize: 30,
-              fontWeight: 700,
-              lineHeight: 1.42,
+              color: '#FFFFFF',
+              fontSize: 42,
+              fontWeight: 800,
+              lineHeight: 1.3,
               letterSpacing: '0.01em',
+              textShadow: '0 2px 10px rgba(0,0,0,0.45)',
             }}
           >
             {activeLine.text}

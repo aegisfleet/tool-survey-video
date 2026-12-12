@@ -20,7 +20,7 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
         src={staticFile(characters.lead.avatar)}
         style={{
           position: 'absolute',
-          left: -20,
+          left: -30,
           bottom: -40,
           height: 820,
           objectFit: 'contain',
@@ -32,7 +32,7 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
         src={staticFile(characters.junior.avatar)}
         style={{
           position: 'absolute',
-          right: -20,
+          right: -30,
           bottom: -40,
           height: 820,
           objectFit: 'contain',
@@ -40,30 +40,30 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
         }}
       />
 
-      {/* Center High-Impact Panel */}
+      {/* Center High-Impact Panel (Smartphone feed optimized) */}
       <div
         style={{
           position: 'absolute',
-          top: 90,
-          left: 420,
-          right: 420,
-          bottom: 90,
+          top: 70,
+          left: 350,
+          right: 350,
+          bottom: 70,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           textAlign: 'center',
-          gap: 24,
+          gap: 28,
         }}
       >
-        <div style={{display: 'flex', gap: 16}}>
+        <div style={{display: 'flex', gap: 18}}>
           <span
             style={{
               background: THEME.indigo,
               color: '#fff',
-              fontSize: 30,
+              fontSize: 38,
               fontWeight: 800,
-              padding: '10px 28px',
+              padding: '12px 32px',
               borderRadius: 999,
             }}
           >
@@ -73,9 +73,9 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
             style={{
               background: THEME.emerald,
               color: '#06281E',
-              fontSize: 30,
+              fontSize: 38,
               fontWeight: 800,
-              padding: '10px 28px',
+              padding: '12px 32px',
               borderRadius: 999,
             }}
           >
@@ -85,11 +85,11 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
 
         <div
           style={{
-            fontSize: 122,
+            fontSize: 148,
             fontWeight: 800,
             color: '#FFFFFF',
-            lineHeight: 1.05,
-            textShadow: '0 10px 34px rgba(0,0,0,0.65)',
+            lineHeight: 1.04,
+            textShadow: '0 12px 36px rgba(0,0,0,0.7)',
           }}
         >
           {meta.toolName}
@@ -97,15 +97,15 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
 
         <div
           style={{
-            background: 'rgba(10, 15, 30, 0.88)',
-            border: `3px solid ${THEME.cyan}`,
-            borderRadius: 24,
-            padding: '24px 36px',
-            fontSize: 42,
+            background: 'rgba(10, 15, 30, 0.92)',
+            border: `4px solid ${THEME.cyan}`,
+            borderRadius: 26,
+            padding: '26px 38px',
+            fontSize: 52,
             fontWeight: 800,
             color: '#F8FAFC',
-            lineHeight: 1.35,
-            boxShadow: '0 14px 40px rgba(0,0,0,0.5)',
+            lineHeight: 1.32,
+            boxShadow: '0 16px 44px rgba(0,0,0,0.55)',
           }}
         >
           {scenes.hook.headline}

@@ -56,7 +56,7 @@ npm run render -- --props sample/props-imozuru.json --out out/imozuru.mp4
 npm run render -- --props sample/props-imozuru.json --out out/imozuru_preview.mp4 --preview
 
 # YouTube用サムネイル（1920x1080 PNG）
-npm run render -- --composition ToolThumbnail --props sample/props-imozuru.json --out out/imozuru_thumbnail.png
+npm run render -- --comp ToolThumbnail --props sample/props-imozuru.json --out out/imozuru_thumbnail.png
 ```
 
 Remotion Studio でブラウザプレビューする場合:
