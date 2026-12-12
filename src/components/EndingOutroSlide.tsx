@@ -10,7 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {SE_OUTRO} from '../se';
+import {SE_OUTRO, resolveSeSrc} from '../se';
 import {THEME} from '../theme';
 import {ToolVideoProps, resolveCharacterAvatar} from '../types';
 import {OmniClipLayer} from './OmniClipLayer';
@@ -52,8 +52,8 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
     <AbsoluteFill style={{backgroundColor: '#070B16', overflow: 'hidden', opacity: fadeOut}}>
       <OmniClipLayer videoSrc={ending.omniVideo} accent={THEME.indigo} dimOpacity={0.5} />
 
-      <Sequence from={4} durationInFrames={28}>
-        <Audio src={SE_OUTRO} volume={0.34} />
+      <Sequence from={4} durationInFrames={36}>
+        <Audio src={resolveSeSrc(props.audio.se?.outro, SE_OUTRO)} volume={0.42} />
       </Sequence>
 
       {/* Upward-drifting bokeh particles */}

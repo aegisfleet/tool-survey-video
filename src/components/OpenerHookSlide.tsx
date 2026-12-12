@@ -10,7 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {SE_CHIME, SE_IMPACT, SE_WHOOSH} from '../se';
+import {SE_CHIME, SE_IMPACT, SE_WHOOSH, resolveSeSrc} from '../se';
 import {THEME} from '../theme';
 import {ToolVideoProps, resolveCharacterAvatar} from '../types';
 import {OmniClipLayer} from './OmniClipLayer';
@@ -106,14 +106,14 @@ export const OpenerHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
   return (
     <AbsoluteFill style={{backgroundColor: '#070B16', overflow: 'hidden'}}>
       {/* Sound effects: crisp swish on interrupt, punchy low-end IMPACT + CHIME on 1.2s drop */}
-      <Sequence from={OPENER_SILENCE_START} durationInFrames={8}>
-        <Audio src={SE_WHOOSH} volume={0.32} />
+      <Sequence from={OPENER_SILENCE_START} durationInFrames={9}>
+        <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.34} />
       </Sequence>
-      <Sequence from={OPENER_DROP_FRAME} durationInFrames={16}>
-        <Audio src={SE_IMPACT} volume={0.62} />
+      <Sequence from={OPENER_DROP_FRAME} durationInFrames={22}>
+        <Audio src={resolveSeSrc(props.audio.se?.impact, SE_IMPACT)} volume={0.68} />
       </Sequence>
-      <Sequence from={OPENER_DROP_FRAME + 2} durationInFrames={14}>
-        <Audio src={SE_CHIME} volume={0.28} />
+      <Sequence from={OPENER_DROP_FRAME + 2} durationInFrames={22}>
+        <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.32} />
       </Sequence>
 
       {!isPhaseDrop ? (

@@ -159,6 +159,13 @@ if (props.scenes?.hook?.omniVideo) props.scenes.hook.omniVideo = stage(props.sce
 if (props.scenes?.closing?.omniVideo) props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
 if (props.scenes?.ending?.omniVideo) props.scenes.ending.omniVideo = stage(props.scenes.ending.omniVideo);
 if (props.audio?.bgm) props.audio.bgm = stage(props.audio.bgm);
+if (props.audio?.se && typeof props.audio.se === 'object') {
+  for (const key of ['whoosh', 'chime', 'impact', 'outro']) {
+    if (typeof props.audio.se[key] === 'string' && props.audio.se[key].trim()) {
+      props.audio.se[key] = stage(props.audio.se[key]);
+    }
+  }
+}
 
 const isStill = comp === 'ToolThumbnail';
 const FPS = 30;

@@ -280,6 +280,12 @@
   },
   "audio": {
     "bgm": "media/bgm-theme.mp3",
-    "narrationSegments": []
+    "narrationSegments": [],
+    "se": {
+      "whoosh": "media/se/whoosh.mp3",
+      "chime": "media/se/chime.mp3",
+      "impact": "media/se/impact.mp3",
+      "outro": "media/se/outro.mp3"
+    }
   }
 }
