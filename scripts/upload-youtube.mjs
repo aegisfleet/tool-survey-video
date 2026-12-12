@@ -15,24 +15,24 @@
  *   node scripts/upload-youtube.mjs --video out/imozuru.mp4 --props sample/props-imozuru.json --channel-id <YOUR_CHANNEL_ID> --privacy private
  */
 
-import fs from "node:fs";
-import path from "node:path";
-import os from "node:os";
-import http from "node:http";
-import readline from "node:readline";
-import { URL, URLSearchParams } from "node:url";
-import { reviewRenderedVideo } from "./review-audio.mjs";
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import readline from 'node:readline';
+import {URL, URLSearchParams} from 'node:url';
+import {reviewRenderedVideo} from './review-audio.mjs';
 
-const DEFAULT_CONFIG_DIR = path.join(os.homedir(), ".config", "tool-survey-video");
-const DEFAULT_CLIENT_SECRET_PATH = path.join(DEFAULT_CONFIG_DIR, "youtube-client-secret.json");
-const DEFAULT_TOKEN_PATH = path.join(DEFAULT_CONFIG_DIR, "youtube-token.json");
+const DEFAULT_CONFIG_DIR = path.join(os.homedir(), '.config', 'tool-survey-video');
+const DEFAULT_CLIENT_SECRET_PATH = path.join(DEFAULT_CONFIG_DIR, 'youtube-client-secret.json');
+const DEFAULT_TOKEN_PATH = path.join(DEFAULT_CONFIG_DIR, 'youtube-token.json');
 const REDIRECT_PORT = 8787;
 const REDIRECT_URI = `http://127.0.0.1:${REDIRECT_PORT}/oauth2callback`;
 
 const SCOPES = [
-  "https://www.googleapis.com/auth/youtube.upload",
-  "https://www.googleapis.com/auth/youtube",
-  "https://www.googleapis.com/auth/youtube.readonly",
+  'https://www.googleapis.com/auth/youtube.upload',
+  'https://www.googleapis.com/auth/youtube',
+  'https://www.googleapis.com/auth/youtube.readonly',
 ];
 
 function parseArgs(argv) {
@@ -40,22 +40,22 @@ function parseArgs(argv) {
     auth: false,
     manual: false,
     dryRun: false,
-    privacy: "private",
-    categoryId: "28", // Science & Technology
-    language: "ja",
+    privacy: 'private',
+    categoryId: '28', // Science & Technology
+    language: 'ja',
     clientSecret: process.env.YOUTUBE_CLIENT_SECRET_FILE || DEFAULT_CLIENT_SECRET_PATH,
     tokenPath: process.env.YOUTUBE_TOKEN_FILE || DEFAULT_TOKEN_PATH,
-    channelId: process.env.YOUTUBE_CHANNEL_ID || "",
-    video: "",
-    props: "",
-    chapters: "",
-    thumbnail: "",
-    title: "",
-    description: "",
-    tags: "",
-    code: "",
-    update: "",
-    setThumbnail: "",
+    channelId: process.env.YOUTUBE_CHANNEL_ID || '',
+    video: '',
+    props: '',
+    chapters: '',
+    thumbnail: '',
+    title: '',
+    description: '',
+    tags: '',
+    code: '',
+    update: '',
+    setThumbnail: '',
     waitProcessingSec: 180,
     skipAudioReview: false,
     shorts: false,
@@ -72,82 +72,83 @@ function parseArgs(argv) {
       return argv[++i];
     };
     switch (a) {
-      case "--auth":
+      case '--auth':
         args.auth = true;
         break;
-      case "--manual":
+      case '--manual':
         args.manual = true;
         break;
-      case "--dry-run":
+      case '--dry-run':
         args.dryRun = true;
         break;
-      case "--client-secret":
+      case '--client-secret':
         args.clientSecret = next();
         break;
-      case "--token":
+      case '--token':
         args.tokenPath = next();
         break;
-      case "--channel-id":
+      case '--channel-id':
         args.channelId = next();
         break;
-      case "--video":
+      case '--video':
         args.video = next();
         break;
-      case "--props":
+      case '--props':
         args.props = next();
         break;
-      case "--chapters":
+      case '--chapters':
         args.chapters = next();
         break;
-      case "--thumbnail":
+      case '--thumbnail':
         args.thumbnail = next();
         break;
-      case "--title":
+      case '--title':
         args.title = next();
         break;
-      case "--description":
+      case '--description':
         args.description = next();
         break;
-      case "--tags":
+      case '--tags':
         args.tags = next();
         break;
-      case "--privacy":
+      case '--privacy':
         args.privacy = next();
         break;
-      case "--category-id":
+      case '--category-id':
         args.categoryId = next();
         break;
-      case "--language":
+      case '--language':
         args.language = next();
         break;
-      case "--code":
+      case '--code':
         args.code = next();
         break;
-      case "--update":
+      case '--update':
         args.update = next();
         break;
-      case "--set-thumbnail":
+      case '--set-thumbnail':
         args.setThumbnail = next();
         break;
-      case "--shorts":
+      case '--shorts':
         args.shorts = true;
         break;
-      case "--skip-title-check":
+      case '--skip-title-check':
         args.skipTitleCheck = true;
         break;
-      case "--no-thumbnail":
+      case '--no-thumbnail':
         args.noThumbnail = true;
         break;
-      case "--skip-audio-review":
+      case '--skip-audio-review':
         args.skipAudioReview = true;
         break;
-      case "--wait-processing-sec":
+      case '--wait-processing-sec':
         args.waitProcessingSec = Number(next()) || 180;
         break;
-      case "-h":
-      case "--help":
+      case '-h':
+      case '--help':
         printHelp();
         process.exit(0);
+        break;
       default:
         throw new Error(`Unknown argument: ${a}`);
     }
@@ -174,7 +175,7 @@ Environment variables:
 function ensureDir(filePath) {
   const dir = path.dirname(filePath);
   if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.mkdirSync(dir, {recursive: true, mode: 0o700});
   }
 }
 
@@ -183,27 +184,29 @@ function loadClientConfig(clientSecretPath) {
     return {
       clientId: process.env.YOUTUBE_CLIENT_ID.trim(),
       clientSecret: process.env.YOUTUBE_CLIENT_SECRET.trim(),
-      tokenUri: "https://oauth2.googleapis.com/token",
-      authUri: "https://accounts.google.com/o/oauth2/v2/auth",
+      tokenUri: 'https://oauth2.googleapis.com/token',
+      authUri: 'https://accounts.google.com/o/oauth2/v2/auth',
     };
   }
   if (!fs.existsSync(clientSecretPath)) {
     throw new Error(
       `OAuth client secret file not found: ${clientSecretPath}\n` +
         `Download Desktop OAuth 2.0 Client JSON from Google Cloud Console and save it there, ` +
-        `or pass --client-secret <path> / set YOUTUBE_CLIENT_ID & YOUTUBE_CLIENT_SECRET.`
+        `or pass --client-secret <path> / set YOUTUBE_CLIENT_ID & YOUTUBE_CLIENT_SECRET.`,
     );
   }
-  const raw = JSON.parse(fs.readFileSync(clientSecretPath, "utf8"));
+  const raw = JSON.parse(fs.readFileSync(clientSecretPath, 'utf8'));
   const cfg = raw.installed || raw.web || raw;
   if (!cfg.client_id || !cfg.client_secret) {
-    throw new Error(`Invalid OAuth client secret JSON (missing client_id/client_secret): ${clientSecretPath}`);
+    throw new Error(
+      `Invalid OAuth client secret JSON (missing client_id/client_secret): ${clientSecretPath}`,
+    );
   }
   return {
     clientId: cfg.client_id,
     clientSecret: cfg.client_secret,
-    tokenUri: cfg.token_uri || "https://oauth2.googleapis.com/token",
-    authUri: cfg.auth_uri || "https://accounts.google.com/o/oauth2/v2/auth",
+    tokenUri: cfg.token_uri || 'https://oauth2.googleapis.com/token',
+    authUri: cfg.auth_uri || 'https://accounts.google.com/o/oauth2/v2/auth',
   };
 }
 
@@ -211,19 +214,19 @@ function buildAuthUrl(client) {
   const params = new URLSearchParams({
     client_id: client.clientId,
     redirect_uri: REDIRECT_URI,
-    response_type: "code",
-    scope: SCOPES.join(" "),
-    access_type: "offline",
-    prompt: "consent select_account",
+    response_type: 'code',
+    scope: SCOPES.join(' '),
+    access_type: 'offline',
+    prompt: 'consent select_account',
   });
   return `${client.authUri}?${params.toString()}`;
 }
 
 function extractCode(input) {
   const trimmed = input.trim();
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     const parsed = new URL(trimmed);
-    const code = parsed.searchParams.get("code");
+    const code = parsed.searchParams.get('code');
     if (!code) {
       throw new Error("No 'code' query parameter found in the pasted URL.");
     }
@@ -233,7 +236,7 @@ function extractCode(input) {
 }
 
 async function promptLine(question) {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const rl = readline.createInterface({input: process.stdin, output: process.stdout});
   return new Promise((resolve) => {
     rl.question(question, (answer) => {
       rl.close();
@@ -246,30 +249,32 @@ async function waitForLocalCallback() {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       try {
-        const reqUrl = new URL(req.url || "/", `http://127.0.0.1:${REDIRECT_PORT}`);
-        if (reqUrl.pathname !== "/oauth2callback") {
+        const reqUrl = new URL(req.url || '/', `http://127.0.0.1:${REDIRECT_PORT}`);
+        if (reqUrl.pathname !== '/oauth2callback') {
           res.writeHead(404);
-          res.end("Not found");
+          res.end('Not found');
           return;
         }
-        const error = reqUrl.searchParams.get("error");
-        const code = reqUrl.searchParams.get("code");
+        const error = reqUrl.searchParams.get('error');
+        const code = reqUrl.searchParams.get('code');
         if (error) {
-          res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+          res.writeHead(400, {'Content-Type': 'text/plain; charset=utf-8'});
           res.end(`Authorization failed: ${error}`);
           server.close();
           reject(new Error(`OAuth error: ${error}`));
           return;
         }
         if (!code) {
-          res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
-          res.end("Missing authorization code.");
+          res.writeHead(400, {'Content-Type': 'text/plain; charset=utf-8'});
+          res.end('Missing authorization code.');
           server.close();
-          reject(new Error("Missing authorization code in callback."));
+          reject(new Error('Missing authorization code in callback.'));
           return;
         }
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end("<h1>YouTube OAuth 認証が完了しました</h1><p>このタブを閉じてターミナルに戻ってください。</p>");
+        res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
+        res.end(
+          '<h1>YouTube OAuth 認証が完了しました</h1><p>このタブを閉じてターミナルに戻ってください。</p>',
+        );
         server.close();
         resolve(code);
       } catch (err) {
@@ -277,8 +282,8 @@ async function waitForLocalCallback() {
         reject(err);
       }
     });
-    server.on("error", reject);
-    server.listen(REDIRECT_PORT, "127.0.0.1");
+    server.on('error', reject);
+    server.listen(REDIRECT_PORT, '127.0.0.1');
   });
 }
 
@@ -288,11 +293,11 @@ async function exchangeCodeForToken(client, code) {
     client_id: client.clientId,
     client_secret: client.clientSecret,
     redirect_uri: REDIRECT_URI,
-    grant_type: "authorization_code",
+    grant_type: 'authorization_code',
   });
   const res = await fetch(client.tokenUri, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body,
   });
   const data = await res.json();
@@ -307,17 +312,17 @@ async function exchangeCodeForToken(client, code) {
 
 async function refreshAccessToken(client, token) {
   if (!token.refresh_token) {
-    throw new Error("No refresh_token saved. Re-run with --auth to obtain a refresh token.");
+    throw new Error('No refresh_token saved. Re-run with --auth to obtain a refresh token.');
   }
   const body = new URLSearchParams({
     refresh_token: token.refresh_token,
     client_id: client.clientId,
     client_secret: client.clientSecret,
-    grant_type: "refresh_token",
+    grant_type: 'refresh_token',
   });
   const res = await fetch(client.tokenUri, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body,
   });
   const data = await res.json();
@@ -336,7 +341,7 @@ async function refreshAccessToken(client, token) {
 
 function saveToken(tokenPath, token) {
   ensureDir(tokenPath);
-  fs.writeFileSync(tokenPath, JSON.stringify(token, null, 2) + "\n", { mode: 0o600 });
+  fs.writeFileSync(tokenPath, `${JSON.stringify(token, null, 2)}\n`, {mode: 0o600});
   fs.chmodSync(tokenPath, 0o600);
 }
 
@@ -344,8 +349,9 @@ async function getValidToken(client, tokenPath) {
   if (!fs.existsSync(tokenPath)) {
     throw new Error(`Token file not found: ${tokenPath}\nRun with --auth first.`);
   }
-  let token = JSON.parse(fs.readFileSync(tokenPath, "utf8"));
-  const needsRefresh = !token.access_token || !token.expiry_date || Date.now() >= token.expiry_date - 60_000;
+  let token = JSON.parse(fs.readFileSync(tokenPath, 'utf8'));
+  const needsRefresh =
+    !token.access_token || !token.expiry_date || Date.now() >= token.expiry_date - 60_000;
   if (needsRefresh) {
     token = await refreshAccessToken(client, token);
     saveToken(tokenPath, token);
@@ -354,8 +360,8 @@ async function getValidToken(client, tokenPath) {
 }
 
 async function fetchMyChannel(accessToken) {
-  const res = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
-    headers: { Authorization: `Bearer ${accessToken}` },
+  const res = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', {
+    headers: {Authorization: `Bearer ${accessToken}`},
   });
   const data = await res.json();
   if (!res.ok) {
@@ -363,36 +369,39 @@ async function fetchMyChannel(accessToken) {
   }
   const ch = data.items?.[0];
   if (!ch) {
-    throw new Error("No YouTube channel found for the authenticated account.");
+    throw new Error('No YouTube channel found for the authenticated account.');
   }
-  return { id: ch.id, title: ch.snippet?.title || "(untitled)" };
+  return {id: ch.id, title: ch.snippet?.title || '(untitled)'};
 }
-
 
 function validateTitleGuideline(title, isShorts) {
   const errors = [];
-  if (!title || !title.trim()) {
-    return ["Title is empty."];
+  if (!title?.trim()) {
+    return ['Title is empty.'];
   }
   const t = title.trim();
   if (isShorts) {
-    if (t.startsWith("【ツール解説】")) {
+    if (t.startsWith('【ツール解説】')) {
       errors.push("Shorts title should omit the '【ツール解説】' prefix.");
     }
-    if (!t.includes("｜")) {
-      errors.push("Shorts title must use full-width pipe '｜' (format: '<ツール名>｜<一言フック> #Shorts').");
+    if (!t.includes('｜')) {
+      errors.push(
+        "Shorts title must use full-width pipe '｜' (format: '<ツール名>｜<一言フック> #Shorts').",
+      );
     }
-    if (!t.endsWith(" #Shorts")) {
+    if (!t.endsWith(' #Shorts')) {
       errors.push("Shorts title must end with ' #Shorts'.");
     }
     if ([...t].length > 50) {
       errors.push(`Shorts title is too long (${[...t].length} chars; max 50 chars).`);
     }
   } else {
-    if (!t.startsWith("【ツール解説】")) {
-      errors.push("Landscape video title must start with '【ツール解説】' (format: '【ツール解説】<ツール名>｜<一言メリット・特徴>').");
+    if (!t.startsWith('【ツール解説】')) {
+      errors.push(
+        "Landscape video title must start with '【ツール解説】' (format: '【ツール解説】<ツール名>｜<一言メリット・特徴>').",
+      );
     }
-    if (!t.includes("｜")) {
+    if (!t.includes('｜')) {
       errors.push("Landscape video title must use full-width pipe '｜'.");
     }
     if (/#shorts/i.test(t)) {
@@ -408,27 +417,27 @@ function validateTitleGuideline(title, isShorts) {
 function buildMetadataFromProps(args) {
   let props = null;
   if (args.props) {
-    props = JSON.parse(fs.readFileSync(args.props, "utf8"));
+    props = JSON.parse(fs.readFileSync(args.props, 'utf8'));
   }
 
-  let chaptersText = "";
+  let chaptersText = '';
   const candidateChapters =
-    args.chapters || (args.video ? args.video.replace(/\.[^.]+$/, ".chapters.txt") : "");
+    args.chapters || (args.video ? args.video.replace(/\.[^.]+$/, '.chapters.txt') : '');
   if (candidateChapters && fs.existsSync(candidateChapters)) {
-    chaptersText = fs.readFileSync(candidateChapters, "utf8").trim();
+    chaptersText = fs.readFileSync(candidateChapters, 'utf8').trim();
   }
 
   const meta = props?.meta || {};
-  const headline = props?.scenes?.hook?.headline || "";
+  const headline = props?.scenes?.hook?.headline || '';
 
   let title = args.title;
   if (!title && meta.toolName) {
-    const reading = meta.toolReading ? `（${meta.toolReading}）` : "";
+    const reading = meta.toolReading ? `（${meta.toolReading}）` : '';
     if (args.shorts) {
-      const hook = headline || meta.category || "注目ツール紹介";
+      const hook = headline || meta.category || '注目ツール紹介';
       title = `${meta.toolName}｜${hook} #Shorts`.slice(0, 50);
     } else {
-      const hook = headline || meta.category || "ITツール紹介";
+      const hook = headline || meta.category || 'ITツール紹介';
       title = `【ツール解説】${meta.toolName}${reading}｜${hook}`.slice(0, 60);
     }
   }
@@ -440,35 +449,35 @@ function buildMetadataFromProps(args) {
   if (!description) {
     const lines = [];
     if (meta.toolName) {
-      const reading = meta.toolReading ? `（${meta.toolReading}）` : "";
-      lines.push(`${meta.toolName}${reading}${headline ? ` — ${headline}` : ""}`);
-      lines.push("");
+      const reading = meta.toolReading ? `（${meta.toolReading}）` : '';
+      lines.push(`${meta.toolName}${reading}${headline ? ` — ${headline}` : ''}`);
+      lines.push('');
     }
     if (meta.reportUrl || meta.officialSite) {
-      lines.push("▼ 関連リンク");
+      lines.push('▼ 関連リンク');
       if (meta.reportUrl) lines.push(`・調査レポート: ${meta.reportUrl}`);
       if (meta.officialSite) lines.push(`・公式 / GitHub: ${meta.officialSite}`);
-      lines.push("");
+      lines.push('');
     }
     if (chaptersText) {
-      lines.push("▼ チャプター");
+      lines.push('▼ チャプター');
       lines.push(chaptersText);
-      lines.push("");
+      lines.push('');
     }
     if (meta.category || meta.startingPrice) {
       const badges = [];
       if (meta.category) badges.push(`カテゴリ: ${meta.category}`);
-      if (meta.isOss) badges.push("OSS");
+      if (meta.isOss) badges.push('OSS');
       if (meta.startingPrice) badges.push(`料金: ${meta.startingPrice}`);
-      lines.push(badges.join(" / "));
+      lines.push(badges.join(' / '));
     }
-    description = lines.join("\n").trim().slice(0, 5000);
+    description = lines.join('\n').trim().slice(0, 5000);
   }
 
   let tags = [];
   if (args.tags) {
     tags = args.tags
-      .split(",")
+      .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
   } else if (meta.toolName) {
@@ -476,45 +485,45 @@ function buildMetadataFromProps(args) {
       meta.toolName,
       meta.toolReading,
       meta.category,
-      "ITツール解説",
-      "AIツール",
-      meta.isOss ? "OSS" : "",
+      'ITツール解説',
+      'AIツール',
+      meta.isOss ? 'OSS' : '',
     ].filter(Boolean);
   }
 
-  return { title, description, tags, chaptersLoaded: Boolean(chaptersText) };
+  return {title, description, tags, chaptersLoaded: Boolean(chaptersText)};
 }
 
 async function uploadVideoResumable(accessToken, videoPath, snippet, status) {
   const stat = fs.statSync(videoPath);
   const initRes = await fetch(
-    "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+    'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
     {
-      method: "POST",
+      method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json; charset=UTF-8",
-        "X-Upload-Content-Length": String(stat.size),
-        "X-Upload-Content-Type": "video/mp4",
+        'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Length': String(stat.size),
+        'X-Upload-Content-Type': 'video/mp4',
       },
-      body: JSON.stringify({ snippet, status }),
-    }
+      body: JSON.stringify({snippet, status}),
+    },
   );
   if (!initRes.ok) {
     const errText = await initRes.text();
     throw new Error(`Resumable upload init failed (${initRes.status}): ${errText}`);
   }
-  const uploadUrl = initRes.headers.get("location");
+  const uploadUrl = initRes.headers.get('location');
   if (!uploadUrl) {
-    throw new Error("Resumable upload init did not return a Location header.");
+    throw new Error('Resumable upload init did not return a Location header.');
   }
 
   const fileBuffer = fs.readFileSync(videoPath);
   const putRes = await fetch(uploadUrl, {
-    method: "PUT",
+    method: 'PUT',
     headers: {
-      "Content-Type": "video/mp4",
-      "Content-Length": String(stat.size),
+      'Content-Type': 'video/mp4',
+      'Content-Length': String(stat.size),
     },
     body: fileBuffer,
   });
@@ -530,18 +539,25 @@ async function waitForVideoProcessed(accessToken, videoId, maxWaitSec = 180) {
   while (Date.now() < deadline) {
     const res = await fetch(
       `https://www.googleapis.com/youtube/v3/videos?part=status,processingDetails&id=${encodeURIComponent(videoId)}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
+      {headers: {Authorization: `Bearer ${accessToken}`}},
     );
     if (res.ok) {
       const data = await res.json();
       const item = data.items?.[0];
       const pStatus = item?.processingDetails?.processingStatus;
       const uStatus = item?.status?.uploadStatus;
-      if (pStatus === "succeeded" || uStatus === "processed") {
+      if (pStatus === 'succeeded' || uStatus === 'processed') {
         return true;
       }
-      if (pStatus === "failed" || pStatus === "terminated" || uStatus === "failed" || uStatus === "rejected") {
-        throw new Error(`Video processing failed (processingStatus=${pStatus}, uploadStatus=${uStatus})`);
+      if (
+        pStatus === 'failed' ||
+        pStatus === 'terminated' ||
+        uStatus === 'failed' ||
+        uStatus === 'rejected'
+      ) {
+        throw new Error(
+          `Video processing failed (processingStatus=${pStatus}, uploadStatus=${uStatus})`,
+        );
       }
     }
     await new Promise((r) => setTimeout(r, 8000));
@@ -550,19 +566,31 @@ async function waitForVideoProcessed(accessToken, videoId, maxWaitSec = 180) {
 }
 
 function isRateLimitError(err) {
-  const msg = String(err?.message || "");
-  return msg.includes("(429)") || msg.includes("uploadRateLimitExceeded") || msg.includes("rateLimitExceeded");
+  const msg = String(err?.message || '');
+  return (
+    msg.includes('(429)') ||
+    msg.includes('uploadRateLimitExceeded') ||
+    msg.includes('rateLimitExceeded')
+  );
 }
 
-async function uploadThumbnailWithRetry(accessToken, videoId, thumbPath, maxWaitSec = 180, waitBeforeFirst = false) {
+async function uploadThumbnailWithRetry(
+  accessToken,
+  videoId,
+  thumbPath,
+  maxWaitSec = 180,
+  waitBeforeFirst = false,
+) {
   const sizeBytes = fs.statSync(thumbPath).size;
   if (sizeBytes > 2 * 1024 * 1024) {
     throw new Error(
-      `Thumbnail exceeds YouTube Data API 2 MB limit (${(sizeBytes / (1024 * 1024)).toFixed(2)} MB): ${thumbPath}. Save as JPEG (.jpg) or smaller PNG.`
+      `Thumbnail exceeds YouTube Data API 2 MB limit (${(sizeBytes / (1024 * 1024)).toFixed(2)} MB): ${thumbPath}. Save as JPEG (.jpg) or smaller PNG.`,
     );
   }
   if (waitBeforeFirst) {
-    console.log(`  Waiting for video processing before single-shot thumbnail upload (up to ${maxWaitSec}s)...`);
+    console.log(
+      `  Waiting for video processing before single-shot thumbnail upload (up to ${maxWaitSec}s)...`,
+    );
     await waitForVideoProcessed(accessToken, videoId, maxWaitSec);
   }
   try {
@@ -570,14 +598,16 @@ async function uploadThumbnailWithRetry(accessToken, videoId, thumbPath, maxWait
   } catch (err) {
     if (isRateLimitError(err)) {
       throw new Error(
-        `YouTube thumbnail daily rate limit (429) reached; aborting without retry. Please retry after 24 hours.\n  Raw: ${err.message}`
+        `YouTube thumbnail daily rate limit (429) reached; aborting without retry. Please retry after 24 hours.\n  Raw: ${err.message}`,
       );
     }
     if (waitBeforeFirst) {
       throw err;
     }
     // Existing video may still be finishing processing; wait once and retry once
-    console.log(`  Thumbnail set pending video processing (${err.message.slice(0, 120)}). Waiting up to ${maxWaitSec}s...`);
+    console.log(
+      `  Thumbnail set pending video processing (${err.message.slice(0, 120)}). Waiting up to ${maxWaitSec}s...`,
+    );
     await waitForVideoProcessed(accessToken, videoId, maxWaitSec);
     return await uploadThumbnail(accessToken, videoId, thumbPath);
   }
@@ -585,19 +615,19 @@ async function uploadThumbnailWithRetry(accessToken, videoId, thumbPath, maxWait
 
 async function uploadThumbnail(accessToken, videoId, thumbPath) {
   const ext = path.extname(thumbPath).toLowerCase();
-  const mime = ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/png";
+  const mime = ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/png';
   const buf = fs.readFileSync(thumbPath);
   const res = await fetch(
     `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}`,
     {
-      method: "POST",
+      method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
-        "Content-Type": mime,
-        "Content-Length": String(buf.length),
+        'Content-Type': mime,
+        'Content-Length': String(buf.length),
       },
       body: buf,
-    }
+    },
   );
   const data = await res.json();
   if (!res.ok) {
@@ -608,19 +638,21 @@ async function uploadThumbnail(accessToken, videoId, thumbPath) {
 
 async function runAuth(args) {
   const client = loadClientConfig(args.clientSecret);
-  let code = "";
+  let code = '';
 
   if (args.code) {
     code = extractCode(args.code);
   } else {
     const authUrl = buildAuthUrl(client);
-    console.log("\n以下の URL をブラウザで開き、対象チャンネルを選択してアクセスを許可してください:\n");
+    console.log(
+      '\n以下の URL をブラウザで開き、対象チャンネルを選択してアクセスを許可してください:\n',
+    );
     console.log(authUrl);
-    console.log("");
+    console.log('');
 
     if (args.manual) {
       const pasted = await promptLine(
-        "許可後にリダイレクトされた URL（http://127.0.0.1:8787/...）または code を貼り付けてください: "
+        '許可後にリダイレクトされた URL（http://127.0.0.1:8787/...）または code を貼り付けてください: ',
       );
       code = extractCode(pasted);
     } else {
@@ -639,7 +671,7 @@ async function runAuth(args) {
   if (args.channelId && channel.id !== args.channelId) {
     console.warn(
       `\n[警告] 認証されたチャンネル ID (${channel.id}) が指定された --channel-id (${args.channelId}) と一致しません。\n` +
-        `ブランドアカウントのチャンネルを選択して --auth を再実行してください。`
+        `ブランドアカウントのチャンネルを選択して --auth を再実行してください。`,
     );
     process.exitCode = 2;
   }
@@ -647,24 +679,24 @@ async function runAuth(args) {
 
 async function runUpload(args) {
   if (!args.video) {
-    throw new Error("--video <path.mp4> is required (or pass --auth to authenticate).");
+    throw new Error('--video <path.mp4> is required (or pass --auth to authenticate).');
   }
   if (!fs.existsSync(args.video)) {
     throw new Error(`Video file not found: ${args.video}`);
   }
-  if (!["private", "unlisted", "public"].includes(args.privacy)) {
+  if (!['private', 'unlisted', 'public'].includes(args.privacy)) {
     throw new Error(`Invalid --privacy "${args.privacy}". Must be private, unlisted, or public.`);
   }
   if (!args.skipAudioReview) {
     const audioReview = reviewRenderedVideo(args.video);
     if (!audioReview.ok) {
-      const details = audioReview.errors.map((e) => `  - ${e}`).join("\n");
+      const details = audioReview.errors.map((e) => `  - ${e}`).join('\n');
       throw new Error(
-        `Pre-upload audio/BGM review failed for ${path.basename(args.video)}:\n${details}\n(Pass --skip-audio-review only if intentional.)`
+        `Pre-upload audio/BGM review failed for ${path.basename(args.video)}:\n${details}\n(Pass --skip-audio-review only if intentional.)`,
       );
     }
     console.log(
-      `[audio-review PASS] ${path.basename(args.video)} (mean=${audioReview.volume.meanDb?.toFixed(1) ?? "?"} dB, 0 unexpected BGM dropouts)`
+      `[audio-review PASS] ${path.basename(args.video)} (mean=${audioReview.volume.meanDb?.toFixed(1) ?? '?'} dB, 0 unexpected BGM dropouts)`,
     );
   }
 
@@ -674,26 +706,26 @@ async function runUpload(args) {
     if (titleErrors.length > 0) {
       throw new Error(
         `Title does not match docs/youtube-guidelines.md:\n  Title: ${meta.title}\n` +
-          titleErrors.map((e) => `  - ${e}`).join("\n") +
-          "\n(Pass --shorts for 9:16 Shorts, or --skip-title-check only if intentional.)"
+          titleErrors.map((e) => `  - ${e}`).join('\n') +
+          '\n(Pass --shorts for 9:16 Shorts, or --skip-title-check only if intentional.)',
       );
     }
-    console.log(`[title-check PASS] (${args.shorts ? "Shorts" : "16:9"}) ${meta.title}`);
+    console.log(`[title-check PASS] (${args.shorts ? 'Shorts' : '16:9'}) ${meta.title}`);
   }
   const sizeMb = (fs.statSync(args.video).size / (1024 * 1024)).toFixed(2);
 
   if (args.dryRun) {
-    console.log("=== YouTube Upload Dry Run ===");
+    console.log('=== YouTube Upload Dry Run ===');
     console.log(`Video:       ${args.video} (${sizeMb} MB)`);
-    console.log(`ChannelGuard:${args.channelId || "(none)"}`);
+    console.log(`ChannelGuard:${args.channelId || '(none)'}`);
     console.log(`Privacy:     ${args.privacy}`);
     console.log(`Category ID: ${args.categoryId}`);
     console.log(`Language:    ${args.language}`);
-    console.log(`Chapters:    ${meta.chaptersLoaded ? "loaded" : "none"}`);
-    console.log(`Thumbnail:   ${args.thumbnail || "(none)"}`);
+    console.log(`Chapters:    ${meta.chaptersLoaded ? 'loaded' : 'none'}`);
+    console.log(`Thumbnail:   ${args.thumbnail || '(none)'}`);
     console.log(`Title:       ${meta.title}`);
-    console.log(`Tags:        ${meta.tags.join(", ")}`);
-    console.log("--- Description ---");
+    console.log(`Tags:        ${meta.tags.join(', ')}`);
+    console.log('--- Description ---');
     console.log(meta.description);
     return;
   }
@@ -705,7 +737,7 @@ async function runUpload(args) {
 
   if (args.channelId && channel.id !== args.channelId) {
     throw new Error(
-      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}. Aborting upload.`
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}. Aborting upload.`,
     );
   }
 
@@ -735,7 +767,13 @@ async function runUpload(args) {
       throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
     }
     // Wait for processing first so we spend only 1 thumbnails.set API call per upload (prevents 429 quota burn)
-    await uploadThumbnailWithRetry(token.access_token, videoId, args.thumbnail, args.waitProcessingSec, true);
+    await uploadThumbnailWithRetry(
+      token.access_token,
+      videoId,
+      args.thumbnail,
+      args.waitProcessingSec,
+      true,
+    );
     console.log(`  Thumbnail:  uploaded (${args.thumbnail})`);
   } else if (args.noThumbnail) {
     console.log(`  Thumbnail:  skipped (--no-thumbnail)`);
@@ -749,18 +787,18 @@ async function runUpdate(args) {
     if (titleErrors.length > 0) {
       throw new Error(
         `Title does not match docs/youtube-guidelines.md:\n  Title: ${meta.title}\n` +
-          titleErrors.map((e) => `  - ${e}`).join("\n") +
-          "\n(Pass --shorts for 9:16 Shorts, or --skip-title-check only if intentional.)"
+          titleErrors.map((e) => `  - ${e}`).join('\n') +
+          '\n(Pass --shorts for 9:16 Shorts, or --skip-title-check only if intentional.)',
       );
     }
-    console.log(`[title-check PASS] (${args.shorts ? "Shorts" : "16:9"}) ${meta.title}`);
+    console.log(`[title-check PASS] (${args.shorts ? 'Shorts' : '16:9'}) ${meta.title}`);
   }
   if (args.dryRun) {
-    console.log("=== YouTube Update Dry Run ===");
+    console.log('=== YouTube Update Dry Run ===');
     console.log(`Video ID:    ${args.update}`);
     console.log(`Title:       ${meta.title}`);
-    console.log(`Tags:        ${meta.tags.join(", ")}`);
-    console.log("--- Description ---");
+    console.log(`Tags:        ${meta.tags.join(', ')}`);
+    console.log('--- Description ---');
     console.log(meta.description);
     return;
   }
@@ -768,13 +806,15 @@ async function runUpdate(args) {
   const token = await getValidToken(client, args.tokenPath);
   const channel = await fetchMyChannel(token.access_token);
   if (args.channelId && channel.id !== args.channelId) {
-    throw new Error(`Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`);
+    throw new Error(
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
+    );
   }
-  const res = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet", {
-    method: "PUT",
+  const res = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet', {
+    method: 'PUT',
     headers: {
       Authorization: `Bearer ${token.access_token}`,
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
     },
     body: JSON.stringify({
       id: args.update,
@@ -798,14 +838,20 @@ async function runUpdate(args) {
     if (!fs.existsSync(args.thumbnail)) {
       throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
     }
-    await uploadThumbnailWithRetry(token.access_token, args.update, args.thumbnail, args.waitProcessingSec, false);
+    await uploadThumbnailWithRetry(
+      token.access_token,
+      args.update,
+      args.thumbnail,
+      args.waitProcessingSec,
+      false,
+    );
     console.log(`  Thumbnail:  uploaded (${args.thumbnail})`);
   }
 }
 
 async function runSetThumbnail(args) {
   if (!args.thumbnail) {
-    throw new Error("--thumbnail <img.png|jpg> is required with --set-thumbnail <videoId>.");
+    throw new Error('--thumbnail <img.png|jpg> is required with --set-thumbnail <videoId>.');
   }
   if (!fs.existsSync(args.thumbnail)) {
     throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
@@ -815,9 +861,16 @@ async function runSetThumbnail(args) {
   const channel = await fetchMyChannel(token.access_token);
   console.log(`Authenticated channel: ${channel.title} (${channel.id})`);
   if (args.channelId && channel.id !== args.channelId) {
-    throw new Error(`Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`);
+    throw new Error(
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
+    );
   }
-  await uploadThumbnailWithRetry(token.access_token, args.setThumbnail, args.thumbnail, args.waitProcessingSec);
+  await uploadThumbnailWithRetry(
+    token.access_token,
+    args.setThumbnail,
+    args.thumbnail,
+    args.waitProcessingSec,
+  );
   console.log(`Thumbnail updated for video ${args.setThumbnail}: ${args.thumbnail}`);
   console.log(`  Studio URL: https://studio.youtube.com/video/${args.setThumbnail}/edit`);
 }

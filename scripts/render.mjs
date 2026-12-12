@@ -11,8 +11,8 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {validateProps} from './validate-props.mjs';
 import {reviewBgmAsset, reviewRenderedVideo} from './review-audio.mjs';
+import {validateProps} from './validate-props.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(root, 'public');
@@ -35,10 +35,14 @@ const prepareBundleDir = getArg('prepare-bundle');
 const concurrencyArg = getArg('concurrency');
 const frameArg = getArg('frame');
 const shortsTempoRaw = getArg('shorts-tempo');
-const shortsTempo = shortsTempoRaw != null ? Math.max(0.5, Math.min(2.0, Number(shortsTempoRaw) || 1.10)) : 1.10;
+const shortsTempo =
+  shortsTempoRaw != null ? Math.max(0.5, Math.min(2.0, Number(shortsTempoRaw) || 1.1)) : 1.1;
 
 const targetComps = compsArg
-  ? compsArg.split(',').map((s) => s.trim()).filter(Boolean)
+  ? compsArg
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
   : comp
     ? [comp]
     : [];
@@ -89,11 +93,9 @@ const stage = (value) => {
 
 const detectVolume = (audioFile) => {
   try {
-    const res = spawnSync(
-      'ffmpeg',
-      ['-i', audioFile, '-af', 'volumedetect', '-f', 'null', '-'],
-      {encoding: 'utf8'},
-    );
+    const res = spawnSync('ffmpeg', ['-i', audioFile, '-af', 'volumedetect', '-f', 'null', '-'], {
+      encoding: 'utf8',
+    });
     const stderr = res.stderr ?? '';
     const meanMatch = stderr.match(/mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/);
     const maxMatch = stderr.match(/max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/);
@@ -123,7 +125,9 @@ const stageNormalizedSpeech = (value, tempo = 1.0) => {
 
   const before = detectVolume(found);
   if (before.meanDb == null || before.meanDb < -55) {
-    throw new Error(`Input speech audio appears silent or unreadable: ${found} (mean=${before.meanDb} dB)`);
+    throw new Error(
+      `Input speech audio appears silent or unreadable: ${found} (mean=${before.meanDb} dB)`,
+    );
   }
 
   const gainDb = Math.max(-12, Math.min(12, TARGET_SPEECH_MEAN_DB - before.meanDb));
@@ -182,11 +186,15 @@ for (const role of ['lead', 'junior']) {
     }
   }
 }
-if (props.scenes?.opener?.omniVideo) props.scenes.opener.omniVideo = stage(props.scenes.opener.omniVideo);
-if (props.scenes?.intro?.omniVideo) props.scenes.intro.omniVideo = stage(props.scenes.intro.omniVideo);
+if (props.scenes?.opener?.omniVideo)
+  props.scenes.opener.omniVideo = stage(props.scenes.opener.omniVideo);
+if (props.scenes?.intro?.omniVideo)
+  props.scenes.intro.omniVideo = stage(props.scenes.intro.omniVideo);
 if (props.scenes?.hook?.omniVideo) props.scenes.hook.omniVideo = stage(props.scenes.hook.omniVideo);
-if (props.scenes?.closing?.omniVideo) props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
-if (props.scenes?.ending?.omniVideo) props.scenes.ending.omniVideo = stage(props.scenes.ending.omniVideo);
+if (props.scenes?.closing?.omniVideo)
+  props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
+if (props.scenes?.ending?.omniVideo)
+  props.scenes.ending.omniVideo = stage(props.scenes.ending.omniVideo);
 if (props.audio?.bgm) {
   props.audio.bgm = stage(props.audio.bgm);
   if (!skipAudioReview) {
@@ -213,7 +221,8 @@ if (props.audio?.se && typeof props.audio.se === 'object') {
 
 const hasOverview = targetComps.includes('ToolOverviewVideo');
 const hasShorts = targetComps.includes('ToolShortsVideo') || targetComps.includes('SafeZoneShorts');
-const hasThumbnail = targetComps.includes('ToolThumbnail') || targetComps.includes('ToolShortsThumbnail');
+const hasThumbnail =
+  targetComps.includes('ToolThumbnail') || targetComps.includes('ToolShortsThumbnail');
 const isSafeZoneStill = targetComps.length === 1 && targetComps[0] === 'SafeZoneShorts';
 const isStill = targetComps.length === 1 && (hasThumbnail || isSafeZoneStill);
 const isShorts = targetComps.length === 1 && targetComps[0] === 'ToolShortsVideo';
@@ -222,13 +231,48 @@ const DEFAULT_LINE_PAUSE_SEC = 0.28;
 const DEFAULT_OPENER_SEC = 2.8;
 const DEFAULT_ENDING_SEC = 4.5;
 const CHAPTER_DEFS = [
-  {id: 'intro', label: 'オープニング・キャラ紹介', defaultSeconds: 15, minSeconds: 8, offset: 12, pad: 0.8},
+  {
+    id: 'intro',
+    label: 'オープニング・キャラ紹介',
+    defaultSeconds: 15,
+    minSeconds: 8,
+    offset: 12,
+    pad: 0.8,
+  },
   {id: 'hook', label: '概要・結論', defaultSeconds: 18, minSeconds: 8, offset: 10, pad: 0.8},
   {id: 'problem', label: '課題と流れ', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
-  {id: 'features', label: '主要機能と仕組み', defaultSeconds: 26, minSeconds: 12, offset: 10, pad: 0.9},
-  {id: 'quickstart', label: 'クイックスタート', defaultSeconds: 20, minSeconds: 10, offset: 10, pad: 0.8},
-  {id: 'evaluation', label: '強みと注意点（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
-  {id: 'closing', label: 'まとめ・レポート案内', defaultSeconds: 16, minSeconds: 8, offset: 10, pad: 1.2},
+  {
+    id: 'features',
+    label: '主要機能と仕組み',
+    defaultSeconds: 26,
+    minSeconds: 12,
+    offset: 10,
+    pad: 0.9,
+  },
+  {
+    id: 'quickstart',
+    label: 'クイックスタート',
+    defaultSeconds: 20,
+    minSeconds: 10,
+    offset: 10,
+    pad: 0.8,
+  },
+  {
+    id: 'evaluation',
+    label: '強みと注意点（Pros/Cons）',
+    defaultSeconds: 22,
+    minSeconds: 10,
+    offset: 10,
+    pad: 0.8,
+  },
+  {
+    id: 'closing',
+    label: 'まとめ・レポート案内',
+    defaultSeconds: 16,
+    minSeconds: 8,
+    offset: 10,
+    pad: 1.2,
+  },
 ];
 
 const formatStamp = (frames) => {
@@ -248,7 +292,10 @@ if (!isStill || isSafeZoneStill) {
       if (def.id === 'intro') continue;
       const dialogue = props.scenes?.[def.id]?.dialogue;
       if (!Array.isArray(dialogue)) continue;
-      originalBodyAudio.set(def.id, dialogue.map((l) => l.audioFile ?? null));
+      originalBodyAudio.set(
+        def.id,
+        dialogue.map((l) => l.audioFile ?? null),
+      );
     }
   }
 
@@ -343,7 +390,7 @@ if (!isStill || isSafeZoneStill) {
   }
 
   const computedOverviewFrames = cursor;
-  chaptersTxt = lines.join('\n') + '\n';
+  chaptersTxt = `${lines.join('\n')}\n`;
   if (!isShorts && !isSafeZoneStill) {
     props.durationInFrames = computedOverviewFrames;
   } else {
@@ -354,7 +401,9 @@ if (!isStill || isSafeZoneStill) {
     shortsProps = structuredClone(props);
     delete shortsProps.durationInFrames;
     if (Math.abs(shortsTempo - 1.0) >= 0.005) {
-      console.log(`[shorts-tempo] Preparing ${shortsTempo.toFixed(2)}x pitch-preserved body audio for ToolShortsVideo...`);
+      console.log(
+        `[shorts-tempo] Preparing ${shortsTempo.toFixed(2)}x pitch-preserved body audio for ToolShortsVideo...`,
+      );
       for (const [sceneId, origFiles] of originalBodyAudio.entries()) {
         const dialogue = shortsProps.scenes?.[sceneId]?.dialogue;
         if (!Array.isArray(dialogue)) continue;
@@ -372,7 +421,9 @@ if (!isStill || isSafeZoneStill) {
 
 const env = {
   ...process.env,
-  NODE_OPTIONS: [process.env.NODE_OPTIONS, '--dns-result-order=ipv4first'].filter(Boolean).join(' '),
+  NODE_OPTIONS: [process.env.NODE_OPTIONS, '--dns-result-order=ipv4first']
+    .filter(Boolean)
+    .join(' '),
 };
 
 if (prepareBundleDir) {
@@ -417,7 +468,8 @@ if (prepareBundleDir) {
 
   const propsByComp = {};
   for (const c of targetComps) {
-    const sourceProps = (c === 'ToolShortsVideo' || c === 'SafeZoneShorts') && shortsProps ? shortsProps : props;
+    const sourceProps =
+      (c === 'ToolShortsVideo' || c === 'SafeZoneShorts') && shortsProps ? shortsProps : props;
     const cloned = structuredClone(sourceProps);
     if (c === 'ToolShortsVideo' || c === 'SafeZoneShorts') {
       delete cloned.durationInFrames;
@@ -448,7 +500,8 @@ if (prepareBundleDir) {
 }
 
 const tmpProps = path.join(stagedDir, `props-${Date.now()}.json`);
-const activeProps = (comp === 'ToolShortsVideo' || comp === 'SafeZoneShorts') && shortsProps ? shortsProps : props;
+const activeProps =
+  (comp === 'ToolShortsVideo' || comp === 'SafeZoneShorts') && shortsProps ? shortsProps : props;
 fs.writeFileSync(tmpProps, JSON.stringify(activeProps));
 const outAbs = path.resolve(outPath);
 fs.mkdirSync(path.dirname(outAbs), {recursive: true});
@@ -506,7 +559,9 @@ if (!isStill) {
   } else {
     const vol = detectVolume(outAbs);
     if (vol.meanDb != null) {
-      console.log(`Final video audio: mean=${vol.meanDb.toFixed(1)} dB, max=${vol.maxDb?.toFixed(1) ?? '?'} dB`);
+      console.log(
+        `Final video audio: mean=${vol.meanDb.toFixed(1)} dB, max=${vol.maxDb?.toFixed(1) ?? '?'} dB`,
+      );
     }
   }
 }

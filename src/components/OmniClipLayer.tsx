@@ -1,5 +1,5 @@
-import React from 'react';
-import {AbsoluteFill, OffthreadVideo, interpolate, staticFile, useCurrentFrame} from 'remotion';
+import type React from 'react';
+import {AbsoluteFill, interpolate, OffthreadVideo, staticFile, useCurrentFrame} from 'remotion';
 import {THEME} from '../theme';
 
 export const OmniClipLayer: React.FC<{

@@ -1,18 +1,18 @@
-import React from 'react';
+import type React from 'react';
 import {
   AbsoluteFill,
   Audio,
   Img,
-  Sequence,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {SE_CHIME, SE_IMPACT, SE_WHOOSH, resolveSeSrc} from '../se';
+import {resolveSeSrc, SE_CHIME, SE_IMPACT, SE_WHOOSH} from '../se';
 import {THEME} from '../theme';
-import {ToolVideoProps, resolveCharacterAvatar} from '../types';
+import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {OmniClipLayer} from './OmniClipLayer';
 
 export const OPENER_SILENCE_START = 27; // 0.90s
@@ -75,7 +75,13 @@ const BranchingNodeBg: React.FC<{frame: number}> = ({frame}) => {
       ].map(([cx, cy, r], idx) => (
         <g key={idx}>
           <circle cx={cx} cy={cy} r={r * 2.2} fill="#F59E0B" opacity={0.1 * pulse} />
-          <circle cx={cx} cy={cy} r={r} fill={idx % 2 === 0 ? '#F59E0B' : '#34D399'} opacity={0.85} />
+          <circle
+            cx={cx}
+            cy={cy}
+            r={r}
+            fill={idx % 2 === 0 ? '#F59E0B' : '#34D399'}
+            opacity={0.85}
+          />
         </g>
       ))}
     </svg>
@@ -246,10 +252,50 @@ export const OpenerHookSlide: React.FC<{
 
           {/* Viewfinder HUD */}
           <div style={{position: 'absolute', inset: 42, pointerEvents: 'none'}}>
-            <div style={{position: 'absolute', top: 0, left: 0, width: 48, height: 48, borderTop: '4px solid rgba(244,244,245,0.65)', borderLeft: '4px solid rgba(244,244,245,0.65)'}} />
-            <div style={{position: 'absolute', top: 0, right: 0, width: 48, height: 48, borderTop: '4px solid rgba(244,244,245,0.65)', borderRight: '4px solid rgba(244,244,245,0.65)'}} />
-            <div style={{position: 'absolute', bottom: 0, left: 0, width: 48, height: 48, borderBottom: '4px solid rgba(244,244,245,0.65)', borderLeft: '4px solid rgba(244,244,245,0.65)'}} />
-            <div style={{position: 'absolute', bottom: 0, right: 0, width: 48, height: 48, borderBottom: '4px solid rgba(244,244,245,0.65)', borderRight: '4px solid rgba(244,244,245,0.65)'}} />
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: 48,
+                height: 48,
+                borderTop: '4px solid rgba(244,244,245,0.65)',
+                borderLeft: '4px solid rgba(244,244,245,0.65)',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                width: 48,
+                height: 48,
+                borderTop: '4px solid rgba(244,244,245,0.65)',
+                borderRight: '4px solid rgba(244,244,245,0.65)',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                left: 0,
+                width: 48,
+                height: 48,
+                borderBottom: '4px solid rgba(244,244,245,0.65)',
+                borderLeft: '4px solid rgba(244,244,245,0.65)',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                right: 0,
+                width: 48,
+                height: 48,
+                borderBottom: '4px solid rgba(244,244,245,0.65)',
+                borderRight: '4px solid rgba(244,244,245,0.65)',
+              }}
+            />
 
             <div
               style={{
@@ -459,7 +505,8 @@ export const OpenerHookSlide: React.FC<{
           {flashOpacity > 0 ? (
             <AbsoluteFill
               style={{
-                background: 'radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(245,158,11,0.3) 100%)',
+                background:
+                  'radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(245,158,11,0.3) 100%)',
                 opacity: flashOpacity,
                 pointerEvents: 'none',
               }}

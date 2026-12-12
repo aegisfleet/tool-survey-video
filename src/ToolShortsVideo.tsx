@@ -1,23 +1,16 @@
-import React from 'react';
+import type React from 'react';
 import {
   AbsoluteFill,
   Audio,
   Img,
+  interpolate,
   OffthreadVideo,
   Sequence,
-  interpolate,
   spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {
-  DEFAULT_OPENER_SEC,
-  DEFAULT_SHORTS_LINE_PAUSE_SEC,
-  computeLineTimings,
-  computeShortsChapterTimings,
-  totalVideoFrames,
-} from './timing';
 import {
   ChapterSlideIn,
   KineticSubtitleText,
@@ -27,12 +20,19 @@ import {
   TypewriterCommand,
 } from './components/MotionEffects';
 import {
-  CharacterProfile,
-  DialogueLine,
+  computeLineTimings,
+  computeShortsChapterTimings,
+  DEFAULT_OPENER_SEC,
+  DEFAULT_SHORTS_LINE_PAUSE_SEC,
+  totalVideoFrames,
+} from './timing';
+import {
+  type CharacterProfile,
+  type DialogueLine,
   FPS,
-  LineTiming,
-  SeAudioConfig,
-  ToolVideoProps,
+  type LineTiming,
+  type SeAudioConfig,
+  type ToolVideoProps,
 } from './types';
 
 const FONT = '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
@@ -73,7 +73,10 @@ const resolveAvatar = (ch: CharacterProfile, emotion?: string): string | null =>
   return assetSrc(byEmo || ch.avatar);
 };
 
-const activeLineAt = (timings: LineTiming[], localFrame: number): {index: number; item: LineTiming | null} => {
+const activeLineAt = (
+  timings: LineTiming[],
+  localFrame: number,
+): {index: number; item: LineTiming | null} => {
   for (let i = 0; i < timings.length; i++) {
     const t = timings[i];
     if (localFrame >= t.startFrame && localFrame < t.startFrame + t.durationFrames) {
@@ -165,9 +168,7 @@ const ShortsHeader: React.FC<{
       }}
     >
       <span style={{fontSize: 22, fontWeight: 800, color: S.text}}>{meta.toolName}</span>
-      {meta.isOss && (
-        <span style={{fontSize: 18, fontWeight: 800, color: S.ok}}>OSS</span>
-      )}
+      {meta.isOss && <span style={{fontSize: 18, fontWeight: 800, color: S.ok}}>OSS</span>}
       {meta.startingPrice && (
         <span style={{fontSize: 18, fontWeight: 700, color: S.textSub}}>{meta.startingPrice}</span>
       )}
@@ -237,10 +238,7 @@ const ShortsDialogueDock: React.FC<{
           }}
         >
           {leadSrc && (
-            <Img
-              src={leadSrc}
-              style={{maxHeight: 220, maxWidth: 220, objectFit: 'contain'}}
-            />
+            <Img src={leadSrc} style={{maxHeight: 220, maxWidth: 220, objectFit: 'contain'}} />
           )}
         </div>
         <div
@@ -258,10 +256,7 @@ const ShortsDialogueDock: React.FC<{
           }}
         >
           {juniorSrc && (
-            <Img
-              src={juniorSrc}
-              style={{maxHeight: 220, maxWidth: 220, objectFit: 'contain'}}
-            />
+            <Img src={juniorSrc} style={{maxHeight: 220, maxWidth: 220, objectFit: 'contain'}} />
           )}
         </div>
       </div>
@@ -292,9 +287,7 @@ const ShortsDialogueDock: React.FC<{
             >
               {ch.name}
             </span>
-            <span style={{fontSize: 20, fontWeight: 600, color: S.textMuted}}>
-              {ch.roleLabel}
-            </span>
+            <span style={{fontSize: 20, fontWeight: 600, color: S.textMuted}}>{ch.roleLabel}</span>
           </div>
           <div
             style={{
@@ -320,17 +313,20 @@ const ShortsDialogueDock: React.FC<{
 };
 
 // Cut-in banner overlay for Shorts
-const ShortsCutIn: React.FC<{line: DialogueLine | null; localFrame: number; lineStartFrame: number}> = ({
-  line,
-  localFrame,
-  lineStartFrame,
-}) => {
+const ShortsCutIn: React.FC<{
+  line: DialogueLine | null;
+  localFrame: number;
+  lineStartFrame: number;
+}> = ({line, localFrame, lineStartFrame}) => {
   const {fps} = useVideoConfig();
   if (!line?.cutIn) return null;
   const rel = localFrame - lineStartFrame;
   if (rel < 0 || rel > 52) return null;
   const prog = spring({frame: rel, fps, config: {damping: 14, stiffness: 220}});
-  const fade = interpolate(rel, [40, 52], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const fade = interpolate(rel, [40, 52], [1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
   const tone = line.cutIn.tone ?? 'accent';
   const bg = tone === 'warning' ? S.ng : tone === 'ok' ? S.ok : S.accent;
 
@@ -389,14 +385,15 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
     config: {damping: 16, stiffness: 180},
   });
   const flashOpacity = isPhase2
-    ? interpolate(phaseFrame, [0, 8], [0.34, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})
+    ? interpolate(phaseFrame, [0, 8], [0.34, 0], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
     : 0;
-  const subtleZoom = interpolate(
-    frame,
-    [0, phase2Start],
-    [1.0, 1.03],
-    {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
-  );
+  const subtleZoom = interpolate(frame, [0, phase2Start], [1.0, 1.03], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
   const pulse = interpolate(Math.sin(frame * 0.22), [-1, 1], [0.55, 1]);
 
   const leadSrc = resolveAvatar(props.characters.lead, isPhase2 ? 'explain' : 'caution');
@@ -432,11 +429,64 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
       />
 
       {/* Viewfinder corner brackets framing the active Shorts safe zone */}
-      <div style={{position: 'absolute', top: 88, left: 30, right: 30, bottom: 314, pointerEvents: 'none'}}>
-        <div style={{position: 'absolute', top: 0, left: 0, width: 34, height: 34, borderTop: `3px solid ${phaseColor}`, borderLeft: `3px solid ${phaseColor}`, opacity: 0.65}} />
-        <div style={{position: 'absolute', top: 0, right: 0, width: 34, height: 34, borderTop: `3px solid ${phaseColor}`, borderRight: `3px solid ${phaseColor}`, opacity: 0.65}} />
-        <div style={{position: 'absolute', bottom: 0, left: 0, width: 34, height: 34, borderBottom: `3px solid ${phaseColor}`, borderLeft: `3px solid ${phaseColor}`, opacity: 0.65}} />
-        <div style={{position: 'absolute', bottom: 0, right: 0, width: 34, height: 34, borderBottom: `3px solid ${phaseColor}`, borderRight: `3px solid ${phaseColor}`, opacity: 0.65}} />
+      <div
+        style={{
+          position: 'absolute',
+          top: 88,
+          left: 30,
+          right: 30,
+          bottom: 314,
+          pointerEvents: 'none',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: 34,
+            height: 34,
+            borderTop: `3px solid ${phaseColor}`,
+            borderLeft: `3px solid ${phaseColor}`,
+            opacity: 0.65,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            width: 34,
+            height: 34,
+            borderTop: `3px solid ${phaseColor}`,
+            borderRight: `3px solid ${phaseColor}`,
+            opacity: 0.65,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            width: 34,
+            height: 34,
+            borderBottom: `3px solid ${phaseColor}`,
+            borderLeft: `3px solid ${phaseColor}`,
+            opacity: 0.65,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            right: 0,
+            width: 34,
+            height: 34,
+            borderBottom: `3px solid ${phaseColor}`,
+            borderRight: `3px solid ${phaseColor}`,
+            opacity: 0.65,
+          }}
+        />
       </div>
 
       {/* Main 3-zone vertical layout inside Shorts safe area (top: 108px, bottom: 330px) */}
@@ -464,7 +514,14 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
           }}
         >
           {/* Status bar row */}
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
             <div
               style={{
                 display: 'flex',
@@ -570,7 +627,14 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               boxShadow: '0 14px 36px rgba(0,0,0,0.45)',
             }}
           >
-            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}
+            >
               <span
                 style={{
                   fontSize: 22,
@@ -620,7 +684,15 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
           }}
         >
           {/* Icon + Phase Label + Active Speaker Badge */}
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap'}}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 14,
+              flexWrap: 'wrap',
+            }}
+          >
             <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
               <div
                 style={{
@@ -651,7 +723,9 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                   letterSpacing: '0.05em',
                 }}
               >
-                {isPhase2 ? (opener?.okLabel ?? 'OK！結論から') : (opener?.ngLabel ?? 'NG パターン')}
+                {isPhase2
+                  ? (opener?.okLabel ?? 'OK！結論から')
+                  : (opener?.ngLabel ?? 'NG パターン')}
               </div>
             </div>
             <div
@@ -665,7 +739,14 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 padding: '8px 20px',
               }}
             >
-              <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: activeSpeakerColor}} />
+              <span
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: '50%',
+                  backgroundColor: activeSpeakerColor,
+                }}
+              />
               <span style={{fontSize: 22, fontWeight: 900, color: activeSpeakerColor}}>
                 {activeSpeaker.name}
               </span>
@@ -705,7 +786,9 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                       padding: '12px 18px',
                     }}
                   >
-                    <span style={{fontSize: 24, fontWeight: 900, color: S.ng, flexShrink: 0}}>!</span>
+                    <span style={{fontSize: 24, fontWeight: 900, color: S.ng, flexShrink: 0}}>
+                      !
+                    </span>
                     <span
                       style={{
                         fontSize: 25,
@@ -752,7 +835,9 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                         padding: '10px 18px',
                       }}
                     >
-                      <span style={{fontSize: 22, fontWeight: 900, color: S.ok, flexShrink: 0}}>✓</span>
+                      <span style={{fontSize: 22, fontWeight: 900, color: S.ok, flexShrink: 0}}>
+                        ✓
+                      </span>
                       <span style={{fontSize: 24, fontWeight: 700, color: S.text, lineHeight: 1.3}}>
                         {hl}
                       </span>
@@ -857,9 +942,15 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 opacity: isPhase2 ? 1 : 0.5,
               }}
             >
-              <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.accent}} />
-              <span style={{fontSize: 22, fontWeight: 900, color: isPhase2 ? S.accent : S.text}}>{props.characters.lead.name}</span>
-              <span style={{fontSize: 18, fontWeight: 600, color: S.textMuted}}>{props.characters.lead.roleLabel}</span>
+              <span
+                style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.accent}}
+              />
+              <span style={{fontSize: 22, fontWeight: 900, color: isPhase2 ? S.accent : S.text}}>
+                {props.characters.lead.name}
+              </span>
+              <span style={{fontSize: 18, fontWeight: 600, color: S.textMuted}}>
+                {props.characters.lead.roleLabel}
+              </span>
             </div>
             <div
               style={{
@@ -869,12 +960,18 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 padding: '4px 14px',
                 borderRadius: 10,
                 backgroundColor: !isPhase2 ? 'rgba(56, 189, 248, 0.14)' : 'transparent',
-                border: !isPhase2 ? '1.5px solid rgba(56, 189, 248, 0.55)' : '1.5px solid transparent',
+                border: !isPhase2
+                  ? '1.5px solid rgba(56, 189, 248, 0.55)'
+                  : '1.5px solid transparent',
                 opacity: !isPhase2 ? 1 : 0.55,
               }}
             >
-              <span style={{fontSize: 18, fontWeight: 600, color: S.textMuted}}>{props.characters.junior.roleLabel}</span>
-              <span style={{fontSize: 22, fontWeight: 900, color: !isPhase2 ? S.cyan : S.text}}>{props.characters.junior.name}</span>
+              <span style={{fontSize: 18, fontWeight: 600, color: S.textMuted}}>
+                {props.characters.junior.roleLabel}
+              </span>
+              <span style={{fontSize: 22, fontWeight: 900, color: !isPhase2 ? S.cyan : S.text}}>
+                {props.characters.junior.name}
+              </span>
               <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.cyan}} />
             </div>
           </div>
@@ -883,7 +980,9 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
 
       {/* Phase 2 impact flash */}
       {flashOpacity > 0 && (
-        <AbsoluteFill style={{backgroundColor: '#FFFFFF', opacity: flashOpacity, pointerEvents: 'none'}} />
+        <AbsoluteFill
+          style={{backgroundColor: '#FFFFFF', opacity: flashOpacity, pointerEvents: 'none'}}
+        />
       )}
     </AbsoluteFill>
   );
@@ -963,11 +1062,11 @@ const ShortsHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
 };
 
 // Vertical Problem -> Solution Slide
-const ShortsProblemSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueLine | null; activeIndex: number}> = ({
-  props,
-  activeLine,
-  activeIndex,
-}) => {
+const ShortsProblemSlide: React.FC<{
+  props: ToolVideoProps;
+  activeLine: DialogueLine | null;
+  activeIndex: number;
+}> = ({props, activeLine, activeIndex}) => {
   const {problem} = props.scenes;
   const focus = activeLine?.focus;
   const focusPain = focus ? focus === 'pain' || focus === 'left' : activeIndex === 0;
@@ -1018,7 +1117,17 @@ const ShortsProblemSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueL
         </div>
         <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
           {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
-            <div key={i} style={{display: 'flex', gap: 12, fontSize: 26, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                gap: 12,
+                fontSize: 26,
+                fontWeight: 700,
+                color: S.text,
+                lineHeight: 1.35,
+              }}
+            >
               <span style={{color: S.ng}}>✕</span>
               <span>{p}</span>
             </div>
@@ -1054,7 +1163,17 @@ const ShortsProblemSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueL
         </div>
         <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
           {(problem.solutionSteps ?? []).slice(0, 4).map((step, i) => (
-            <div key={i} style={{display: 'flex', gap: 12, fontSize: 25, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                gap: 12,
+                fontSize: 25,
+                fontWeight: 700,
+                color: S.text,
+                lineHeight: 1.35,
+              }}
+            >
               <span style={{color: S.accent, fontWeight: 900}}>{i + 1}.</span>
               <span>{step}</span>
             </div>
@@ -1071,12 +1190,7 @@ const ShortsFeaturesSlide: React.FC<{
   activeLine: DialogueLine | null;
   activeIndex: number;
   lineStartFrame: number;
-}> = ({
-  props,
-  activeLine,
-  activeIndex,
-  lineStartFrame,
-}) => {
+}> = ({props, activeLine, activeIndex, lineStartFrame}) => {
   const {features} = props.scenes;
   const focus = activeLine?.focus;
   const isActive = (idx: number): boolean => {
@@ -1180,7 +1294,9 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
           opacity: focusCmd ? 0.45 : 1,
         }}
       >
-        <div style={{fontSize: 20, fontWeight: 800, color: S.accent, marginBottom: 10}}>前提条件</div>
+        <div style={{fontSize: 20, fontWeight: 800, color: S.accent, marginBottom: 10}}>
+          前提条件
+        </div>
         {(quickstart.prerequisites ?? []).slice(0, 3).map((p, i) => (
           <div key={i} style={{fontSize: 24, fontWeight: 700, color: S.text, marginBottom: 6}}>
             • {p}
@@ -1200,9 +1316,17 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
       >
         <div style={{fontSize: 19, fontWeight: 800, color: S.ok, marginBottom: 12}}>TERMINAL</div>
         {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
-          <div key={i} style={{fontSize: 23, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}>
+          <div
+            key={i}
+            style={{fontSize: 23, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}
+          >
             <span style={{color: S.accent}}>$ </span>
-            <TypewriterCommand command={cmd} startFrame={6 + i * 16} charsPerFrame={1.6} fontSize={23} />
+            <TypewriterCommand
+              command={cmd}
+              startFrame={6 + i * 16}
+              charsPerFrame={1.6}
+              fontSize={23}
+            />
           </div>
         ))}
       </div>
@@ -1216,12 +1340,7 @@ const ShortsEvaluationSlide: React.FC<{
   activeLine: DialogueLine | null;
   activeIndex: number;
   lineStartFrame: number;
-}> = ({
-  props,
-  activeLine,
-  activeIndex,
-  lineStartFrame,
-}) => {
+}> = ({props, activeLine, activeIndex, lineStartFrame}) => {
   const {evaluation} = props.scenes;
   const focus = activeLine?.focus;
   let focusPros = false;
@@ -1296,7 +1415,17 @@ const ShortsEvaluationSlide: React.FC<{
         </div>
         <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
           {(evaluation.pros ?? []).slice(0, 3).map((p, i) => (
-            <div key={i} style={{display: 'flex', gap: 12, fontSize: 25, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                gap: 12,
+                fontSize: 25,
+                fontWeight: 700,
+                color: S.text,
+                lineHeight: 1.35,
+              }}
+            >
               <span style={{color: S.ok}}>●</span>
               <span>{p}</span>
             </div>
@@ -1335,7 +1464,17 @@ const ShortsEvaluationSlide: React.FC<{
         </div>
         <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
           {(evaluation.cons ?? []).slice(0, 3).map((c, i) => (
-            <div key={i} style={{display: 'flex', gap: 12, fontSize: 25, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                gap: 12,
+                fontSize: 25,
+                fontWeight: 700,
+                color: S.text,
+                lineHeight: 1.35,
+              }}
+            >
               <span style={{color: S.ng}}>●</span>
               <span>{c}</span>
             </div>
@@ -1353,48 +1492,48 @@ const ShortsClosingSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
     <>
       <SparkleOverlay />
       <div
-      style={{
-        position: 'absolute',
-        top: 230,
-        left: 44,
-        right: 92,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 28,
-      }}
-    >
-      <div style={{fontSize: 44, fontWeight: 900, color: S.text, lineHeight: 1.25}}>
-        {meta.toolName} まとめ
-      </div>
-      <div
         style={{
-          backgroundColor: S.surface,
-          border: `2px solid ${S.borderBright}`,
-          borderRadius: 22,
-          padding: '28px 28px',
-          fontSize: 30,
-          fontWeight: 700,
-          color: S.text,
-          lineHeight: 1.5,
+          position: 'absolute',
+          top: 230,
+          left: 44,
+          right: 92,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 28,
         }}
       >
-        {closing.summary}
+        <div style={{fontSize: 44, fontWeight: 900, color: S.text, lineHeight: 1.25}}>
+          {meta.toolName} まとめ
+        </div>
+        <div
+          style={{
+            backgroundColor: S.surface,
+            border: `2px solid ${S.borderBright}`,
+            borderRadius: 22,
+            padding: '28px 28px',
+            fontSize: 30,
+            fontWeight: 700,
+            color: S.text,
+            lineHeight: 1.5,
+          }}
+        >
+          {closing.summary}
+        </div>
+        <div
+          style={{
+            backgroundColor: S.accentSoft,
+            border: `2px solid ${S.accent}`,
+            borderRadius: 20,
+            padding: '22px 26px',
+            fontSize: 28,
+            fontWeight: 900,
+            color: S.accent,
+            lineHeight: 1.4,
+          }}
+        >
+          ▶ {closing.cta}
+        </div>
       </div>
-      <div
-        style={{
-          backgroundColor: S.accentSoft,
-          border: `2px solid ${S.accent}`,
-          borderRadius: 20,
-          padding: '22px 26px',
-          fontSize: 28,
-          fontWeight: 900,
-          color: S.accent,
-          lineHeight: 1.4,
-        }}
-      >
-        ▶ {closing.cta}
-      </div>
-    </div>
     </>
   );
 };
@@ -1409,9 +1548,23 @@ const ShortsChapterView: React.FC<{
   narrationOffset: number;
   narrationFrames: number;
   omniVideo?: string;
-}> = ({props, chapterId, stepNum, stepLabel, dialogue, narrationOffset, narrationFrames, omniVideo}) => {
+}> = ({
+  props,
+  chapterId,
+  stepNum,
+  stepLabel,
+  dialogue,
+  narrationOffset,
+  narrationFrames,
+  omniVideo,
+}) => {
   const localFrame = useCurrentFrame();
-  const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames, DEFAULT_SHORTS_LINE_PAUSE_SEC);
+  const timings = computeLineTimings(
+    dialogue,
+    narrationOffset,
+    narrationFrames,
+    DEFAULT_SHORTS_LINE_PAUSE_SEC,
+  );
   const {index: activeIndex, item: activeItem} = activeLineAt(timings, localFrame);
   const activeLine = activeItem?.line ?? null;
   const lineStart = activeItem?.startFrame ?? 0;
@@ -1475,11 +1628,13 @@ const ShortsChapterView: React.FC<{
   );
 };
 
-
 const SHORTS_WIPE_FRAMES = 18; // 0.60s diagonal sweep to give a clear breathing beat before body
 
 // Top-left to bottom-right single glowing diagonal line wipe transition
-const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({enabled, children}) => {
+const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({
+  enabled,
+  children,
+}) => {
   const localFrame = useCurrentFrame();
   const {width, height} = useVideoConfig();
   if (!enabled || localFrame >= SHORTS_WIPE_FRAMES) {
@@ -1487,7 +1642,7 @@ const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({
   }
   const raw = Math.max(0, Math.min(1, localFrame / SHORTS_WIPE_FRAMES));
   // Smooth ease-in-out cubic for a deliberate, unhurried beat
-  const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+  const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - (-2 * raw + 2) ** 3 / 2;
 
   // Sweep scalar s from 0 (top-left corner) to 2 (bottom-right corner) along x/W + y/H = s
   const s = t * 2;
@@ -1576,13 +1731,11 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
           src={bgmSrc}
           volume={(f) => {
             const openerEnd = chapters[0]?.id === 'opener' ? chapters[0].durationInFrames : 0;
-            if (openerEnd <= 0) return 0.10;
-            return interpolate(
-              f,
-              [Math.max(0, openerEnd - 6), openerEnd + 12],
-              [0.14, 0.10],
-              {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
-            );
+            if (openerEnd <= 0) return 0.1;
+            return interpolate(f, [Math.max(0, openerEnd - 6), openerEnd + 12], [0.14, 0.1], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            });
           }}
           loop
         />
@@ -1591,9 +1744,15 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
       {chapters.map((ch) => {
         if (ch.id === 'opener') {
           const openerVoiceSrc = assetSrc(props.scenes.opener?.audioFile);
-          const p2 = Math.round(ch.durationInFrames * (props.scenes.opener?.audioSwitchRatio ?? 0.46));
+          const p2 = Math.round(
+            ch.durationInFrames * (props.scenes.opener?.audioSwitchRatio ?? 0.46),
+          );
           return (
-            <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames + SHORTS_WIPE_FRAMES}>
+            <Sequence
+              key={ch.id}
+              from={ch.from}
+              durationInFrames={ch.durationInFrames + SHORTS_WIPE_FRAMES}
+            >
               <ShortsOpenerSlide props={props} durationInFrames={ch.durationInFrames} />
               {alertSrc && (
                 <Sequence from={0} durationInFrames={24}>
@@ -1643,21 +1802,21 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
           <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
             <ShortsWipeIn enabled={isFirstAfterOpener}>
               <ChapterSlideIn enabled={!isFirstAfterOpener && stepCounter > 1}>
-              <ShortsChapterView
-                props={props}
-                chapterId={ch.id}
-                stepNum={stepNum}
-                stepLabel={ch.label}
-                dialogue={dialogue}
-                narrationOffset={ch.narrationOffset + (isFirstAfterOpener ? 10 : 0)}
-                narrationFrames={ch.narrationFrames}
-                omniVideo={omniVideo}
-              />
+                <ShortsChapterView
+                  props={props}
+                  chapterId={ch.id}
+                  stepNum={stepNum}
+                  stepLabel={ch.label}
+                  dialogue={dialogue}
+                  narrationOffset={ch.narrationOffset + (isFirstAfterOpener ? 10 : 0)}
+                  narrationFrames={ch.narrationFrames}
+                  omniVideo={omniVideo}
+                />
               </ChapterSlideIn>
             </ShortsWipeIn>
             {whooshSrc && (
               <Sequence from={0} durationInFrames={Math.min(20, FPS)}>
-                <Audio src={whooshSrc} volume={isFirstAfterOpener ? 0.30 : 0.22} />
+                <Audio src={whooshSrc} volume={isFirstAfterOpener ? 0.3 : 0.22} />
               </Sequence>
             )}
           </Sequence>

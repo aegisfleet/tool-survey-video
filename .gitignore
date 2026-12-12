@@ -6,6 +6,13 @@ public/staged/
 .DS_Store
 *.log
 .env
-.env.local
+.env.*
+!.env.example
+client_secret*.json
+*oauth*.json
+*token*.json
+*.pem
+*.key
+*.p12
 __pycache__/
 *.pyc

@@ -1,5 +1,5 @@
 import {staticFile} from 'remotion';
-import {SeAudioConfig, SeKind} from './types';
+import type {SeAudioConfig, SeKind} from './types';
 
 const SAMPLE_RATE = 22050;
 
@@ -33,8 +33,7 @@ const encodeWavDataUri = (samples: Float32Array): string => {
   for (let i = 0; i < buf.length; i += 0x8000) {
     binary += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   }
-  const base64 =
-    typeof btoa === 'function' ? btoa(binary) : Buffer.from(buf).toString('base64');
+  const base64 = typeof btoa === 'function' ? btoa(binary) : Buffer.from(buf).toString('base64');
   return `data:audio/wav;base64,${base64}`;
 };
 
@@ -77,10 +76,16 @@ export const SE_OUTRO = synth(0.75, (t, p) => {
     const dt = t - start;
     if (dt < 0) return 0;
     const env = Math.min(1, dt / 0.012) * Math.exp(-dt * 4.8);
-    return (Math.sin(2 * Math.PI * freq * dt) * 0.7 + Math.sin(4 * Math.PI * freq * dt) * 0.2) * env;
+    return (
+      (Math.sin(2 * Math.PI * freq * dt) * 0.7 + Math.sin(4 * Math.PI * freq * dt) * 0.2) * env
+    );
   };
   const tailFade = p > 0.85 ? (1 - p) / 0.15 : 1;
-  return (note(523.25, 0) + note(659.25, 0.11) + note(783.99, 0.22) + note(1046.5, 0.33)) * 0.26 * tailFade;
+  return (
+    (note(523.25, 0) + note(659.25, 0.11) + note(783.99, 0.22) + note(1046.5, 0.33)) *
+    0.26 *
+    tailFade
+  );
 });
 
 // Light UI pop for progressive reveal & focus switches
@@ -104,7 +109,10 @@ export const SE_ALERT = synth(0.38, (t, p) => {
     const dt = t - start;
     if (dt < 0) return 0;
     const env = Math.min(1, dt / 0.008) * Math.exp(-dt * 12);
-    return (Math.sin(2 * Math.PI * freq * dt) * 0.7 + Math.sin(2 * Math.PI * freq * 1.5 * dt) * 0.3) * env;
+    return (
+      (Math.sin(2 * Math.PI * freq * dt) * 0.7 + Math.sin(2 * Math.PI * freq * 1.5 * dt) * 0.3) *
+      env
+    );
   };
   const tailFade = p > 0.85 ? (1 - p) / 0.15 : 1;
   return (pulse(0, 440) + pulse(0.11, 349.23)) * 0.45 * tailFade;

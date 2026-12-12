@@ -3,8 +3,8 @@ import {
   AbsoluteFill,
   Audio,
   Img,
-  Sequence,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -14,13 +14,13 @@ import {getSeDefaultVolume, getSeDurationFrames, getSeSource} from '../se';
 import {THEME} from '../theme';
 import {computeLineTimings} from '../timing';
 import {
-  CharacterProfile,
-  DialogueCutIn,
-  DialogueLine,
-  DialogueStamp,
-  SeAudioConfig,
-  SeKind,
+  type CharacterProfile,
+  type DialogueCutIn,
+  type DialogueLine,
+  type DialogueStamp,
   resolveCharacterAvatar,
+  type SeAudioConfig,
+  type SeKind,
 } from '../types';
 
 const TONE_PALETTE = {
@@ -222,8 +222,7 @@ const StampOverlay: React.FC<{
     {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
   );
 
-  const scale =
-    interpolate(slam, [0, 1], [1.24, 1]) * interpolate(exitProgress, [0, 1], [1, 0.94]);
+  const scale = interpolate(slam, [0, 1], [1.24, 1]) * interpolate(exitProgress, [0, 1], [1, 0.94]);
   const opacity = interpolate(slam, [0, 0.35, 1], [0, 1, 1]) * (1 - exitProgress);
   const blurPx = interpolate(opacity, [0, 1], [0, 6]);
 
@@ -306,11 +305,7 @@ const inferLineSe = (
   }
   if (line.cutIn) {
     const kind: SeKind =
-      line.cutIn.tone === 'warning'
-        ? 'alert'
-        : line.cutIn.tone === 'ok'
-          ? 'sparkle'
-          : 'chime';
+      line.cutIn.tone === 'warning' ? 'alert' : line.cutIn.tone === 'ok' ? 'sparkle' : 'chime';
     return {kind, volume: getSeDefaultVolume(kind)};
   }
   if (enableAutoStepPop && lineIdx > 0) {

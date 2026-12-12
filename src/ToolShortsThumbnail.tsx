@@ -1,8 +1,8 @@
-import React from 'react';
+import type React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {useLoadFonts} from './fonts';
 import {THEME} from './theme';
-import {ToolVideoProps, resolveCharacterAvatar} from './types';
+import {resolveCharacterAvatar, type ToolVideoProps} from './types';
 
 const STROKE_STYLE: React.CSSProperties = {
   paintOrder: 'stroke fill',
@@ -23,9 +23,7 @@ function resolveShortsThumbCopy(props: ToolVideoProps): {
   const thumb = props.thumbnail;
   const opener = props.scenes.opener;
   const headline =
-    thumb?.headline?.trim() ||
-    opener?.okConclusion?.trim() ||
-    props.scenes.hook.headline.trim();
+    thumb?.headline?.trim() || opener?.okConclusion?.trim() || props.scenes.hook.headline.trim();
   const subtext =
     thumb?.kicker?.trim() ||
     opener?.okSubtext?.trim() ||
@@ -116,7 +114,15 @@ export const ToolShortsThumbnail: React.FC<ToolVideoProps> = (props) => {
         }}
       >
         {/* Top Badges Row */}
-        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap'}}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+            flexWrap: 'wrap',
+          }}
+        >
           <div style={{display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap'}}>
             <span
               style={{
@@ -283,7 +289,9 @@ export const ToolShortsThumbnail: React.FC<ToolVideoProps> = (props) => {
                 backgroundColor: THEME.accent,
               }}
             />
-            <span style={{fontSize: 34, fontWeight: 900, color: '#F3F4F6', letterSpacing: '0.03em'}}>
+            <span
+              style={{fontSize: 34, fontWeight: 900, color: '#F3F4F6', letterSpacing: '0.03em'}}
+            >
               {badgeText}
             </span>
           </div>

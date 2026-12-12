@@ -40,11 +40,9 @@ export const probeDuration = (mediaPath) => {
 };
 
 export const detectVolume = (mediaPath) => {
-  const res = spawnSync(
-    'ffmpeg',
-    ['-i', mediaPath, '-af', 'volumedetect', '-f', 'null', '-'],
-    {encoding: 'utf8'},
-  );
+  const res = spawnSync('ffmpeg', ['-i', mediaPath, '-af', 'volumedetect', '-f', 'null', '-'], {
+    encoding: 'utf8',
+  });
   const stderr = res.stderr ?? '';
   const meanMatch = stderr.match(/mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/);
   const maxMatch = stderr.match(/max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/);
@@ -103,10 +101,7 @@ export const detectSilences = (mediaPath, {noiseDb = -35, minSilenceSec = 0.35} 
 /**
  * Review a BGM source asset for loop-breaking silence (leading, internal, or trailing).
  */
-export const reviewBgmAsset = (
-  bgmPath,
-  {noiseDb = -45, minSilenceSec = 0.35} = {},
-) => {
+export const reviewBgmAsset = (bgmPath, {noiseDb = -45, minSilenceSec = 0.35} = {}) => {
   if (!fs.existsSync(bgmPath)) {
     return {
       ok: false,
@@ -123,8 +118,7 @@ export const reviewBgmAsset = (
   const warnings = [];
 
   for (const g of gaps) {
-    const where =
-      g.start < 0.2 ? 'leading' : g.end > durationSec - 0.2 ? 'trailing' : 'internal';
+    const where = g.start < 0.2 ? 'leading' : g.end > durationSec - 0.2 ? 'trailing' : 'internal';
     errors.push(
       `BGM ${where} silence ${formatTimestamp(g.start)}-${formatTimestamp(g.end)} (${g.duration.toFixed(2)}s <= ${noiseDb}dB) — will cause audible BGM dropout on loop`,
     );

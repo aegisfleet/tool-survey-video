@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 
 // Highlight key phrases (quoted text, numbers+units, 無料/不要/OSS, and tech names) with kinetic pop
@@ -11,13 +11,7 @@ export const KineticSubtitleText: React.FC<{
   lineStartFrame: number;
   accentColor?: string;
   baseColor?: string;
-}> = ({
-  text,
-  localFrame,
-  lineStartFrame,
-  accentColor = '#F59E0B',
-  baseColor = '#F3F4F6',
-}) => {
+}> = ({text, localFrame, lineStartFrame, accentColor = '#F59E0B', baseColor = '#F3F4F6'}) => {
   const {fps} = useVideoConfig();
   const elapsed = Math.max(0, localFrame - lineStartFrame);
   const parts = text.split(KEYWORD_PATTERN);
@@ -230,7 +224,7 @@ export const ChapterSlideIn: React.FC<{
     return <AbsoluteFill>{children}</AbsoluteFill>;
   }
   const raw = Math.max(0, Math.min(1, frame / durationFrames));
-  const eased = 1 - Math.pow(1 - raw, 3);
+  const eased = 1 - (1 - raw) ** 3;
   const translateX = (1 - eased) * 56;
   const opacity = interpolate(raw, [0, 0.5, 1], [0.2, 0.92, 1]);
   const lineOpacity = interpolate(raw, [0, 0.35, 1], [0.85, 0.6, 0]);
