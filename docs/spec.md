@@ -1,18 +1,18 @@
 # tool-survey-video 設計仕様書
 
-`tool-survey-report` の Markdown レポートから、16:9 横長の YouTube 向けハウツー動画を再現可能に生成するための設計仕様です。
+YouTube チャンネル **[ポちのツール情報紹介チャンネル（@pochitools）](https://youtube.com/@pochitools)** を運営するための動画・クリエイティブ制作仕様です。`tool-survey-report` の Markdown レポートから、16:9 通常解説動画・9:16 YouTube Shorts・サムネイル・チャンネルバナーを再現可能に生成します。
 
 ---
 
 ## 1. 運用前提と役割分担
 
-- **公開先**: YouTube にそのまま公開し、`tool-survey-report` 側の各レポート記事に YouTube リンク／埋め込みを掲載する。
+- **公開先**: [ポちのツール情報紹介チャンネル（`https://youtube.com/@pochitools`）](https://youtube.com/@pochitools) に公開し、`tool-survey-report` 側の各レポート記事に YouTube リンク／埋め込みを掲載する。
 - **役割分担**:
   - **動画（約 3〜4 分）**: ツールの概要、解決する課題、主要機能、導入イメージ、強みと注意点（Pros / Cons）を 2 人の掛け合いで直感的に伝える。**調査時点の数値スコアは掲載せず、ツール自体の機能・特徴にフォーカスする。**
   - **レポート記事**: 18 セクションの網羅情報、星取表の細部、コピペ用コマンド、最新アップデート履歴を担う。
 - **YouTube 最適化**:
   - 各章の開始時刻を `timing.ts` から算出し、YouTube 概要欄用のチャプター一覧（`00:00 ...`）を自動出力する。
-  - 動画と同じ `props.json` から 16:9 サムネイル（`<Still>`）も書き出せるようにする。
+  - 動画と同じ `props.json` から 16:9 / 9:16 サムネイル（`ToolThumbnail` / `ToolShortsThumbnail`）および 2560×1440 チャンネルバナー（`ChannelBanner`）を書き出せるようにする。
 
 ---
 
