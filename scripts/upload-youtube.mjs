@@ -1,0 +1,603 @@
+#!/usr/bin/env node
+/**
+ * YouTube Data API v3 uploader for tool-survey-video (zero external dependencies).
+ *
+ * Usage:
+ *   # 1. Authenticate (saves refresh token to ~/.config/tool-survey-video/youtube-token.json)
+ *   node scripts/upload-youtube.mjs --auth --client-secret ~/.config/tool-survey-video/youtube-client-secret.json --channel-id <YOUR_CHANNEL_ID>
+ *   # Headless / remote VM mode (paste redirected URL or code):
+ *   node scripts/upload-youtube.mjs --auth --manual --client-secret ~/.config/tool-survey-video/youtube-client-secret.json --channel-id <YOUR_CHANNEL_ID>
+ *
+ *   # 2. Dry-run metadata check
+ *   node scripts/upload-youtube.mjs --video out/imozuru.mp4 --props sample/props-imozuru.json --dry-run
+ *
+ *   # 3. Upload video (defaults to privacy=private)
+ *   node scripts/upload-youtube.mjs --video out/imozuru.mp4 --props sample/props-imozuru.json --channel-id <YOUR_CHANNEL_ID> --privacy private
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import http from "node:http";
+import readline from "node:readline";
+import { URL, URLSearchParams } from "node:url";
+
+const DEFAULT_CONFIG_DIR = path.join(os.homedir(), ".config", "tool-survey-video");
+const DEFAULT_CLIENT_SECRET_PATH = path.join(DEFAULT_CONFIG_DIR, "youtube-client-secret.json");
+const DEFAULT_TOKEN_PATH = path.join(DEFAULT_CONFIG_DIR, "youtube-token.json");
+const REDIRECT_PORT = 8787;
+const REDIRECT_URI = `http://127.0.0.1:${REDIRECT_PORT}/oauth2callback`;
+
+const SCOPES = [
+  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube.readonly",
+];
+
+function parseArgs(argv) {
+  const args = {
+    auth: false,
+    manual: false,
+    dryRun: false,
+    privacy: "private",
+    categoryId: "28", // Science & Technology
+    language: "ja",
+    clientSecret: process.env.YOUTUBE_CLIENT_SECRET_FILE || DEFAULT_CLIENT_SECRET_PATH,
+    tokenPath: process.env.YOUTUBE_TOKEN_FILE || DEFAULT_TOKEN_PATH,
+    channelId: process.env.YOUTUBE_CHANNEL_ID || "",
+    video: "",
+    props: "",
+    chapters: "",
+    thumbnail: "",
+    title: "",
+    description: "",
+    tags: "",
+    code: "",
+  };
+
+  for (let i = 2; i < argv.length; i++) {
+    const a = argv[i];
+    const next = () => {
+      if (i + 1 >= argv.length) {
+        throw new Error(`Missing value for ${a}`);
+      }
+      return argv[++i];
+    };
+    switch (a) {
+      case "--auth":
+        args.auth = true;
+        break;
+      case "--manual":
+        args.manual = true;
+        break;
+      case "--dry-run":
+        args.dryRun = true;
+        break;
+      case "--client-secret":
+        args.clientSecret = next();
+        break;
+      case "--token":
+        args.tokenPath = next();
+        break;
+      case "--channel-id":
+        args.channelId = next();
+        break;
+      case "--video":
+        args.video = next();
+        break;
+      case "--props":
+        args.props = next();
+        break;
+      case "--chapters":
+        args.chapters = next();
+        break;
+      case "--thumbnail":
+        args.thumbnail = next();
+        break;
+      case "--title":
+        args.title = next();
+        break;
+      case "--description":
+        args.description = next();
+        break;
+      case "--tags":
+        args.tags = next();
+        break;
+      case "--privacy":
+        args.privacy = next();
+        break;
+      case "--category-id":
+        args.categoryId = next();
+        break;
+      case "--language":
+        args.language = next();
+        break;
+      case "--code":
+        args.code = next();
+        break;
+      case "-h":
+      case "--help":
+        printHelp();
+        process.exit(0);
+      default:
+        throw new Error(`Unknown argument: ${a}`);
+    }
+  }
+  return args;
+}
+
+function printHelp() {
+  console.log(`Usage:
+  node scripts/upload-youtube.mjs --auth [--manual] [--client-secret <file>] [--channel-id <id>] [--code <auth_code_or_url>]
+  node scripts/upload-youtube.mjs --video <file.mp4> [--props <props.json>] [--chapters <file.chapters.txt>]
+                                  [--thumbnail <img.png|jpg>] [--title <str>] [--description <str>] [--tags <a,b,c>]
+                                  [--privacy private|unlisted|public] [--channel-id <id>] [--dry-run]
+
+Environment variables:
+  YOUTUBE_CLIENT_ID           OAuth 2.0 Client ID (overrides --client-secret JSON)
+  YOUTUBE_CLIENT_SECRET       OAuth 2.0 Client Secret (overrides --client-secret JSON)
+  YOUTUBE_CLIENT_SECRET_FILE  Path to Google Cloud OAuth client_secret.json
+  YOUTUBE_TOKEN_FILE          Path to stored OAuth token JSON (default: ${DEFAULT_TOKEN_PATH})
+  YOUTUBE_CHANNEL_ID          Expected YouTube Channel ID for safety verification
+`);
+}
+
+function ensureDir(filePath) {
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  }
+}
+
+function loadClientConfig(clientSecretPath) {
+  if (process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET) {
+    return {
+      clientId: process.env.YOUTUBE_CLIENT_ID.trim(),
+      clientSecret: process.env.YOUTUBE_CLIENT_SECRET.trim(),
+      tokenUri: "https://oauth2.googleapis.com/token",
+      authUri: "https://accounts.google.com/o/oauth2/v2/auth",
+    };
+  }
+  if (!fs.existsSync(clientSecretPath)) {
+    throw new Error(
+      `OAuth client secret file not found: ${clientSecretPath}\n` +
+        `Download Desktop OAuth 2.0 Client JSON from Google Cloud Console and save it there, ` +
+        `or pass --client-secret <path> / set YOUTUBE_CLIENT_ID & YOUTUBE_CLIENT_SECRET.`
+    );
+  }
+  const raw = JSON.parse(fs.readFileSync(clientSecretPath, "utf8"));
+  const cfg = raw.installed || raw.web || raw;
+  if (!cfg.client_id || !cfg.client_secret) {
+    throw new Error(`Invalid OAuth client secret JSON (missing client_id/client_secret): ${clientSecretPath}`);
+  }
+  return {
+    clientId: cfg.client_id,
+    clientSecret: cfg.client_secret,
+    tokenUri: cfg.token_uri || "https://oauth2.googleapis.com/token",
+    authUri: cfg.auth_uri || "https://accounts.google.com/o/oauth2/v2/auth",
+  };
+}
+
+function buildAuthUrl(client) {
+  const params = new URLSearchParams({
+    client_id: client.clientId,
+    redirect_uri: REDIRECT_URI,
+    response_type: "code",
+    scope: SCOPES.join(" "),
+    access_type: "offline",
+    prompt: "consent select_account",
+  });
+  return `${client.authUri}?${params.toString()}`;
+}
+
+function extractCode(input) {
+  const trimmed = input.trim();
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    const parsed = new URL(trimmed);
+    const code = parsed.searchParams.get("code");
+    if (!code) {
+      throw new Error("No 'code' query parameter found in the pasted URL.");
+    }
+    return code;
+  }
+  return trimmed;
+}
+
+async function promptLine(question) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => {
+    rl.question(question, (answer) => {
+      rl.close();
+      resolve(answer);
+    });
+  });
+}
+
+async function waitForLocalCallback() {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      try {
+        const reqUrl = new URL(req.url || "/", `http://127.0.0.1:${REDIRECT_PORT}`);
+        if (reqUrl.pathname !== "/oauth2callback") {
+          res.writeHead(404);
+          res.end("Not found");
+          return;
+        }
+        const error = reqUrl.searchParams.get("error");
+        const code = reqUrl.searchParams.get("code");
+        if (error) {
+          res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end(`Authorization failed: ${error}`);
+          server.close();
+          reject(new Error(`OAuth error: ${error}`));
+          return;
+        }
+        if (!code) {
+          res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end("Missing authorization code.");
+          server.close();
+          reject(new Error("Missing authorization code in callback."));
+          return;
+        }
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end("<h1>YouTube OAuth 認証が完了しました</h1><p>このタブを閉じてターミナルに戻ってください。</p>");
+        server.close();
+        resolve(code);
+      } catch (err) {
+        server.close();
+        reject(err);
+      }
+    });
+    server.on("error", reject);
+    server.listen(REDIRECT_PORT, "127.0.0.1");
+  });
+}
+
+async function exchangeCodeForToken(client, code) {
+  const body = new URLSearchParams({
+    code,
+    client_id: client.clientId,
+    client_secret: client.clientSecret,
+    redirect_uri: REDIRECT_URI,
+    grant_type: "authorization_code",
+  });
+  const res = await fetch(client.tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(`Token exchange failed (${res.status}): ${JSON.stringify(data)}`);
+  }
+  return {
+    ...data,
+    expiry_date: Date.now() + (data.expires_in || 3600) * 1000,
+  };
+}
+
+async function refreshAccessToken(client, token) {
+  if (!token.refresh_token) {
+    throw new Error("No refresh_token saved. Re-run with --auth to obtain a refresh token.");
+  }
+  const body = new URLSearchParams({
+    refresh_token: token.refresh_token,
+    client_id: client.clientId,
+    client_secret: client.clientSecret,
+    grant_type: "refresh_token",
+  });
+  const res = await fetch(client.tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(`Token refresh failed (${res.status}): ${JSON.stringify(data)}`);
+  }
+  return {
+    ...token,
+    access_token: data.access_token,
+    expires_in: data.expires_in,
+    scope: data.scope || token.scope,
+    token_type: data.token_type || token.token_type,
+    expiry_date: Date.now() + (data.expires_in || 3600) * 1000,
+  };
+}
+
+function saveToken(tokenPath, token) {
+  ensureDir(tokenPath);
+  fs.writeFileSync(tokenPath, JSON.stringify(token, null, 2) + "\n", { mode: 0o600 });
+  fs.chmodSync(tokenPath, 0o600);
+}
+
+async function getValidToken(client, tokenPath) {
+  if (!fs.existsSync(tokenPath)) {
+    throw new Error(`Token file not found: ${tokenPath}\nRun with --auth first.`);
+  }
+  let token = JSON.parse(fs.readFileSync(tokenPath, "utf8"));
+  const needsRefresh = !token.access_token || !token.expiry_date || Date.now() >= token.expiry_date - 60_000;
+  if (needsRefresh) {
+    token = await refreshAccessToken(client, token);
+    saveToken(tokenPath, token);
+  }
+  return token;
+}
+
+async function fetchMyChannel(accessToken) {
+  const res = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(`Failed to fetch YouTube channel (${res.status}): ${JSON.stringify(data)}`);
+  }
+  const ch = data.items?.[0];
+  if (!ch) {
+    throw new Error("No YouTube channel found for the authenticated account.");
+  }
+  return { id: ch.id, title: ch.snippet?.title || "(untitled)" };
+}
+
+function buildMetadataFromProps(args) {
+  let props = null;
+  if (args.props) {
+    props = JSON.parse(fs.readFileSync(args.props, "utf8"));
+  }
+
+  let chaptersText = "";
+  const candidateChapters =
+    args.chapters || (args.video ? args.video.replace(/\.[^.]+$/, ".chapters.txt") : "");
+  if (candidateChapters && fs.existsSync(candidateChapters)) {
+    chaptersText = fs.readFileSync(candidateChapters, "utf8").trim();
+  }
+
+  const meta = props?.meta || {};
+  const headline = props?.scenes?.hook?.headline || "";
+
+  let title = args.title;
+  if (!title && meta.toolName) {
+    const reading = meta.toolReading ? `（${meta.toolReading}）` : "";
+    const base = headline
+      ? `【ツール解説】${meta.toolName}${reading}｜${headline}`
+      : `【ツール解説】${meta.toolName}${reading} - ${meta.category || "ITツール紹介"}`;
+    title = base.slice(0, 100);
+  }
+  if (!title && args.video) {
+    title = path.basename(args.video, path.extname(args.video)).slice(0, 100);
+  }
+
+  let description = args.description;
+  if (!description) {
+    const lines = [];
+    if (meta.toolName) {
+      const reading = meta.toolReading ? `（${meta.toolReading}）` : "";
+      lines.push(`${meta.toolName}${reading}${headline ? ` — ${headline}` : ""}`);
+      lines.push("");
+    }
+    if (meta.reportUrl || meta.officialSite) {
+      lines.push("▼ 関連リンク");
+      if (meta.reportUrl) lines.push(`・調査レポート: ${meta.reportUrl}`);
+      if (meta.officialSite) lines.push(`・公式 / GitHub: ${meta.officialSite}`);
+      lines.push("");
+    }
+    if (chaptersText) {
+      lines.push("▼ チャプター");
+      lines.push(chaptersText);
+      lines.push("");
+    }
+    if (meta.category || meta.startingPrice) {
+      const badges = [];
+      if (meta.category) badges.push(`カテゴリ: ${meta.category}`);
+      if (meta.isOss) badges.push("OSS");
+      if (meta.startingPrice) badges.push(`料金: ${meta.startingPrice}`);
+      lines.push(badges.join(" / "));
+    }
+    description = lines.join("\n").trim().slice(0, 5000);
+  }
+
+  let tags = [];
+  if (args.tags) {
+    tags = args.tags
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } else if (meta.toolName) {
+    tags = [
+      meta.toolName,
+      meta.toolReading,
+      meta.category,
+      "ITツール解説",
+      "AIツール",
+      meta.isOss ? "OSS" : "",
+    ].filter(Boolean);
+  }
+
+  return { title, description, tags, chaptersLoaded: Boolean(chaptersText) };
+}
+
+async function uploadVideoResumable(accessToken, videoPath, snippet, status) {
+  const stat = fs.statSync(videoPath);
+  const initRes = await fetch(
+    "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Length": String(stat.size),
+        "X-Upload-Content-Type": "video/mp4",
+      },
+      body: JSON.stringify({ snippet, status }),
+    }
+  );
+  if (!initRes.ok) {
+    const errText = await initRes.text();
+    throw new Error(`Resumable upload init failed (${initRes.status}): ${errText}`);
+  }
+  const uploadUrl = initRes.headers.get("location");
+  if (!uploadUrl) {
+    throw new Error("Resumable upload init did not return a Location header.");
+  }
+
+  const fileBuffer = fs.readFileSync(videoPath);
+  const putRes = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "video/mp4",
+      "Content-Length": String(stat.size),
+    },
+    body: fileBuffer,
+  });
+  const data = await putRes.json();
+  if (!putRes.ok) {
+    throw new Error(`Video upload failed (${putRes.status}): ${JSON.stringify(data)}`);
+  }
+  return data;
+}
+
+async function uploadThumbnail(accessToken, videoId, thumbPath) {
+  const ext = path.extname(thumbPath).toLowerCase();
+  const mime = ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/png";
+  const buf = fs.readFileSync(thumbPath);
+  const res = await fetch(
+    `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": mime,
+        "Content-Length": String(buf.length),
+      },
+      body: buf,
+    }
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(`Thumbnail upload failed (${res.status}): ${JSON.stringify(data)}`);
+  }
+  return data;
+}
+
+async function runAuth(args) {
+  const client = loadClientConfig(args.clientSecret);
+  let code = "";
+
+  if (args.code) {
+    code = extractCode(args.code);
+  } else {
+    const authUrl = buildAuthUrl(client);
+    console.log("\n以下の URL をブラウザで開き、対象チャンネルを選択してアクセスを許可してください:\n");
+    console.log(authUrl);
+    console.log("");
+
+    if (args.manual) {
+      const pasted = await promptLine(
+        "許可後にリダイレクトされた URL（http://127.0.0.1:8787/...）または code を貼り付けてください: "
+      );
+      code = extractCode(pasted);
+    } else {
+      console.log(`ローカルコールバック待機中: ${REDIRECT_URI}`);
+      code = await waitForLocalCallback();
+    }
+  }
+
+  const token = await exchangeCodeForToken(client, code);
+  saveToken(args.tokenPath, token);
+
+  const channel = await fetchMyChannel(token.access_token);
+  console.log(`\n認証成功: ${channel.title} (${channel.id})`);
+  console.log(`トークン保存先: ${args.tokenPath}`);
+
+  if (args.channelId && channel.id !== args.channelId) {
+    console.warn(
+      `\n[警告] 認証されたチャンネル ID (${channel.id}) が指定された --channel-id (${args.channelId}) と一致しません。\n` +
+        `ブランドアカウントのチャンネルを選択して --auth を再実行してください。`
+    );
+    process.exitCode = 2;
+  }
+}
+
+async function runUpload(args) {
+  if (!args.video) {
+    throw new Error("--video <path.mp4> is required (or pass --auth to authenticate).");
+  }
+  if (!fs.existsSync(args.video)) {
+    throw new Error(`Video file not found: ${args.video}`);
+  }
+  if (!["private", "unlisted", "public"].includes(args.privacy)) {
+    throw new Error(`Invalid --privacy "${args.privacy}". Must be private, unlisted, or public.`);
+  }
+
+  const meta = buildMetadataFromProps(args);
+  const sizeMb = (fs.statSync(args.video).size / (1024 * 1024)).toFixed(2);
+
+  if (args.dryRun) {
+    console.log("=== YouTube Upload Dry Run ===");
+    console.log(`Video:       ${args.video} (${sizeMb} MB)`);
+    console.log(`ChannelGuard:${args.channelId || "(none)"}`);
+    console.log(`Privacy:     ${args.privacy}`);
+    console.log(`Category ID: ${args.categoryId}`);
+    console.log(`Language:    ${args.language}`);
+    console.log(`Chapters:    ${meta.chaptersLoaded ? "loaded" : "none"}`);
+    console.log(`Thumbnail:   ${args.thumbnail || "(none)"}`);
+    console.log(`Title:       ${meta.title}`);
+    console.log(`Tags:        ${meta.tags.join(", ")}`);
+    console.log("--- Description ---");
+    console.log(meta.description);
+    return;
+  }
+
+  const client = loadClientConfig(args.clientSecret);
+  const token = await getValidToken(client, args.tokenPath);
+  const channel = await fetchMyChannel(token.access_token);
+  console.log(`Authenticated channel: ${channel.title} (${channel.id})`);
+
+  if (args.channelId && channel.id !== args.channelId) {
+    throw new Error(
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}. Aborting upload.`
+    );
+  }
+
+  const snippet = {
+    title: meta.title,
+    description: meta.description,
+    tags: meta.tags,
+    categoryId: args.categoryId,
+    defaultLanguage: args.language,
+    defaultAudioLanguage: args.language,
+  };
+  const status = {
+    privacyStatus: args.privacy,
+    selfDeclaredMadeForKids: false,
+  };
+
+  console.log(`Uploading ${args.video} (${sizeMb} MB) as "${args.privacy}"...`);
+  const uploaded = await uploadVideoResumable(token.access_token, args.video, snippet, status);
+  const videoId = uploaded.id;
+  console.log(`\nUpload complete!`);
+  console.log(`  Video ID:   ${videoId}`);
+  console.log(`  Watch URL:  https://youtu.be/${videoId}`);
+  console.log(`  Studio URL: https://studio.youtube.com/video/${videoId}/edit`);
+
+  if (args.thumbnail) {
+    if (!fs.existsSync(args.thumbnail)) {
+      throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
+    }
+    await uploadThumbnail(token.access_token, videoId, args.thumbnail);
+    console.log(`  Thumbnail:  uploaded (${args.thumbnail})`);
+  }
+}
+
+async function main() {
+  const args = parseArgs(process.argv);
+  if (args.auth) {
+    await runAuth(args);
+  } else {
+    await runUpload(args);
+  }
+}
+
+main().catch((err) => {
+  console.error(`Error: ${err.message}`);
+  process.exit(1);
+});
