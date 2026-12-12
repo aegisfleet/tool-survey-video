@@ -18,7 +18,7 @@ import {useLoadFonts} from './fonts';
 import {SE_CHIME, SE_WHOOSH} from './se';
 import {THEME} from './theme';
 import {computeChapterTimings, computeLineTimings} from './timing';
-import {CharacterProfile, DialogueLine, SpeakerRole, ToolVideoProps} from './types';
+import {CharacterProfile, DialogueLine, ToolVideoProps, resolveCharacterAvatar} from './types';
 
 const SceneBox: React.FC<{children: React.ReactNode}> = ({children}) => {
   const frame = useCurrentFrame();
@@ -44,24 +44,25 @@ const SceneBox: React.FC<{children: React.ReactNode}> = ({children}) => {
   );
 };
 
-const getActiveSpeaker = (
+const getActiveDialogueLine = (
   frame: number,
   dialogue: DialogueLine[] = [],
   narrationOffset: number,
   narrationFrames: number,
-): SpeakerRole => {
+): DialogueLine | null => {
   const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames);
-  if (timings.length === 0) return 'lead';
+  if (timings.length === 0) return null;
   for (const t of timings) {
-    if (frame < t.startFrame + t.durationFrames) return t.line.speaker;
+    if (frame < t.startFrame + t.durationFrames) return t.line;
   }
-  return timings[timings.length - 1].line.speaker;
+  return timings[timings.length - 1].line;
 };
 
 const CharacterIntroCard: React.FC<{
   profile: CharacterProfile;
   active: boolean;
-}> = ({profile, active}) => {
+  emotion?: string;
+}> = ({profile, active, emotion}) => {
   return (
     <div
       style={{
@@ -91,7 +92,7 @@ const CharacterIntroCard: React.FC<{
         }}
       >
         <Img
-          src={staticFile(profile.avatar)}
+          src={staticFile(resolveCharacterAvatar(profile, active ? emotion : 'normal'))}
           style={{
             width: '100%',
             height: 455,
@@ -179,7 +180,8 @@ const IntroSlide: React.FC<{
 }> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
   const {intro} = props.scenes;
-  const speaking = getActiveSpeaker(frame, intro.dialogue, narrationOffset, narrationFrames);
+  const activeLine = getActiveDialogueLine(frame, intro.dialogue, narrationOffset, narrationFrames);
+  const speaking = activeLine?.speaker ?? 'lead';
 
   return (
     <AbsoluteFill>
@@ -217,8 +219,8 @@ const IntroSlide: React.FC<{
         </div>
 
         <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
-          <CharacterIntroCard profile={props.characters.lead} active={speaking === 'lead'} />
-          <CharacterIntroCard profile={props.characters.junior} active={speaking === 'junior'} />
+          <CharacterIntroCard profile={props.characters.lead} active={speaking === 'lead'} emotion={activeLine?.emotion} />
+          <CharacterIntroCard profile={props.characters.junior} active={speaking === 'junior'} emotion={activeLine?.emotion} />
         </div>
       </SceneBox>
     </AbsoluteFill>

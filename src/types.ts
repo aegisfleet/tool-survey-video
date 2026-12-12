@@ -4,9 +4,20 @@ export const FPS = 30;
 
 export type SpeakerRole = 'lead' | 'junior';
 
+export type CharacterEmotion =
+  | 'normal'
+  | 'explain'
+  | 'playful'
+  | 'caution'
+  | 'thinking'
+  | 'surprised'
+  | 'sparkle'
+  | (string & {});
+
 export type DialogueLine = {
   speaker: SpeakerRole;
   text: string;
+  emotion?: CharacterEmotion;
   audioFile?: string;
   durationSec?: number;
   pauseAfterSec?: number;
@@ -27,9 +38,20 @@ export type CharacterProfile = {
   bio?: string;
   catchphrase?: string;
   avatar: string;
+  avatars?: Record<string, string>;
   accentColor: string;
   ttsVoice?: string;
   ttsStyle?: string;
+};
+
+export const resolveCharacterAvatar = (
+  profile: CharacterProfile,
+  emotion?: string,
+): string => {
+  if (emotion && profile.avatars?.[emotion]) {
+    return profile.avatars[emotion];
+  }
+  return profile.avatars?.normal ?? profile.avatar;
 };
 
 export type FeatureItem = {

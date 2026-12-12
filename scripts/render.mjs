@@ -141,8 +141,18 @@ const probeSeconds = (stagedName) => {
 };
 
 // Stage media assets
-if (props.characters?.lead?.avatar) props.characters.lead.avatar = stage(props.characters.lead.avatar);
-if (props.characters?.junior?.avatar) props.characters.junior.avatar = stage(props.characters.junior.avatar);
+for (const role of ['lead', 'junior']) {
+  const ch = props.characters?.[role];
+  if (!ch) continue;
+  if (ch.avatar) ch.avatar = stage(ch.avatar);
+  if (ch.avatars && typeof ch.avatars === 'object') {
+    for (const [emo, file] of Object.entries(ch.avatars)) {
+      if (typeof file === 'string' && file.trim()) {
+        ch.avatars[emo] = stage(file);
+      }
+    }
+  }
+}
 if (props.scenes?.intro?.omniVideo) props.scenes.intro.omniVideo = stage(props.scenes.intro.omniVideo);
 if (props.scenes?.hook?.omniVideo) props.scenes.hook.omniVideo = stage(props.scenes.hook.omniVideo);
 if (props.scenes?.closing?.omniVideo) props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
