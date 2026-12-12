@@ -7,7 +7,8 @@
     "studio": "remotion studio src/index.ts",
     "parse": "node scripts/parse-report.mjs",
     "render": "node scripts/render.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "upload": "node scripts/upload-youtube.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",
