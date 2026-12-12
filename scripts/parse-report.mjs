@@ -164,6 +164,9 @@ const props = {
       catchphrase: '「そこは押さえておきましょう！」',
       avatar: 'characters/boss.png',
       accentColor: '#6366F1',
+      ttsVoice: 'Leda',
+      ttsStyle:
+        'Young, energetic, bright, and friendly 28-year-old Japanese female tech mentor. Clear articulation, upbeat natural pace, cheerful and reliable tone. Maintain consistent vocal pitch and energy throughout.',
     },
     junior: {
       name: '高橋 翔太',
@@ -174,6 +177,9 @@ const props = {
       catchphrase: '「えっ、そんなこともできるんですか？」',
       avatar: 'characters/junior.png',
       accentColor: '#0EA5E9',
+      ttsVoice: 'Puck',
+      ttsStyle:
+        'Energetic, curious, and polite 24-year-old Japanese male junior engineer. Bright, friendly tone, natural upbeat pace, expressive genuine reactions. Maintain consistent vocal pitch and energy throughout.',
     },
   },
   scenes: {

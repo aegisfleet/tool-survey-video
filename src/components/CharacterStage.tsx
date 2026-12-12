@@ -1,6 +1,7 @@
 import React from 'react';
 import {Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {THEME} from '../theme';
+import {computeLineTimings} from '../timing';
 import {CharacterProfile, DialogueLine} from '../types';
 
 export const CharacterStage: React.FC<{
@@ -12,21 +13,16 @@ export const CharacterStage: React.FC<{
   hideAvatars?: boolean;
 }> = ({lead, junior, dialogue = [], narrationOffset, narrationFrames, hideAvatars = false}) => {
   const frame = useCurrentFrame();
+  const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames);
 
-  // Distribute dialogue lines proportionally by character count across narrationFrames
   let activeLine: DialogueLine | null = null;
-  if (dialogue.length > 0) {
-    const totalChars = dialogue.reduce((s, l) => s + Math.max(1, l.text.length), 0);
-    const localFrame = Math.max(0, frame - narrationOffset);
-    let acc = 0;
-    activeLine = dialogue[dialogue.length - 1];
-    for (const line of dialogue) {
-      const span = (Math.max(1, line.text.length) / totalChars) * narrationFrames;
-      if (localFrame < acc + span) {
-        activeLine = line;
+  if (timings.length > 0) {
+    activeLine = timings[timings.length - 1].line;
+    for (const t of timings) {
+      if (frame < t.startFrame + t.durationFrames) {
+        activeLine = t.line;
         break;
       }
-      acc += span;
     }
   }
 

@@ -26,6 +26,9 @@ const DEFAULT_PROPS: ToolVideoProps = {
       catchphrase: '「そこは押さえておきましょう！」',
       avatar: 'characters/boss.png',
       accentColor: '#6366F1',
+      ttsVoice: 'Leda',
+      ttsStyle:
+        'Young, energetic, bright, and friendly 28-year-old Japanese female tech mentor. Clear articulation, upbeat natural pace, cheerful and reliable tone. Maintain consistent vocal pitch and energy throughout.',
     },
     junior: {
       name: '高橋 翔太',
@@ -36,6 +39,9 @@ const DEFAULT_PROPS: ToolVideoProps = {
       catchphrase: '「えっ、そんなこともできるんですか？」',
       avatar: 'characters/junior.png',
       accentColor: '#0EA5E9',
+      ttsVoice: 'Puck',
+      ttsStyle:
+        'Energetic, curious, and polite 24-year-old Japanese male junior engineer. Bright, friendly tone, natural upbeat pace, expressive genuine reactions. Maintain consistent vocal pitch and energy throughout.',
     },
   },
   scenes: {
@@ -135,7 +141,16 @@ export const RemotionRoot: React.FC = () => {
         durationInFrames={totalVideoFrames(computeChapterTimings())}
         defaultProps={DEFAULT_PROPS}
         calculateMetadata={({props}) => {
-          const chapters = computeChapterTimings(props.audio?.segmentDurations ?? []);
+          const dialogues = [
+            props.scenes?.intro?.dialogue,
+            props.scenes?.hook?.dialogue,
+            props.scenes?.problem?.dialogue,
+            props.scenes?.features?.dialogue,
+            props.scenes?.quickstart?.dialogue,
+            props.scenes?.evaluation?.dialogue,
+            props.scenes?.closing?.dialogue,
+          ];
+          const chapters = computeChapterTimings(props.audio?.segmentDurations ?? [], dialogues);
           return {
             durationInFrames: props.durationInFrames ?? totalVideoFrames(chapters),
           };

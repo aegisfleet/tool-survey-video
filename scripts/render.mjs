@@ -39,20 +39,61 @@ const propsAbs = path.resolve(propsPath);
 const props = JSON.parse(fs.readFileSync(propsAbs, 'utf8'));
 fs.mkdirSync(stagedDir, {recursive: true});
 
-const stage = (value) => {
-  if (typeof value !== 'string' || value.trim().length === 0) return value;
+const resolveExistingFile = (value) => {
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
   const candidates = [
     value,
     path.resolve(path.dirname(propsAbs), value),
     path.resolve(process.cwd(), value),
+    path.resolve(publicDir, value),
   ];
-  const found = candidates.find(
-    (c) => path.isAbsolute(c) && fs.existsSync(c) && fs.statSync(c).isFile(),
+  return (
+    candidates.find((c) => path.isAbsolute(c) && fs.existsSync(c) && fs.statSync(c).isFile()) ??
+    null
   );
-  if (!found) return value; // already relative to public/
+};
+
+const stage = (value) => {
+  if (typeof value !== 'string' || value.trim().length === 0) return value;
+  const found = resolveExistingFile(value);
+  if (!found) return value;
   const hash = createHash('sha1').update(found).digest('hex').slice(0, 8);
   const name = `${hash}-${path.basename(found)}`;
   fs.copyFileSync(found, path.join(stagedDir, name));
+  return `staged/${name}`;
+};
+
+// Normalize speech clips to uniform loudness (-16 LUFS, 24kHz mono WAV) so per-line clips match seamlessly.
+const stageNormalizedSpeech = (value) => {
+  if (typeof value !== 'string' || value.trim().length === 0) return value;
+  const found = resolveExistingFile(value);
+  if (!found) return value;
+  const hash = createHash('sha1').update(found).digest('hex').slice(0, 8);
+  const base = path.basename(found, path.extname(found));
+  const name = `${hash}-${base}-norm.wav`;
+  const dest = path.join(stagedDir, name);
+  const res = spawnSync(
+    'ffmpeg',
+    [
+      '-y',
+      '-i',
+      found,
+      '-af',
+      'loudnorm=I=-16:TP=-1.5:LRA=11',
+      '-ar',
+      '24000',
+      '-ac',
+      '1',
+      '-c:a',
+      'pcm_s16le',
+      dest,
+    ],
+    {encoding: 'utf8'},
+  );
+  if (res.status !== 0 || !fs.existsSync(dest)) {
+    fs.copyFileSync(found, path.join(stagedDir, `${hash}-${path.basename(found)}`));
+    return `staged/${hash}-${path.basename(found)}`;
+  }
   return `staged/${name}`;
 };
 
@@ -95,34 +136,80 @@ if (props.audio?.bgm) props.audio.bgm = stage(props.audio.bgm);
 
 const isStill = comp === 'ToolThumbnail';
 const FPS = 30;
+const DEFAULT_LINE_PAUSE_SEC = 0.28;
 const CHAPTER_DEFS = [
-  {label: 'オープニング・キャラ紹介', defaultSeconds: 15, minSeconds: 8, offset: 12, pad: 0.8},
-  {label: '概要・結論', defaultSeconds: 18, minSeconds: 8, offset: 10, pad: 0.8},
-  {label: '課題と流れ', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
-  {label: '主要機能と仕組み', defaultSeconds: 26, minSeconds: 12, offset: 10, pad: 0.9},
-  {label: 'クイックスタート', defaultSeconds: 20, minSeconds: 10, offset: 10, pad: 0.8},
-  {label: '強みと注意点（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
-  {label: 'まとめ・レポート案内', defaultSeconds: 16, minSeconds: 8, offset: 10, pad: 1.2},
+  {id: 'intro', label: 'オープニング・キャラ紹介', defaultSeconds: 15, minSeconds: 8, offset: 12, pad: 0.8},
+  {id: 'hook', label: '概要・結論', defaultSeconds: 18, minSeconds: 8, offset: 10, pad: 0.8},
+  {id: 'problem', label: '課題と流れ', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
+  {id: 'features', label: '主要機能と仕組み', defaultSeconds: 26, minSeconds: 12, offset: 10, pad: 0.9},
+  {id: 'quickstart', label: 'クイックスタート', defaultSeconds: 20, minSeconds: 10, offset: 10, pad: 0.8},
+  {id: 'evaluation', label: '強みと注意点（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
+  {id: 'closing', label: 'まとめ・レポート案内', defaultSeconds: 16, minSeconds: 8, offset: 10, pad: 1.2},
 ];
 
 let chaptersTxt = '';
 if (!isStill) {
+  // Stage & loudness-normalize per-line dialogue audio if present
+  for (const def of CHAPTER_DEFS) {
+    const dialogue = props.scenes?.[def.id]?.dialogue;
+    if (!Array.isArray(dialogue)) continue;
+    for (const line of dialogue) {
+      if (line.audioFile) {
+        line.audioFile = stageNormalizedSpeech(line.audioFile);
+        const probed = probeSeconds(line.audioFile);
+        if (probed != null) line.durationSec = probed;
+      }
+    }
+  }
+
+  // Fallback chapter-level narration segments
   if (Array.isArray(props.audio?.narrationSegments)) {
-    props.audio.narrationSegments = props.audio.narrationSegments.map((s) => (s ? stage(s) : null));
+    props.audio.narrationSegments = props.audio.narrationSegments.map((s) =>
+      s ? stageNormalizedSpeech(s) : null,
+    );
     props.audio.segmentDurations = props.audio.narrationSegments.map((s) =>
       s ? probeSeconds(s) : null,
     );
   }
+
   const durs = props.audio?.segmentDurations ?? [];
   let cursor = 0;
   const lines = [];
   for (let i = 0; i < CHAPTER_DEFS.length; i++) {
     const def = CHAPTER_DEFS[i];
-    const sec = durs[i];
-    const frames =
-      typeof sec === 'number' && sec > 0
-        ? Math.max(Math.round(def.minSeconds * FPS), def.offset + Math.ceil(sec * FPS) + Math.round(def.pad * FPS))
-        : Math.round(def.defaultSeconds * FPS);
+    const dialogue = props.scenes?.[def.id]?.dialogue;
+    const hasPerLine =
+      Array.isArray(dialogue) &&
+      dialogue.length > 0 &&
+      dialogue.some((l) => typeof l.durationSec === 'number' && l.durationSec > 0);
+
+    let frames;
+    if (hasPerLine) {
+      let narrationFrames = 0;
+      for (let j = 0; j < dialogue.length; j++) {
+        const l = dialogue[j];
+        const sec =
+          typeof l.durationSec === 'number' && l.durationSec > 0
+            ? l.durationSec
+            : Math.max(1.8, l.text.length * 0.14);
+        const pauseSec = j < dialogue.length - 1 ? (l.pauseAfterSec ?? DEFAULT_LINE_PAUSE_SEC) : 0;
+        narrationFrames += Math.ceil(sec * FPS) + Math.round(pauseSec * FPS);
+      }
+      frames = Math.max(
+        Math.round(def.minSeconds * FPS),
+        def.offset + narrationFrames + Math.round(def.pad * FPS),
+      );
+    } else {
+      const sec = durs[i];
+      frames =
+        typeof sec === 'number' && sec > 0
+          ? Math.max(
+              Math.round(def.minSeconds * FPS),
+              def.offset + Math.ceil(sec * FPS) + Math.round(def.pad * FPS),
+            )
+          : Math.round(def.defaultSeconds * FPS);
+    }
+
     const totalSec = Math.floor(cursor / FPS);
     const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
     const ss = String(totalSec % 60).padStart(2, '0');

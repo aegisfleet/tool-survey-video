@@ -7,6 +7,16 @@ export type SpeakerRole = 'lead' | 'junior';
 export type DialogueLine = {
   speaker: SpeakerRole;
   text: string;
+  audioFile?: string;
+  durationSec?: number;
+  pauseAfterSec?: number;
+};
+
+export type LineTiming = {
+  line: DialogueLine;
+  startFrame: number;
+  audioFrames: number;
+  durationFrames: number;
 };
 
 export type CharacterProfile = {
@@ -18,6 +28,8 @@ export type CharacterProfile = {
   catchphrase?: string;
   avatar: string;
   accentColor: string;
+  ttsVoice?: string;
+  ttsStyle?: string;
 };
 
 export type FeatureItem = {
