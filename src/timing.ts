@@ -1,6 +1,7 @@
-import {ChapterId, ChapterTiming, DialogueLine, FPS, LineTiming} from './types';
+import {ChapterId, ChapterTiming, DialogueLine, FPS, LineTiming, MAX_SHORTS_SEC} from './types';
 
 export const DEFAULT_LINE_PAUSE_SEC = 0.28;
+export const DEFAULT_SHORTS_LINE_PAUSE_SEC = 0.16;
 export const DEFAULT_OPENER_SEC = 2.8;
 export const DEFAULT_ENDING_SEC = 4.5;
 
@@ -33,7 +34,7 @@ export const hasPerLineDurations = (dialogue?: DialogueLine[]): boolean =>
   dialogue.length > 0 &&
   dialogue.some((l) => typeof l.durationSec === 'number' && Number.isFinite(l.durationSec) && l.durationSec > 0);
 
-export const computeDialogueFrames = (dialogue: DialogueLine[]): number => {
+export const computeDialogueFrames = (dialogue: DialogueLine[], defaultPauseSec = DEFAULT_LINE_PAUSE_SEC): number => {
   let total = 0;
   for (let i = 0; i < dialogue.length; i++) {
     const line = dialogue[i];
@@ -42,7 +43,7 @@ export const computeDialogueFrames = (dialogue: DialogueLine[]): number => {
         ? line.durationSec
         : Math.max(1.8, line.text.length * 0.14);
     const audioFrames = Math.ceil(sec * FPS);
-    const pauseSec = i < dialogue.length - 1 ? (line.pauseAfterSec ?? DEFAULT_LINE_PAUSE_SEC) : 0;
+    const pauseSec = i < dialogue.length - 1 ? (line.pauseAfterSec ?? defaultPauseSec) : 0;
     const pauseFrames = Math.round(pauseSec * FPS);
     total += audioFrames + pauseFrames;
   }
@@ -53,6 +54,7 @@ export const computeLineTimings = (
   dialogue: DialogueLine[] = [],
   narrationOffset: number,
   narrationFrames: number,
+  defaultPauseSec = DEFAULT_LINE_PAUSE_SEC,
 ): LineTiming[] => {
   if (dialogue.length === 0) return [];
 
@@ -64,7 +66,7 @@ export const computeLineTimings = (
           ? line.durationSec
           : Math.max(1.8, line.text.length * 0.14);
       const audioFrames = Math.ceil(sec * FPS);
-      const pauseSec = i < dialogue.length - 1 ? (line.pauseAfterSec ?? DEFAULT_LINE_PAUSE_SEC) : 0;
+      const pauseSec = i < dialogue.length - 1 ? (line.pauseAfterSec ?? defaultPauseSec) : 0;
       const pauseFrames = Math.round(pauseSec * FPS);
       const durationFrames = audioFrames + pauseFrames;
       const item: LineTiming = {
@@ -183,3 +185,87 @@ export const formatTimestamp = (frames: number): string => {
 
 export const buildYouTubeChapters = (chapters: ChapterTiming[]): string =>
   chapters.map((c) => `${formatTimestamp(c.from)} ${c.label}`).join('\n');
+
+export type ShortsChapterId = 'hook' | 'problem' | 'features' | 'quickstart' | 'evaluation' | 'closing';
+
+const SHORTS_CHAPTER_DEFS: {
+  id: ShortsChapterId;
+  label: string;
+  defaultSeconds: number;
+  minSeconds: number;
+  narrationOffsetFrames: number;
+  tailPadSeconds: number;
+}[] = [
+  {id: 'hook', label: '概要・結論', defaultSeconds: 15, minSeconds: 6, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
+  {id: 'problem', label: '課題と解決', defaultSeconds: 18, minSeconds: 8, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
+  {id: 'features', label: '主要機能', defaultSeconds: 22, minSeconds: 8, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
+  {id: 'quickstart', label: 'クイックスタート', defaultSeconds: 16, minSeconds: 6, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
+  {id: 'evaluation', label: '強みと注意点', defaultSeconds: 20, minSeconds: 8, narrationOffsetFrames: 4, tailPadSeconds: 0.35},
+  {id: 'closing', label: 'まとめ・本編案内', defaultSeconds: 12, minSeconds: 6, narrationOffsetFrames: 4, tailPadSeconds: 0.45},
+];
+
+// Trim priority when total exceeds YouTube Shorts 3-minute hard cap (175s safety ceiling)
+const SHORTS_DROP_ORDER: ShortsChapterId[] = ['quickstart', 'problem', 'closing'];
+
+export const computeShortsChapterTimings = (
+  dialoguesById: Partial<Record<ShortsChapterId, DialogueLine[] | undefined>>,
+  options?: {openerSec?: number | null; maxSeconds?: number},
+): ChapterTiming[] => {
+  const maxFrames = Math.round((options?.maxSeconds ?? MAX_SHORTS_SEC) * FPS);
+  const included = new Set<ShortsChapterId>(SHORTS_CHAPTER_DEFS.map((d) => d.id));
+
+  const build = (): ChapterTiming[] => {
+    const chapters: ChapterTiming[] = [];
+    let cursor = 0;
+
+    if (typeof options?.openerSec === 'number' && options.openerSec > 0) {
+      const durationInFrames = Math.round(options.openerSec * FPS);
+      chapters.push({
+        id: 'opener',
+        label: '冒頭フック',
+        from: cursor,
+        durationInFrames,
+        narrationOffset: 0,
+        narrationFrames: 0,
+      });
+      cursor += durationInFrames;
+    }
+
+    for (const def of SHORTS_CHAPTER_DEFS) {
+      if (!included.has(def.id)) continue;
+      const dialogue = dialoguesById[def.id];
+      const usePerLine = hasPerLineDurations(dialogue);
+      let narrationFrames: number;
+      let durationInFrames: number;
+      if (usePerLine && dialogue) {
+        narrationFrames = computeDialogueFrames(dialogue, DEFAULT_SHORTS_LINE_PAUSE_SEC);
+        durationInFrames = Math.max(
+          Math.round(def.minSeconds * FPS),
+          def.narrationOffsetFrames + narrationFrames + Math.round(def.tailPadSeconds * FPS),
+        );
+      } else {
+        narrationFrames =
+          Math.round((def.defaultSeconds - def.tailPadSeconds) * FPS) - def.narrationOffsetFrames;
+        durationInFrames = Math.round(def.defaultSeconds * FPS);
+      }
+      chapters.push({
+        id: def.id,
+        label: def.label,
+        from: cursor,
+        durationInFrames,
+        narrationOffset: def.narrationOffsetFrames,
+        narrationFrames,
+      });
+      cursor += durationInFrames;
+    }
+    return chapters;
+  };
+
+  let chapters = build();
+  for (const dropId of SHORTS_DROP_ORDER) {
+    if (totalVideoFrames(chapters) <= maxFrames) break;
+    included.delete(dropId);
+    chapters = build();
+  }
+  return chapters;
+};

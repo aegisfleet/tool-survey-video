@@ -1,0 +1,1117 @@
+import React from 'react';
+import {
+  AbsoluteFill,
+  Audio,
+  Img,
+  OffthreadVideo,
+  Sequence,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
+import {
+  DEFAULT_OPENER_SEC,
+  DEFAULT_SHORTS_LINE_PAUSE_SEC,
+  computeLineTimings,
+  computeShortsChapterTimings,
+  totalVideoFrames,
+} from './timing';
+import {
+  CharacterProfile,
+  DialogueLine,
+  FPS,
+  LineTiming,
+  SeAudioConfig,
+  ToolVideoProps,
+} from './types';
+
+const FONT = '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+const MONO = '"JetBrains Mono", "Fira Code", ui-monospace, monospace';
+
+const S = {
+  bg: '#121316',
+  surface: '#1B1D23',
+  surfaceHigh: '#22252E',
+  border: '#2E323D',
+  borderBright: '#3F4554',
+  text: '#F3F4F6',
+  textSub: '#C5CAD6',
+  textMuted: '#8B92A5',
+  accent: '#F59E0B',
+  accentSoft: 'rgba(245, 158, 11, 0.14)',
+  accentBorder: 'rgba(245, 158, 11, 0.55)',
+  ok: '#34D399',
+  okSoft: 'rgba(52, 211, 153, 0.12)',
+  okBorder: 'rgba(52, 211, 153, 0.45)',
+  ng: '#F87171',
+  ngSoft: 'rgba(248, 113, 113, 0.12)',
+  ngBorder: 'rgba(248, 113, 113, 0.45)',
+  cyan: '#38BDF8',
+};
+
+const assetSrc = (p?: string): string | null => {
+  if (!p) return null;
+  if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('data:')) return p;
+  return staticFile(p.replace(/^\/+/, ''));
+};
+
+const resolveSe = (se: SeAudioConfig | undefined, key: keyof SeAudioConfig, fallback: string) =>
+  assetSrc(se?.[key] ?? fallback);
+
+const resolveAvatar = (ch: CharacterProfile, emotion?: string): string | null => {
+  const byEmo = emotion && ch.avatars ? ch.avatars[emotion] : undefined;
+  return assetSrc(byEmo || ch.avatar);
+};
+
+const activeLineAt = (timings: LineTiming[], localFrame: number): {index: number; item: LineTiming | null} => {
+  for (let i = 0; i < timings.length; i++) {
+    const t = timings[i];
+    if (localFrame >= t.startFrame && localFrame < t.startFrame + t.durationFrames) {
+      return {index: i, item: t};
+    }
+  }
+  if (timings.length > 0 && localFrame >= timings[timings.length - 1].startFrame) {
+    return {index: timings.length - 1, item: timings[timings.length - 1]};
+  }
+  return {index: 0, item: timings[0] ?? null};
+};
+
+// Vertical Shorts Background (9:16 Studio Minimal Dark)
+const ShortsBackdrop: React.FC<{omniVideo?: string}> = ({omniVideo}) => {
+  const vSrc = assetSrc(omniVideo);
+  return (
+    <AbsoluteFill style={{backgroundColor: S.bg, overflow: 'hidden'}}>
+      {vSrc ? (
+        <>
+          <OffthreadVideo
+            src={vSrc}
+            muted
+            style={{width: '100%', height: '100%', objectFit: 'cover', opacity: 0.22}}
+          />
+          <AbsoluteFill
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(18,19,22,0.88) 0%, rgba(18,19,22,0.78) 55%, rgba(18,19,22,0.96) 100%)',
+            }}
+          />
+        </>
+      ) : (
+        <AbsoluteFill
+          style={{
+            background:
+              'radial-gradient(circle at 50% 18%, rgba(245,158,11,0.10) 0%, rgba(18,19,22,0) 52%), linear-gradient(180deg, #14161B 0%, #121316 65%, #0D0E11 100%)',
+          }}
+        />
+      )}
+    </AbsoluteFill>
+  );
+};
+
+// Top Header inside Shorts Safe Zone (top: 112px)
+const ShortsHeader: React.FC<{
+  meta: ToolVideoProps['meta'];
+  stepLabel: string;
+  stepNum: string;
+}> = ({meta, stepLabel, stepNum}) => (
+  <div
+    style={{
+      position: 'absolute',
+      top: 108,
+      left: 44,
+      right: 44,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 16,
+      zIndex: 10,
+    }}
+  >
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        backgroundColor: 'rgba(27, 29, 35, 0.92)',
+        border: `1.5px solid ${S.accentBorder}`,
+        borderRadius: 999,
+        padding: '10px 22px',
+      }}
+    >
+      <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.accent}} />
+      <span style={{fontSize: 22, fontWeight: 800, color: S.accent, letterSpacing: '0.06em'}}>
+        {stepNum}
+      </span>
+      <span style={{fontSize: 22, fontWeight: 700, color: S.text}}>{stepLabel}</span>
+    </div>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        backgroundColor: 'rgba(27, 29, 35, 0.92)',
+        border: `1.5px solid ${S.border}`,
+        borderRadius: 999,
+        padding: '10px 20px',
+      }}
+    >
+      <span style={{fontSize: 22, fontWeight: 800, color: S.text}}>{meta.toolName}</span>
+      {meta.isOss && (
+        <span style={{fontSize: 18, fontWeight: 800, color: S.ok}}>OSS</span>
+      )}
+      {meta.startingPrice && (
+        <span style={{fontSize: 18, fontWeight: 700, color: S.textSub}}>{meta.startingPrice}</span>
+      )}
+    </div>
+  </div>
+);
+
+// Shorts Character + Subtitle Dock (strictly above 320px bottom Shorts UI safe zone!)
+const ShortsDialogueDock: React.FC<{
+  characters: ToolVideoProps['characters'];
+  activeLine: DialogueLine | null;
+  localFrame: number;
+  lineStartFrame: number;
+}> = ({characters, activeLine, localFrame, lineStartFrame}) => {
+  const {fps} = useVideoConfig();
+  const speaker = activeLine?.speaker ?? 'lead';
+  const isLead = speaker === 'lead';
+  const ch = isLead ? characters.lead : characters.junior;
+  const leadSrc = resolveAvatar(characters.lead, isLead ? activeLine?.emotion : 'normal');
+  const juniorSrc = resolveAvatar(characters.junior, !isLead ? activeLine?.emotion : 'normal');
+
+  const pop = spring({
+    frame: Math.max(0, localFrame - lineStartFrame),
+    fps,
+    config: {damping: 16, stiffness: 200},
+  });
+  const bounceY = Math.sin((localFrame - lineStartFrame) * 0.25) * 3;
+  const accentColor = isLead ? S.accent : S.cyan;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: 36,
+        right: 92, // keep clear of YouTube Shorts right-side action buttons
+        bottom: 330, // keep clear of YouTube Shorts bottom handle/title/description overlay
+        zIndex: 25,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+      }}
+    >
+      {/* Characters row */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          padding: '0 8px',
+          height: 220,
+        }}
+      >
+        <div
+          style={{
+            width: 220,
+            height: 220,
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+            opacity: isLead ? 1 : 0.42,
+            transform: `scale(${isLead ? 1.04 : 0.92}) translateY(${isLead ? bounceY : 8}px)`,
+            transition: 'opacity 150ms ease',
+          }}
+        >
+          {leadSrc && (
+            <Img
+              src={leadSrc}
+              style={{maxHeight: 220, maxWidth: 220, objectFit: 'contain'}}
+            />
+          )}
+        </div>
+        <div
+          style={{
+            width: 220,
+            height: 220,
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+            opacity: !isLead ? 1 : 0.42,
+            transform: `scale(${!isLead ? 1.04 : 0.92}) translateY(${!isLead ? bounceY : 8}px)`,
+            transition: 'opacity 150ms ease',
+          }}
+        >
+          {juniorSrc && (
+            <Img
+              src={juniorSrc}
+              style={{maxHeight: 220, maxWidth: 220, objectFit: 'contain'}}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Subtitle card */}
+      {activeLine && (
+        <div
+          style={{
+            backgroundColor: 'rgba(18, 20, 26, 0.95)',
+            border: `2px solid ${accentColor}`,
+            borderLeft: `10px solid ${accentColor}`,
+            borderRadius: 20,
+            padding: '20px 26px',
+            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
+            transform: `translateY(${interpolate(pop, [0, 1], [10, 0])}px)`,
+          }}
+        >
+          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10}}>
+            <span
+              style={{
+                backgroundColor: accentColor,
+                color: '#111216',
+                fontSize: 21,
+                fontWeight: 900,
+                padding: '3px 14px',
+                borderRadius: 8,
+              }}
+            >
+              {ch.name}
+            </span>
+            <span style={{fontSize: 20, fontWeight: 600, color: S.textMuted}}>
+              {ch.roleLabel}
+            </span>
+          </div>
+          <div
+            style={{
+              fontSize: 34,
+              lineHeight: 1.42,
+              fontWeight: 800,
+              color: S.text,
+              letterSpacing: '0.01em',
+            }}
+          >
+            {activeLine.text}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Cut-in banner overlay for Shorts
+const ShortsCutIn: React.FC<{line: DialogueLine | null; localFrame: number; lineStartFrame: number}> = ({
+  line,
+  localFrame,
+  lineStartFrame,
+}) => {
+  const {fps} = useVideoConfig();
+  if (!line?.cutIn) return null;
+  const rel = localFrame - lineStartFrame;
+  if (rel < 0 || rel > 52) return null;
+  const prog = spring({frame: rel, fps, config: {damping: 14, stiffness: 220}});
+  const fade = interpolate(rel, [40, 52], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const tone = line.cutIn.tone ?? 'accent';
+  const bg = tone === 'warning' ? S.ng : tone === 'ok' ? S.ok : S.accent;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 230,
+        left: 44,
+        right: 44,
+        zIndex: 40,
+        display: 'flex',
+        justifyContent: 'center',
+        opacity: fade,
+        transform: `scale(${interpolate(prog, [0, 1], [0.85, 1])})`,
+      }}
+    >
+      <div
+        style={{
+          backgroundColor: bg,
+          color: '#111216',
+          fontSize: 30,
+          fontWeight: 900,
+          padding: '12px 30px',
+          borderRadius: 14,
+          boxShadow: '0 10px 28px rgba(0,0,0,0.45)',
+          letterSpacing: '0.03em',
+        }}
+      >
+        {line.cutIn.text}
+      </div>
+    </div>
+  );
+};
+
+// Vertical Opener Scene (2.8s high-impact Shorts hook)
+const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: number}> = ({
+  props,
+  durationInFrames,
+}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const opener = props.scenes.opener;
+  const phase2Start = Math.round(durationInFrames * (opener?.audioSwitchRatio ?? 0.46));
+  const isPhase2 = frame >= phase2Start;
+  const pop = spring({
+    frame: isPhase2 ? frame - phase2Start : frame,
+    fps,
+    config: {damping: 14, stiffness: 220},
+  });
+  const leadSrc = resolveAvatar(props.characters.lead, isPhase2 ? 'explain' : 'caution');
+  const juniorSrc = resolveAvatar(props.characters.junior, isPhase2 ? 'sparkle' : 'surprised');
+
+  return (
+    <AbsoluteFill style={{fontFamily: FONT}}>
+      <ShortsBackdrop omniVideo={opener?.omniVideo} />
+      <div
+        style={{
+          position: 'absolute',
+          top: 150,
+          left: 48,
+          right: 48,
+          bottom: 340,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: 32,
+          textAlign: 'center',
+        }}
+      >
+        <div
+          style={{
+            backgroundColor: isPhase2 ? S.okSoft : S.ngSoft,
+            border: `2px solid ${isPhase2 ? S.ok : S.ng}`,
+            color: isPhase2 ? S.ok : S.ng,
+            fontSize: 30,
+            fontWeight: 900,
+            padding: '10px 32px',
+            borderRadius: 999,
+            letterSpacing: '0.08em',
+          }}
+        >
+          {isPhase2 ? (opener?.okLabel ?? 'OK！結論から') : (opener?.ngLabel ?? 'NG パターン')}
+        </div>
+
+        <div
+          style={{
+            fontSize: isPhase2 ? 64 : 56,
+            lineHeight: 1.28,
+            fontWeight: 900,
+            color: S.text,
+            transform: `scale(${interpolate(pop, [0, 1], [0.9, 1])})`,
+            padding: '0 12px',
+          }}
+        >
+          {isPhase2
+            ? (opener?.okConclusion ?? props.meta.toolName)
+            : (opener?.ngQuestion ?? props.scenes.hook.headline)}
+        </div>
+
+        {isPhase2 && (
+          <div
+            style={{
+              backgroundColor: S.accentSoft,
+              border: `2px solid ${S.accentBorder}`,
+              borderRadius: 20,
+              padding: '18px 30px',
+              fontSize: 34,
+              fontWeight: 800,
+              color: S.accent,
+            }}
+          >
+            {opener?.okSubtext ?? props.scenes.hook.subheadline}
+          </div>
+        )}
+
+        <div style={{display: 'flex', gap: 36, marginTop: 24, alignItems: 'flex-end'}}>
+          {leadSrc && <Img src={leadSrc} style={{height: 300, objectFit: 'contain'}} />}
+          {juniorSrc && <Img src={juniorSrc} style={{height: 300, objectFit: 'contain'}} />}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// Vertical Hook Slide
+const ShortsHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
+  const {meta, scenes} = props;
+  const highlights = (scenes.hook.highlights ?? []).slice(0, 3);
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 210,
+        left: 44,
+        right: 92,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 24,
+      }}
+    >
+      <div
+        style={{
+          fontSize: 64,
+          fontWeight: 900,
+          color: S.text,
+          lineHeight: 1.15,
+          letterSpacing: '-0.02em',
+        }}
+      >
+        {meta.toolName}
+      </div>
+      <div
+        style={{
+          fontSize: 36,
+          fontWeight: 800,
+          color: S.accent,
+          lineHeight: 1.35,
+        }}
+      >
+        {scenes.hook.headline}
+      </div>
+      <div
+        style={{
+          fontSize: 26,
+          fontWeight: 600,
+          color: S.textSub,
+          lineHeight: 1.45,
+        }}
+      >
+        {scenes.hook.subheadline}
+      </div>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 16, marginTop: 8}}>
+        {highlights.map((h, i) => (
+          <div
+            key={i}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 16,
+              backgroundColor: S.surface,
+              border: `1.5px solid ${S.border}`,
+              borderLeft: `6px solid ${S.accent}`,
+              borderRadius: 16,
+              padding: '20px 24px',
+            }}
+          >
+            <span style={{fontSize: 28, fontWeight: 900, color: S.accent}}>0{i + 1}</span>
+            <span style={{fontSize: 29, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+              {h}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Vertical Problem -> Solution Slide
+const ShortsProblemSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueLine | null; activeIndex: number}> = ({
+  props,
+  activeLine,
+  activeIndex,
+}) => {
+  const {problem} = props.scenes;
+  const focus = activeLine?.focus;
+  const focusPain = focus ? focus === 'pain' || focus === 'left' : activeIndex === 0;
+  const focusSolution = focus ? focus === 'solution' || focus === 'right' : activeIndex >= 1;
+  const both = focus === 'both' || (!focusPain && !focusSolution);
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 205,
+        left: 44,
+        right: 92,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 20,
+      }}
+    >
+      <div style={{fontSize: 38, fontWeight: 900, color: S.text, lineHeight: 1.25}}>
+        {problem.title}
+      </div>
+
+      {/* Top card: Pain Points */}
+      <div
+        style={{
+          backgroundColor: S.surface,
+          border: `2px solid ${focusPain || both ? S.ng : S.border}`,
+          borderRadius: 20,
+          padding: '20px 24px',
+          opacity: focusPain || both ? 1 : 0.35,
+          filter: focusPain || both ? 'none' : 'blur(1.5px)',
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-block',
+            backgroundColor: S.ngSoft,
+            border: `1px solid ${S.ngBorder}`,
+            color: S.ng,
+            fontSize: 20,
+            fontWeight: 800,
+            padding: '4px 14px',
+            borderRadius: 8,
+            marginBottom: 14,
+          }}
+        >
+          {problem.ngLabel ?? 'NG · 従来の課題'}
+        </div>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+          {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
+            <div key={i} style={{display: 'flex', gap: 12, fontSize: 26, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+              <span style={{color: S.ng}}>✕</span>
+              <span>{p}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom card: Solution Steps */}
+      <div
+        style={{
+          backgroundColor: S.surface,
+          border: `2px solid ${focusSolution || both ? S.ok : S.border}`,
+          borderRadius: 20,
+          padding: '20px 24px',
+          opacity: focusSolution || both ? 1 : 0.35,
+          filter: focusSolution || both ? 'none' : 'blur(1.5px)',
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-block',
+            backgroundColor: S.okSoft,
+            border: `1px solid ${S.okBorder}`,
+            color: S.ok,
+            fontSize: 20,
+            fontWeight: 800,
+            padding: '4px 14px',
+            borderRadius: 8,
+            marginBottom: 14,
+          }}
+        >
+          OK · {props.meta.toolName} のアプローチ
+        </div>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+          {(problem.solutionSteps ?? []).slice(0, 4).map((step, i) => (
+            <div key={i} style={{display: 'flex', gap: 12, fontSize: 25, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+              <span style={{color: S.accent, fontWeight: 900}}>{i + 1}.</span>
+              <span>{step}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Vertical Features Slide
+const ShortsFeaturesSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueLine | null; activeIndex: number}> = ({
+  props,
+  activeLine,
+  activeIndex,
+}) => {
+  const {features} = props.scenes;
+  const focus = activeLine?.focus;
+  const isActive = (idx: number): boolean => {
+    if (focus === 'both') return true;
+    if (focus === 'feature-0') return idx === 0;
+    if (focus === 'feature-1') return idx === 1;
+    if (focus === 'feature-2') return idx === 2;
+    if (focus === 'features-0-1') return idx === 0 || idx === 1;
+    if (activeIndex === 0) return idx === 0;
+    if (activeIndex === 1) return idx === 1;
+    return idx === 2 || activeIndex >= 2;
+  };
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 205,
+        left: 44,
+        right: 92,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 18,
+      }}
+    >
+      <div style={{fontSize: 38, fontWeight: 900, color: S.text, lineHeight: 1.25}}>
+        {features.title}
+      </div>
+
+      {(features.items ?? []).slice(0, 3).map((item, i) => {
+        const lit = isActive(i);
+        return (
+          <div
+            key={i}
+            style={{
+              backgroundColor: lit ? S.surfaceHigh : S.surface,
+              border: `2px solid ${lit ? S.accent : S.border}`,
+              borderRadius: 18,
+              padding: '20px 24px',
+              opacity: lit ? 1 : 0.42,
+            }}
+          >
+            <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8}}>
+              <span
+                style={{
+                  backgroundColor: lit ? S.accent : S.border,
+                  color: lit ? '#111216' : S.textSub,
+                  fontSize: 20,
+                  fontWeight: 900,
+                  padding: '2px 12px',
+                  borderRadius: 8,
+                }}
+              >
+                0{i + 1}
+              </span>
+              <span style={{fontSize: 29, fontWeight: 800, color: S.text}}>{item.title}</span>
+            </div>
+            <div style={{fontSize: 24, fontWeight: 600, color: S.textSub, lineHeight: 1.4}}>
+              {item.summary}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// Vertical Quickstart Slide
+const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueLine | null}> = ({
+  props,
+  activeLine,
+}) => {
+  const {quickstart} = props.scenes;
+  const focus = activeLine?.focus;
+  const focusCmd = focus === 'commands' || focus === 'right';
+  const focusPre = focus === 'prerequisites' || focus === 'left';
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 205,
+        left: 44,
+        right: 92,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 20,
+      }}
+    >
+      <div style={{fontSize: 38, fontWeight: 900, color: S.text}}>{quickstart.title}</div>
+
+      <div
+        style={{
+          backgroundColor: S.surface,
+          border: `2px solid ${focusPre || !focusCmd ? S.accent : S.border}`,
+          borderRadius: 18,
+          padding: '18px 24px',
+          opacity: focusCmd ? 0.45 : 1,
+        }}
+      >
+        <div style={{fontSize: 20, fontWeight: 800, color: S.accent, marginBottom: 10}}>前提条件</div>
+        {(quickstart.prerequisites ?? []).slice(0, 3).map((p, i) => (
+          <div key={i} style={{fontSize: 24, fontWeight: 700, color: S.text, marginBottom: 6}}>
+            • {p}
+          </div>
+        ))}
+      </div>
+
+      <div
+        style={{
+          backgroundColor: '#0D0F14',
+          border: `2px solid ${focusCmd || !focusPre ? S.ok : S.border}`,
+          borderRadius: 18,
+          padding: '20px 24px',
+          fontFamily: MONO,
+          opacity: focusPre ? 0.45 : 1,
+        }}
+      >
+        <div style={{fontSize: 19, fontWeight: 800, color: S.ok, marginBottom: 12}}>TERMINAL</div>
+        {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
+          <div key={i} style={{fontSize: 23, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}>
+            <span style={{color: S.accent}}>$ </span>
+            {cmd}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Vertical Evaluation (Pros / Cons) Slide
+const ShortsEvaluationSlide: React.FC<{props: ToolVideoProps; activeLine: DialogueLine | null; activeIndex: number}> = ({
+  props,
+  activeLine,
+  activeIndex,
+}) => {
+  const {evaluation} = props.scenes;
+  const focus = activeLine?.focus;
+  let focusPros = false;
+  let focusCons = false;
+
+  if (focus === 'pros' || focus === 'left') {
+    focusPros = true;
+  } else if (focus === 'cons' || focus === 'right') {
+    focusCons = true;
+  } else if (focus === 'both') {
+    focusPros = true;
+    focusCons = true;
+  } else {
+    const text = activeLine?.text ?? '';
+    const isCaution =
+      activeLine?.emotion === 'caution' ||
+      activeLine?.cutIn?.tone === 'warning' ||
+      /注意点|デメリット|弱み|制約|限界|できない/.test(text);
+    const isPros = /強み|メリット|魅力|爆速|完全無料|向いている/.test(text);
+    if (isCaution && !isPros) focusCons = true;
+    else if (isPros && !isCaution) focusPros = true;
+    else if (activeIndex === 0) focusPros = true;
+    else if (activeIndex === 1) focusCons = true;
+    else {
+      focusPros = true;
+      focusCons = true;
+    }
+  }
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 205,
+        left: 44,
+        right: 92,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 20,
+      }}
+    >
+      <div style={{fontSize: 38, fontWeight: 900, color: S.text}}>{evaluation.title}</div>
+
+      {/* Top card: PROS */}
+      <div
+        style={{
+          backgroundColor: S.surface,
+          border: `2px solid ${focusPros ? S.ok : S.border}`,
+          borderRadius: 20,
+          padding: '20px 24px',
+          opacity: focusPros ? 1 : 0.35,
+          filter: focusPros ? 'none' : 'blur(1.5px)',
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-block',
+            backgroundColor: S.okSoft,
+            border: `1px solid ${S.okBorder}`,
+            color: S.ok,
+            fontSize: 20,
+            fontWeight: 800,
+            padding: '4px 14px',
+            borderRadius: 8,
+            marginBottom: 12,
+          }}
+        >
+          PROS · 強み・向いている用途
+        </div>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+          {(evaluation.pros ?? []).slice(0, 3).map((p, i) => (
+            <div key={i} style={{display: 'flex', gap: 12, fontSize: 25, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+              <span style={{color: S.ok}}>●</span>
+              <span>{p}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom card: CAVEATS */}
+      <div
+        style={{
+          backgroundColor: S.surface,
+          border: `2px solid ${focusCons ? S.ng : S.border}`,
+          borderRadius: 20,
+          padding: '20px 24px',
+          opacity: focusCons ? 1 : 0.35,
+          filter: focusCons ? 'none' : 'blur(1.5px)',
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-block',
+            backgroundColor: S.ngSoft,
+            border: `1px solid ${S.ngBorder}`,
+            color: S.ng,
+            fontSize: 20,
+            fontWeight: 800,
+            padding: '4px 14px',
+            borderRadius: 8,
+            marginBottom: 12,
+          }}
+        >
+          CAVEATS · 導入時の注意点
+        </div>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+          {(evaluation.cons ?? []).slice(0, 3).map((c, i) => (
+            <div key={i} style={{display: 'flex', gap: 12, fontSize: 25, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+              <span style={{color: S.ng}}>●</span>
+              <span>{c}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Vertical Closing Slide (CTA to Full Video & Report)
+const ShortsClosingSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
+  const {closing, meta} = {closing: props.scenes.closing, meta: props.meta};
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 230,
+        left: 44,
+        right: 92,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 28,
+      }}
+    >
+      <div style={{fontSize: 44, fontWeight: 900, color: S.text, lineHeight: 1.25}}>
+        {meta.toolName} まとめ
+      </div>
+      <div
+        style={{
+          backgroundColor: S.surface,
+          border: `2px solid ${S.borderBright}`,
+          borderRadius: 22,
+          padding: '28px 28px',
+          fontSize: 30,
+          fontWeight: 700,
+          color: S.text,
+          lineHeight: 1.5,
+        }}
+      >
+        {closing.summary}
+      </div>
+      <div
+        style={{
+          backgroundColor: S.accentSoft,
+          border: `2px solid ${S.accent}`,
+          borderRadius: 20,
+          padding: '22px 26px',
+          fontSize: 28,
+          fontWeight: 900,
+          color: S.accent,
+          lineHeight: 1.4,
+        }}
+      >
+        ▶ {closing.cta}
+      </div>
+    </div>
+  );
+};
+
+// Generic chapter wrapper for Shorts
+const ShortsChapterView: React.FC<{
+  props: ToolVideoProps;
+  chapterId: 'hook' | 'problem' | 'features' | 'quickstart' | 'evaluation' | 'closing';
+  stepNum: string;
+  stepLabel: string;
+  dialogue: DialogueLine[];
+  narrationOffset: number;
+  narrationFrames: number;
+  omniVideo?: string;
+}> = ({props, chapterId, stepNum, stepLabel, dialogue, narrationOffset, narrationFrames, omniVideo}) => {
+  const localFrame = useCurrentFrame();
+  const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames, DEFAULT_SHORTS_LINE_PAUSE_SEC);
+  const {index: activeIndex, item: activeItem} = activeLineAt(timings, localFrame);
+  const activeLine = activeItem?.line ?? null;
+  const lineStart = activeItem?.startFrame ?? 0;
+
+  return (
+    <AbsoluteFill style={{fontFamily: FONT}}>
+      <ShortsBackdrop omniVideo={omniVideo} />
+      <ShortsHeader meta={props.meta} stepNum={stepNum} stepLabel={stepLabel} />
+
+      {chapterId === 'hook' && <ShortsHookSlide props={props} />}
+      {chapterId === 'problem' && (
+        <ShortsProblemSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
+      )}
+      {chapterId === 'features' && (
+        <ShortsFeaturesSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
+      )}
+      {chapterId === 'quickstart' && (
+        <ShortsQuickstartSlide props={props} activeLine={activeLine} />
+      )}
+      {chapterId === 'evaluation' && (
+        <ShortsEvaluationSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
+      )}
+      {chapterId === 'closing' && <ShortsClosingSlide props={props} />}
+
+      <ShortsCutIn line={activeLine} localFrame={localFrame} lineStartFrame={lineStart} />
+
+      <ShortsDialogueDock
+        characters={props.characters}
+        activeLine={activeLine}
+        localFrame={localFrame}
+        lineStartFrame={lineStart}
+      />
+
+      {/* Per-line speech audio */}
+      {timings.map((t, i) => {
+        const src = assetSrc(t.line.audioFile);
+        if (!src) return null;
+        return (
+          <Sequence key={i} from={t.startFrame} durationInFrames={t.audioFrames + 4}>
+            <Audio src={src} volume={1.0} />
+          </Sequence>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
+  const frame = useCurrentFrame();
+  const dialoguesById = {
+    hook: props.scenes?.hook?.dialogue,
+    problem: props.scenes?.problem?.dialogue,
+    features: props.scenes?.features?.dialogue,
+    quickstart: props.scenes?.quickstart?.dialogue,
+    evaluation: props.scenes?.evaluation?.dialogue,
+    closing: props.scenes?.closing?.dialogue,
+  };
+  const openerSec = props.scenes?.opener
+    ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)
+    : null;
+  const chapters = computeShortsChapterTimings(dialoguesById, {openerSec});
+  const totalFrames = totalVideoFrames(chapters);
+  const progressPct = Math.min(100, Math.max(0, (frame / Math.max(1, totalFrames - 1)) * 100));
+
+  const bgmSrc = assetSrc(props.audio?.bgm);
+  const whooshSrc = resolveSe(props.audio?.se, 'whoosh', 'media/se/whoosh.mp3');
+  const impactSrc = resolveSe(props.audio?.se, 'impact', 'media/se/impact.mp3');
+  const alertSrc = resolveSe(props.audio?.se, 'alert', 'media/se/alert.mp3');
+  const sparkleSrc = resolveSe(props.audio?.se, 'sparkle', 'media/se/sparkle.mp3');
+
+  let stepCounter = 0;
+
+  return (
+    <AbsoluteFill style={{backgroundColor: S.bg, fontFamily: FONT}}>
+      {bgmSrc && (
+        <Audio
+          src={bgmSrc}
+          volume={(f) => {
+            const openerEnd = chapters[0]?.id === 'opener' ? chapters[0].durationInFrames : 0;
+            return f < openerEnd ? 0.14 : 0.07;
+          }}
+          loop
+        />
+      )}
+
+      {chapters.map((ch) => {
+        if (ch.id === 'opener') {
+          const openerVoiceSrc = assetSrc(props.scenes.opener?.audioFile);
+          const p2 = Math.round(ch.durationInFrames * (props.scenes.opener?.audioSwitchRatio ?? 0.46));
+          return (
+            <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+              <ShortsOpenerSlide props={props} durationInFrames={ch.durationInFrames} />
+              {alertSrc && (
+                <Sequence from={0} durationInFrames={24}>
+                  <Audio src={alertSrc} volume={0.28} />
+                </Sequence>
+              )}
+              {openerVoiceSrc && (
+                <Sequence from={2} durationInFrames={Math.max(1, ch.durationInFrames - 2)}>
+                  <Audio src={openerVoiceSrc} volume={1.0} />
+                </Sequence>
+              )}
+              {impactSrc && (
+                <Sequence from={p2} durationInFrames={30}>
+                  <Audio src={impactSrc} volume={0.38} />
+                </Sequence>
+              )}
+              {sparkleSrc && (
+                <Sequence from={Math.min(ch.durationInFrames - 10, p2 + 8)} durationInFrames={30}>
+                  <Audio src={sparkleSrc} volume={0.24} />
+                </Sequence>
+              )}
+            </Sequence>
+          );
+        }
+        if (
+          ch.id !== 'hook' &&
+          ch.id !== 'problem' &&
+          ch.id !== 'features' &&
+          ch.id !== 'quickstart' &&
+          ch.id !== 'evaluation' &&
+          ch.id !== 'closing'
+        ) {
+          return null;
+        }
+        stepCounter += 1;
+        const stepNum = `0${stepCounter}`;
+        const dialogue = dialoguesById[ch.id] ?? [];
+        const omniVideo =
+          ch.id === 'hook'
+            ? props.scenes.hook.omniVideo
+            : ch.id === 'closing'
+              ? props.scenes.closing.omniVideo
+              : undefined;
+
+        return (
+          <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+            <ShortsChapterView
+              props={props}
+              chapterId={ch.id}
+              stepNum={stepNum}
+              stepLabel={ch.label}
+              dialogue={dialogue}
+              narrationOffset={ch.narrationOffset}
+              narrationFrames={ch.narrationFrames}
+              omniVideo={omniVideo}
+            />
+            {whooshSrc && (
+              <Sequence from={0} durationInFrames={Math.min(20, FPS)}>
+                <Audio src={whooshSrc} volume={0.22} />
+              </Sequence>
+            )}
+          </Sequence>
+        );
+      })}
+
+      {/* Continuous top progress bar */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 8,
+          backgroundColor: 'rgba(255,255,255,0.08)',
+          zIndex: 50,
+        }}
+      >
+        <div
+          style={{
+            width: `${progressPct}%`,
+            height: '100%',
+            backgroundColor: S.accent,
+          }}
+        />
+      </div>
+    </AbsoluteFill>
+  );
+};

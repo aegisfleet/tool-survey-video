@@ -31,7 +31,7 @@ const previewMode = hasFlag('preview');
 
 if (!comp || !propsPath || !outPath) {
   console.error(
-    'Usage: node scripts/render.mjs --comp ToolOverviewVideo|ToolThumbnail --props <props.json> --out <out.mp4|out.png> [--preview]',
+    'Usage: node scripts/render.mjs --comp ToolOverviewVideo|ToolShortsVideo|ToolThumbnail --props <props.json> --out <out.mp4|out.png> [--preview]',
   );
   process.exit(1);
 }
@@ -175,6 +175,7 @@ if (props.audio?.se && typeof props.audio.se === 'object') {
 }
 
 const isStill = comp === 'ToolThumbnail';
+const isShorts = comp === 'ToolShortsVideo';
 const FPS = 30;
 const DEFAULT_LINE_PAUSE_SEC = 0.28;
 const DEFAULT_OPENER_SEC = 2.8;
@@ -198,6 +199,18 @@ const formatStamp = (frames) => {
 
 let chaptersTxt = '';
 if (!isStill) {
+  // Stage & loudness-normalize opener voice hook if present
+  if (props.scenes?.opener?.audioFile) {
+    props.scenes.opener.audioFile = stageNormalizedSpeech(props.scenes.opener.audioFile);
+    const probed = probeSeconds(props.scenes.opener.audioFile);
+    if (probed != null) {
+      props.scenes.opener.durationSec = Math.max(
+        props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC,
+        Number((probed + 0.3).toFixed(2)),
+      );
+    }
+  }
+
   // Stage & loudness-normalize per-line dialogue audio if present
   for (const def of CHAPTER_DEFS) {
     const dialogue = props.scenes?.[def.id]?.dialogue;
@@ -276,8 +289,12 @@ if (!isStill) {
     cursor += Math.round(endingSec * FPS);
   }
 
-  props.durationInFrames = cursor;
-  chaptersTxt = lines.join('\n') + '\n';
+  if (!isShorts) {
+    props.durationInFrames = cursor;
+    chaptersTxt = lines.join('\n') + '\n';
+  } else {
+    delete props.durationInFrames;
+  }
 }
 
 const tmpProps = path.join(stagedDir, `props-${Date.now()}.json`);
@@ -312,9 +329,11 @@ if (result.status !== 0) {
 }
 
 if (!isStill) {
-  const chaptersPath = outAbs.replace(/\.[^.]+$/, '.chapters.txt');
-  fs.writeFileSync(chaptersPath, chaptersTxt, 'utf8');
-  console.log(`Chapters written: ${chaptersPath}`);
+  if (!isShorts && chaptersTxt) {
+    const chaptersPath = outAbs.replace(/\.[^.]+$/, '.chapters.txt');
+    fs.writeFileSync(chaptersPath, chaptersTxt, 'utf8');
+    console.log(`Chapters written: ${chaptersPath}`);
+  }
   const vol = detectVolume(outAbs);
   if (vol.meanDb != null) {
     console.log(`Final video audio: mean=${vol.meanDb.toFixed(1)} dB, max=${vol.maxDb?.toFixed(1) ?? '?'} dB`);

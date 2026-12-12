@@ -1,5 +1,8 @@
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
+export const SHORTS_WIDTH = 1080;
+export const SHORTS_HEIGHT = 1920;
+export const MAX_SHORTS_SEC = 175;
 export const FPS = 30;
 
 export type SpeakerRole = 'lead' | 'junior';
@@ -118,6 +121,8 @@ export type OpenerHookScene = {
   okConclusion: string;
   okSubtext?: string;
   omniVideo?: string;
+  audioFile?: string;
+  audioSwitchRatio?: number;
   durationSec?: number;
 };
 
