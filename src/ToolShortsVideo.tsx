@@ -1491,11 +1491,10 @@ const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({
 
   // Sweep scalar s from 0 (top-left corner) to 2 (bottom-right corner) along x/W + y/H = s
   const s = t * 2;
-  const xTop = Math.min(1, s) * 100;
-  const yRight = Math.max(0, s - 1) * 100;
-  const xBottom = Math.max(0, s - 1) * 100;
-  const yLeft = Math.min(1, s) * 100;
-  const clipPoly = `polygon(0% 0%, ${xTop.toFixed(2)}% 0%, 100% ${yRight.toFixed(2)}%, ${xBottom.toFixed(2)}% 100%, 0% ${yLeft.toFixed(2)}%)`;
+  const clipPoly =
+    s <= 1
+      ? `polygon(0% 0%, ${(s * 100).toFixed(2)}% 0%, 0% ${(s * 100).toFixed(2)}%)`
+      : `polygon(0% 0%, 100% 0%, 100% ${((s - 1) * 100).toFixed(2)}%, ${((s - 1) * 100).toFixed(2)}% 100%, 0% 100%)`;
 
   // Exact endpoints of the diagonal line segment x/W + y/H = s inside [0,W] x [0,H]
   const p1x = s <= 1 ? s * width : width;

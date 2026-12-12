@@ -19,6 +19,27 @@ export const OPENER_SILENCE_START = 27; // 0.90s
 export const OPENER_SILENCE_END = 35; // 1.17s (~0.3s silence)
 export const OPENER_DROP_FRAME = 36; // 1.20s ("ドン！")
 
+export const computeOpenerTiming = (
+  durationInFrames: number,
+  opener?: ToolVideoProps['scenes']['opener'],
+) => {
+  if (opener?.audioFile) {
+    const ratio = opener.audioSwitchRatio ?? 0.46;
+    const dropFrame = Math.max(
+      24,
+      Math.min(durationInFrames - 18, Math.round(durationInFrames * ratio)),
+    );
+    const silenceStart = Math.max(12, dropFrame - 9);
+    const silenceEnd = Math.max(silenceStart + 1, dropFrame - 1);
+    return {silenceStart, silenceEnd, dropFrame};
+  }
+  return {
+    silenceStart: OPENER_SILENCE_START,
+    silenceEnd: OPENER_SILENCE_END,
+    dropFrame: OPENER_DROP_FRAME,
+  };
+};
+
 const BranchingNodeBg: React.FC<{frame: number}> = ({frame}) => {
   const pulse = interpolate(Math.sin(frame * 0.14), [-1, 1], [0.5, 0.95]);
   const drift = frame * 1.4;
@@ -61,33 +82,38 @@ const BranchingNodeBg: React.FC<{frame: number}> = ({frame}) => {
   );
 };
 
-export const OpenerHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
+export const OpenerHookSlide: React.FC<{
+  props: ToolVideoProps;
+  durationInFrames?: number;
+}> = ({props, durationInFrames: propDuration}) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, durationInFrames: configDuration} = useVideoConfig();
+  const durationInFrames = propDuration ?? configDuration;
   const opener = props.scenes.opener;
   if (!opener) return null;
 
-  const isPhaseDrop = frame >= OPENER_DROP_FRAME;
-  const isInterrupt = frame >= OPENER_SILENCE_START && frame < OPENER_DROP_FRAME;
+  const {silenceStart, dropFrame} = computeOpenerTiming(durationInFrames, opener);
+  const isPhaseDrop = frame >= dropFrame;
+  const isInterrupt = frame >= silenceStart && frame < dropFrame;
 
-  const ngScale = interpolate(frame, [0, OPENER_SILENCE_START], [1.0, 1.15], {
+  const ngScale = interpolate(frame, [0, silenceStart], [1.0, 1.15], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const zoomReadout = interpolate(frame, [0, OPENER_SILENCE_START], [1.0, 1.45], {
+  const zoomReadout = interpolate(frame, [0, silenceStart], [1.0, 1.45], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   const interruptSpring = spring({
-    frame: Math.max(0, frame - OPENER_SILENCE_START),
+    frame: Math.max(0, frame - silenceStart),
     fps,
     config: {damping: 14, stiffness: 280},
     durationInFrames: 8,
   });
   const interruptX = interpolate(interruptSpring, [0, 1], [1280, 0]);
 
-  const dropLocal = Math.max(0, frame - OPENER_DROP_FRAME);
+  const dropLocal = Math.max(0, frame - dropFrame);
   const dropSpring = spring({
     frame: dropLocal,
     fps,
@@ -102,14 +128,19 @@ export const OpenerHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
 
   return (
     <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden'}}>
-      <Sequence from={OPENER_SILENCE_START} durationInFrames={9}>
+      {opener.audioFile ? (
+        <Sequence from={2} durationInFrames={Math.max(1, durationInFrames - 2)}>
+          <Audio src={staticFile(opener.audioFile)} volume={1.15} />
+        </Sequence>
+      ) : null}
+      <Sequence from={silenceStart} durationInFrames={9}>
         <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.34} />
       </Sequence>
-      <Sequence from={OPENER_DROP_FRAME} durationInFrames={22}>
-        <Audio src={resolveSeSrc(props.audio.se?.impact, SE_IMPACT)} volume={0.68} />
+      <Sequence from={dropFrame} durationInFrames={22}>
+        <Audio src={resolveSeSrc(props.audio.se?.impact, SE_IMPACT)} volume={0.52} />
       </Sequence>
-      <Sequence from={OPENER_DROP_FRAME + 2} durationInFrames={22}>
-        <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.32} />
+      <Sequence from={dropFrame + 2} durationInFrames={22}>
+        <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.28} />
       </Sequence>
 
       {!isPhaseDrop ? (
