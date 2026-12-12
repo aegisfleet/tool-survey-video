@@ -33,7 +33,7 @@ const encodeWavDataUri = (samples: Float32Array): string => {
   for (let i = 0; i < buf.length; i += 0x8000) {
     binary += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   }
-  const base64 = typeof btoa === 'function' ? btoa(binary) : Buffer.from(buf).toString('base64');
+  const base64 = btoa(binary);
   return `data:audio/wav;base64,${base64}`;
 };
 
