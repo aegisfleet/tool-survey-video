@@ -145,7 +145,7 @@ export const reviewRenderedVideo = (
   {
     noiseDb = -35,
     minSilenceSec = 0.35,
-    startMarginSec = 1.5,
+    startMarginSec = 3.0,
     endMarginSec = 2.0,
     minMeanDb = -30,
   } = {},

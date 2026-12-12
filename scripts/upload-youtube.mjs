@@ -58,6 +58,8 @@ function parseArgs(argv) {
     setThumbnail: "",
     waitProcessingSec: 180,
     skipAudioReview: false,
+    shorts: false,
+    skipTitleCheck: false,
   };
 
   for (let i = 2; i < argv.length; i++) {
@@ -125,6 +127,12 @@ function parseArgs(argv) {
         break;
       case "--set-thumbnail":
         args.setThumbnail = next();
+        break;
+      case "--shorts":
+        args.shorts = true;
+        break;
+      case "--skip-title-check":
+        args.skipTitleCheck = true;
         break;
       case "--skip-audio-review":
         args.skipAudioReview = true;
@@ -356,6 +364,43 @@ async function fetchMyChannel(accessToken) {
   return { id: ch.id, title: ch.snippet?.title || "(untitled)" };
 }
 
+
+function validateTitleGuideline(title, isShorts) {
+  const errors = [];
+  if (!title || !title.trim()) {
+    return ["Title is empty."];
+  }
+  const t = title.trim();
+  if (isShorts) {
+    if (t.startsWith("【ツール解説】")) {
+      errors.push("Shorts title should omit the '【ツール解説】' prefix.");
+    }
+    if (!t.includes("｜")) {
+      errors.push("Shorts title must use full-width pipe '｜' (format: '<ツール名>｜<一言フック> #Shorts').");
+    }
+    if (!t.endsWith(" #Shorts")) {
+      errors.push("Shorts title must end with ' #Shorts'.");
+    }
+    if ([...t].length > 50) {
+      errors.push(`Shorts title is too long (${[...t].length} chars; max 50 chars).`);
+    }
+  } else {
+    if (!t.startsWith("【ツール解説】")) {
+      errors.push("Landscape video title must start with '【ツール解説】' (format: '【ツール解説】<ツール名>｜<一言メリット・特徴>').");
+    }
+    if (!t.includes("｜")) {
+      errors.push("Landscape video title must use full-width pipe '｜'.");
+    }
+    if (/#shorts/i.test(t)) {
+      errors.push("Landscape video title must not include '#Shorts'.");
+    }
+    if ([...t].length > 60) {
+      errors.push(`Landscape video title is too long (${[...t].length} chars; max 60 chars).`);
+    }
+  }
+  return errors;
+}
+
 function buildMetadataFromProps(args) {
   let props = null;
   if (args.props) {
@@ -375,10 +420,13 @@ function buildMetadataFromProps(args) {
   let title = args.title;
   if (!title && meta.toolName) {
     const reading = meta.toolReading ? `（${meta.toolReading}）` : "";
-    const base = headline
-      ? `【ツール解説】${meta.toolName}${reading}｜${headline}`
-      : `【ツール解説】${meta.toolName}${reading} - ${meta.category || "ITツール紹介"}`;
-    title = base.slice(0, 100);
+    if (args.shorts) {
+      const hook = headline || meta.category || "注目ツール紹介";
+      title = `${meta.toolName}｜${hook} #Shorts`.slice(0, 50);
+    } else {
+      const hook = headline || meta.category || "ITツール紹介";
+      title = `【ツール解説】${meta.toolName}${reading}｜${hook}`.slice(0, 60);
+    }
   }
   if (!title && args.video) {
     title = path.basename(args.video, path.extname(args.video)).slice(0, 100);
@@ -600,6 +648,17 @@ async function runUpload(args) {
   }
 
   const meta = buildMetadataFromProps(args);
+  if (!args.skipTitleCheck) {
+    const titleErrors = validateTitleGuideline(meta.title, args.shorts);
+    if (titleErrors.length > 0) {
+      throw new Error(
+        `Title does not match docs/youtube-guidelines.md:\n  Title: ${meta.title}\n` +
+          titleErrors.map((e) => `  - ${e}`).join("\n") +
+          "\n(Pass --shorts for 9:16 Shorts, or --skip-title-check only if intentional.)"
+      );
+    }
+    console.log(`[title-check PASS] (${args.shorts ? "Shorts" : "16:9"}) ${meta.title}`);
+  }
   const sizeMb = (fs.statSync(args.video).size / (1024 * 1024)).toFixed(2);
 
   if (args.dryRun) {
@@ -661,6 +720,17 @@ async function runUpload(args) {
 
 async function runUpdate(args) {
   const meta = buildMetadataFromProps(args);
+  if (!args.skipTitleCheck) {
+    const titleErrors = validateTitleGuideline(meta.title, args.shorts);
+    if (titleErrors.length > 0) {
+      throw new Error(
+        `Title does not match docs/youtube-guidelines.md:\n  Title: ${meta.title}\n` +
+          titleErrors.map((e) => `  - ${e}`).join("\n") +
+          "\n(Pass --shorts for 9:16 Shorts, or --skip-title-check only if intentional.)"
+      );
+    }
+    console.log(`[title-check PASS] (${args.shorts ? "Shorts" : "16:9"}) ${meta.title}`);
+  }
   if (args.dryRun) {
     console.log("=== YouTube Update Dry Run ===");
     console.log(`Video ID:    ${args.update}`);

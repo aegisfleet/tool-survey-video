@@ -113,6 +113,8 @@ npm run review:audio -- --video out/aws_emulator.mp4
 ## ドキュメント
 
 - [docs/spec.md](./docs/spec.md): キャラクター設計、入力レポート対応表、`props.json` スキーマ、レンダリング・QA 方針の詳細
+- [docs/youtube-guidelines.md](./docs/youtube-guidelines.md): YouTube タイトル・概要欄・タグ・サムネイル運用ルール（`scripts/upload-youtube.mjs` が自動検証）
+- [AGENTS.md](./AGENTS.md): 動画生成・YouTube アップロード時の必須ルール
 
 ## ロードマップ
 
