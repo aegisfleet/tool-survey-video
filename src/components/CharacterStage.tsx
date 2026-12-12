@@ -42,106 +42,109 @@ export const CharacterStage: React.FC<{
         left: 0,
         right: 0,
         bottom: 0,
-        height: 290,
+        height: 295,
         pointerEvents: 'none',
         opacity: barOpacity,
       }}
     >
-      {/* Left Character: Female Tech Lead */}
+      {/* Left Character: 白石 美咲 */}
       <div
         style={{
           position: 'absolute',
-          left: 28,
-          bottom: -14,
-          width: 248,
-          height: 315,
+          left: 8,
+          bottom: 0,
+          width: 262,
+          height: 268,
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
           transform: `translateY(${bobLead}px) scale(${speaking === 'lead' ? 1.03 : 0.96})`,
+          transformOrigin: 'bottom center',
           opacity: speaking === 'lead' ? 1 : 0.68,
           filter:
             speaking === 'lead'
-              ? `drop-shadow(0 0 18px ${lead.accentColor}88)`
+              ? `drop-shadow(0 0 18px ${lead.accentColor}99)`
               : 'brightness(0.82)',
         }}
       >
         <Img
           src={staticFile(lead.avatar)}
-          style={{width: '100%', height: '100%', objectFit: 'contain'}}
+          style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
         />
       </div>
 
-      {/* Right Character: Junior Engineer */}
+      {/* Right Character: 高橋 翔太 */}
       <div
         style={{
           position: 'absolute',
-          right: 28,
-          bottom: -14,
-          width: 248,
-          height: 315,
+          right: 8,
+          bottom: 0,
+          width: 268,
+          height: 256,
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
           transform: `translateY(${bobJunior}px) scale(${speaking === 'junior' ? 1.03 : 0.96})`,
+          transformOrigin: 'bottom center',
           opacity: speaking === 'junior' ? 1 : 0.68,
           filter:
             speaking === 'junior'
-              ? `drop-shadow(0 0 18px ${junior.accentColor}88)`
+              ? `drop-shadow(0 0 18px ${junior.accentColor}99)`
               : 'brightness(0.82)',
         }}
       >
         <Img
           src={staticFile(junior.avatar)}
-          style={{width: '100%', height: '100%', objectFit: 'contain'}}
+          style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom'}}
         />
       </div>
 
-      {/* Center Subtitle Dialogue Box */}
+      {/* Center Subtitle Dialogue Box (Smartphone-optimized large typography) */}
       {activeLine ? (
         <div
           style={{
             position: 'absolute',
-            left: 294,
-            right: 294,
-            bottom: 26,
-            minHeight: 146,
-            borderRadius: 22,
-            background: 'rgba(10, 15, 30, 0.92)',
-            border: `2.5px solid ${activeProfile.accentColor}`,
-            boxShadow: `0 12px 32px rgba(0,0,0,0.45), 0 0 24px ${activeProfile.accentColor}33`,
-            padding: '18px 30px 20px',
+            left: 274,
+            right: 274,
+            bottom: 18,
+            minHeight: 174,
+            borderRadius: 24,
+            background: 'rgba(8, 12, 26, 0.95)',
+            border: `3px solid ${activeProfile.accentColor}`,
+            boxShadow: `0 12px 36px rgba(0,0,0,0.55), 0 0 26px ${activeProfile.accentColor}44`,
+            padding: '16px 28px 18px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
             gap: 8,
           }}
         >
-          <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
             <span
               style={{
                 backgroundColor: activeProfile.accentColor,
                 color: '#FFFFFF',
-                fontSize: 20,
+                fontSize: 26,
                 fontWeight: 800,
-                padding: '3px 16px',
+                padding: '3px 20px',
                 borderRadius: 999,
                 letterSpacing: '0.04em',
               }}
             >
               {activeProfile.name}
             </span>
-            <span style={{color: THEME.textMuted, fontSize: 18, fontWeight: 700}}>
+            <span style={{color: THEME.textSecondary, fontSize: 22, fontWeight: 700}}>
               {activeProfile.roleLabel}
             </span>
           </div>
           <div
             style={{
-              color: THEME.textPrimary,
-              fontSize: 30,
-              fontWeight: 700,
-              lineHeight: 1.42,
+              color: '#FFFFFF',
+              fontSize: 42,
+              fontWeight: 800,
+              lineHeight: 1.3,
               letterSpacing: '0.01em',
+              textShadow: '0 2px 10px rgba(0,0,0,0.45)',
             }}
           >
             {activeLine.text}

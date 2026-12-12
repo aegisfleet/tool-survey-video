@@ -8,7 +8,7 @@
 
 - **レポートを渡せば再現できる構成**: `_reports/*.md`（例: `imozuru.md`）の YAML frontmatter と構造化セクションを `props.json` へ変換し、テンプレートに流し込むだけで動画本体・YouTube サムネイル・概要欄用チャプターを一括生成します。
 - **YouTube × 調査レポートサイトの相互連携**: コピペ用コマンドや網羅比較表はサイト記事に任せ、動画は「全体像の把握・強みと弱みの腹落ち・導入イメージの理解」に集中します。
-- **2人の掛け合い形式**: 「**デキる女上司 × 等身大の新人くん**」の会話で進行し、客観的な評価（Pros / Cons や注意点）を聞きやすく、記憶に残るテンポで届けます。
+- **2人の掛け合い形式**: 「**頼れる美人上司（白石 美咲 / 28歳）× ポテンシャルの高い天然新人（高橋 翔太 / 24歳）**」の掛け合いで進行し、客観的な評価（Pros / Cons や注意点）を聞きやすく、記憶に残るテンポで届けます。
 - **Gemini Omni OP/ED 対応**: 掴み（Chapter 1）とエンディング（Chapter 6）の背景に Gemini Omni 等で生成した MP4 動画をそのまま合成できます（未指定時はテックグリッド背景へ自動フォールバック）。
 
 ## 動画仕様（標準ターゲット）
@@ -56,7 +56,7 @@ npm run render -- --props sample/props-imozuru.json --out out/imozuru.mp4
 npm run render -- --props sample/props-imozuru.json --out out/imozuru_preview.mp4 --preview
 
 # YouTube用サムネイル（1920x1080 PNG）
-npm run render -- --composition ToolThumbnail --props sample/props-imozuru.json --out out/imozuru_thumbnail.png
+npm run render -- --comp ToolThumbnail --props sample/props-imozuru.json --out out/imozuru_thumbnail.png
 ```
 
 Remotion Studio でブラウザプレビューする場合:

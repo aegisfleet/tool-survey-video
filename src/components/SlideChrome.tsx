@@ -16,13 +16,13 @@ export const SlideChrome: React.FC<{
         top: 0,
         left: 0,
         right: 0,
-        height: 82,
-        padding: '0 44px',
+        height: 92,
+        padding: '0 40px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: 'rgba(9, 13, 28, 0.82)',
-        borderBottom: `1px solid ${THEME.border}`,
+        background: 'rgba(9, 13, 28, 0.86)',
+        borderBottom: `1.5px solid ${THEME.border}`,
       }}
     >
       <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
@@ -31,18 +31,19 @@ export const SlideChrome: React.FC<{
             background: `linear-gradient(135deg, ${THEME.indigo}, ${THEME.cyan})`,
             color: '#fff',
             fontWeight: 800,
-            fontSize: 22,
-            padding: '6px 18px',
-            borderRadius: 10,
+            fontSize: 28,
+            padding: '7px 20px',
+            borderRadius: 12,
           }}
         >
           {toolName}
         </div>
-        <span style={{color: THEME.textSecondary, fontSize: 20, fontWeight: 700}}>
+        <span style={{color: THEME.textSecondary, fontSize: 24, fontWeight: 700}}>
           {category}
         </span>
       </div>
 
+      {/* Mobile-readable chapter indicator: active chapter expands with large label, others stay compact numbered pills */}
       <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
         {chapters.map((ch, idx) => {
           const active = idx === activeIndex;
@@ -51,20 +52,21 @@ export const SlideChrome: React.FC<{
             <div
               key={ch.id}
               style={{
-                padding: '6px 14px',
+                padding: active ? '8px 22px' : '8px 16px',
                 borderRadius: 999,
-                fontSize: 16,
-                fontWeight: 700,
+                fontSize: active ? 24 : 22,
+                fontWeight: 800,
                 background: active
                   ? THEME.indigo
                   : done
-                    ? 'rgba(99, 102, 241, 0.25)'
-                    : 'rgba(148, 163, 184, 0.12)',
+                    ? 'rgba(99, 102, 241, 0.28)'
+                    : 'rgba(148, 163, 184, 0.14)',
                 color: active ? '#fff' : done ? THEME.textPrimary : THEME.textMuted,
-                border: active ? `1px solid ${THEME.cyan}` : '1px solid transparent',
+                border: active ? `2px solid ${THEME.cyan}` : '1.5px solid transparent',
+                whiteSpace: 'nowrap',
               }}
             >
-              {idx + 1}. {ch.label}
+              {active ? `${idx + 1}. ${ch.label}` : `${idx + 1}`}
             </div>
           );
         })}
@@ -74,16 +76,16 @@ export const SlideChrome: React.FC<{
         style={{
           display: 'flex',
           alignItems: 'baseline',
-          gap: 6,
-          background: 'rgba(16, 185, 129, 0.16)',
-          border: `1.5px solid ${THEME.emerald}`,
-          padding: '5px 16px',
-          borderRadius: 12,
+          gap: 8,
+          background: 'rgba(16, 185, 129, 0.18)',
+          border: `2px solid ${THEME.emerald}`,
+          padding: '6px 20px',
+          borderRadius: 14,
         }}
       >
-        <span style={{color: THEME.emerald, fontSize: 16, fontWeight: 700}}>SCORE</span>
-        <span style={{color: '#fff', fontSize: 26, fontWeight: 800}}>{score}</span>
-        <span style={{color: THEME.textMuted, fontSize: 16, fontWeight: 700}}>/100</span>
+        <span style={{color: THEME.emerald, fontSize: 20, fontWeight: 800}}>SCORE</span>
+        <span style={{color: '#fff', fontSize: 34, fontWeight: 800}}>{score}</span>
+        <span style={{color: THEME.textMuted, fontSize: 20, fontWeight: 700}}>/100</span>
       </div>
     </div>
   );
