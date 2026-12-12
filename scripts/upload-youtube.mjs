@@ -54,6 +54,8 @@ function parseArgs(argv) {
     tags: "",
     code: "",
     update: "",
+    setThumbnail: "",
+    waitProcessingSec: 180,
   };
 
   for (let i = 2; i < argv.length; i++) {
@@ -118,6 +120,12 @@ function parseArgs(argv) {
         break;
       case "--update":
         args.update = next();
+        break;
+      case "--set-thumbnail":
+        args.setThumbnail = next();
+        break;
+      case "--wait-processing-sec":
+        args.waitProcessingSec = Number(next()) || 180;
         break;
       case "-h":
       case "--help":
@@ -460,6 +468,47 @@ async function uploadVideoResumable(accessToken, videoPath, snippet, status) {
   return data;
 }
 
+async function waitForVideoProcessed(accessToken, videoId, maxWaitSec = 180) {
+  const deadline = Date.now() + Math.max(10, maxWaitSec) * 1000;
+  while (Date.now() < deadline) {
+    const res = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=status,processingDetails&id=${encodeURIComponent(videoId)}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const item = data.items?.[0];
+      const pStatus = item?.processingDetails?.processingStatus;
+      const uStatus = item?.status?.uploadStatus;
+      if (pStatus === "succeeded" || uStatus === "processed") {
+        return true;
+      }
+      if (pStatus === "failed" || pStatus === "terminated" || uStatus === "failed" || uStatus === "rejected") {
+        throw new Error(`Video processing failed (processingStatus=${pStatus}, uploadStatus=${uStatus})`);
+      }
+    }
+    await new Promise((r) => setTimeout(r, 8000));
+  }
+  return false;
+}
+
+async function uploadThumbnailWithRetry(accessToken, videoId, thumbPath, maxWaitSec = 180) {
+  const sizeBytes = fs.statSync(thumbPath).size;
+  if (sizeBytes > 2 * 1024 * 1024) {
+    throw new Error(
+      `Thumbnail exceeds YouTube Data API 2 MB limit (${(sizeBytes / (1024 * 1024)).toFixed(2)} MB): ${thumbPath}. Save as JPEG (.jpg) or smaller PNG.`
+    );
+  }
+  try {
+    return await uploadThumbnail(accessToken, videoId, thumbPath);
+  } catch (err) {
+    // YouTube Shorts custom thumbnails require video processing to complete first
+    console.log(`  Thumbnail set pending video processing (${err.message.slice(0, 120)}). Waiting up to ${maxWaitSec}s...`);
+    await waitForVideoProcessed(accessToken, videoId, maxWaitSec);
+    return await uploadThumbnail(accessToken, videoId, thumbPath);
+  }
+}
+
 async function uploadThumbnail(accessToken, videoId, thumbPath) {
   const ext = path.extname(thumbPath).toLowerCase();
   const mime = ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/png";
@@ -588,7 +637,7 @@ async function runUpload(args) {
     if (!fs.existsSync(args.thumbnail)) {
       throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
     }
-    await uploadThumbnail(token.access_token, videoId, args.thumbnail);
+    await uploadThumbnailWithRetry(token.access_token, videoId, args.thumbnail, args.waitProcessingSec);
     console.log(`  Thumbnail:  uploaded (${args.thumbnail})`);
   }
 }
@@ -638,15 +687,36 @@ async function runUpdate(args) {
     if (!fs.existsSync(args.thumbnail)) {
       throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
     }
-    await uploadThumbnail(token.access_token, args.update, args.thumbnail);
+    await uploadThumbnailWithRetry(token.access_token, args.update, args.thumbnail, args.waitProcessingSec);
     console.log(`  Thumbnail:  uploaded (${args.thumbnail})`);
   }
+}
+
+async function runSetThumbnail(args) {
+  if (!args.thumbnail) {
+    throw new Error("--thumbnail <img.png|jpg> is required with --set-thumbnail <videoId>.");
+  }
+  if (!fs.existsSync(args.thumbnail)) {
+    throw new Error(`Thumbnail file not found: ${args.thumbnail}`);
+  }
+  const client = loadClientConfig(args.clientSecret);
+  const token = await getValidToken(client, args.tokenPath);
+  const channel = await fetchMyChannel(token.access_token);
+  console.log(`Authenticated channel: ${channel.title} (${channel.id})`);
+  if (args.channelId && channel.id !== args.channelId) {
+    throw new Error(`Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`);
+  }
+  await uploadThumbnailWithRetry(token.access_token, args.setThumbnail, args.thumbnail, args.waitProcessingSec);
+  console.log(`Thumbnail updated for video ${args.setThumbnail}: ${args.thumbnail}`);
+  console.log(`  Studio URL: https://studio.youtube.com/video/${args.setThumbnail}/edit`);
 }
 
 async function main() {
   const args = parseArgs(process.argv);
   if (args.auth) {
     await runAuth(args);
+  } else if (args.setThumbnail) {
+    await runSetThumbnail(args);
   } else if (args.update) {
     await runUpdate(args);
   } else {
