@@ -17,7 +17,7 @@
 | :--- | :--- |
 | 解像度 / FPS | `1920 × 1080`（16:9 横長）/ `30 fps` |
 | 推奨尺 | **約 5 分（4〜7 分）** ※ハンズオン特化回でも上限 8〜10 分 |
-| ナレーション | 2人掛け合い（シーン別に分割生成し、`ffprobe` で実尺に合わせてフレーム数を自動同期） |
+| ナレーション | 2人掛け合い（**キャラ別・セリフ単位の単一話者生成**＋`-16 LUFS` 音量正規化＋`ffprobe` 実尺による1フレーム単位の字幕・話者同期） |
 | 出力物 | MP4 動画本体、16:9 サムネイル PNG、YouTube 概要欄用チャプター（`.chapters.txt`） |
 
 ### 標準 7 章構成
@@ -71,7 +71,7 @@ npm run studio
 `props.json` の `scenes.intro.omniVideo` / `scenes.hook.omniVideo` / `scenes.closing.omniVideo` や `audio.narrationSegments` にローカルファイルパスを指定すると、`scripts/render.mjs` が自動的に `public/staged/` へステージングして合成します。
 
 - `omniVideo` は `<OffthreadVideo muted>` で背景レイヤーに合成されます（未指定時はアニメーション付きダーク背景へ自動フォールバック）。
-- `audio.narrationSegments` を指定すると `ffprobe` で各章の実尺を取得し、動画全体のフレーム数と `.chapters.txt` のタイムスタンプを自動計算します。
+- 各シーンの `dialogue[].audioFile` にキャラクター別の単一話者音声（WAV/MP3）を指定すると、`scripts/render.mjs` が自動的に `-16 LUFS` へ音量正規化したうえで `ffprobe` で実尺を計測し、字幕・話者ハイライト・動画全体のフレーム数・`.chapters.txt` を完全同期します（`characters.*.ttsVoice` / `ttsStyle` に固定スタイルを定義）。従来の章単位 `audio.narrationSegments` 指定にもフォールバック対応しています。
 
 ## ドキュメント
 
@@ -84,6 +84,7 @@ npm run studio
 - [x] Markdown → `props.json` / YouTube チャプター生成スクリプト実装
 - [x] 2話者 TTS 音声・BGM・Gemini Omni OP/ED 動画連携（`scripts/render.mjs`）整備
 - [x] 冒頭キャラクター紹介シーン追加＆スコア非掲載（ツール内容フォーカス）化
+- [x] セリフ単位の単一話者音声生成（美咲=`Leda` / 翔太=`Puck`）・固定スタイル定義・自動ラウドネス正規化・字幕完全同期
 - [ ] レポート内 Mermaid 図の自動 SVG レンダリング＆スライド埋め込み対応
 - [ ] フル尺（約 5 分）ナレーション台本生成の自動化
 

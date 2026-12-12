@@ -17,7 +17,7 @@ import {SlideChrome} from './components/SlideChrome';
 import {useLoadFonts} from './fonts';
 import {SE_CHIME, SE_WHOOSH} from './se';
 import {THEME} from './theme';
-import {computeChapterTimings} from './timing';
+import {computeChapterTimings, computeLineTimings} from './timing';
 import {CharacterProfile, DialogueLine, SpeakerRole, ToolVideoProps} from './types';
 
 const SceneBox: React.FC<{children: React.ReactNode}> = ({children}) => {
@@ -50,16 +50,12 @@ const getActiveSpeaker = (
   narrationOffset: number,
   narrationFrames: number,
 ): SpeakerRole => {
-  if (dialogue.length === 0) return 'lead';
-  const totalChars = dialogue.reduce((s, l) => s + Math.max(1, l.text.length), 0);
-  const localFrame = Math.max(0, frame - narrationOffset);
-  let acc = 0;
-  for (const line of dialogue) {
-    const span = (Math.max(1, line.text.length) / totalChars) * narrationFrames;
-    if (localFrame < acc + span) return line.speaker;
-    acc += span;
+  const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames);
+  if (timings.length === 0) return 'lead';
+  for (const t of timings) {
+    if (frame < t.startFrame + t.durationFrames) return t.line.speaker;
   }
-  return dialogue[dialogue.length - 1].speaker;
+  return timings[timings.length - 1].line.speaker;
 };
 
 const CharacterIntroCard: React.FC<{
@@ -701,7 +697,16 @@ const ClosingSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
 export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
   useLoadFonts();
   const frame = useCurrentFrame();
-  const chapters = computeChapterTimings(props.audio.segmentDurations ?? []);
+  const dialogues = [
+    props.scenes.intro.dialogue,
+    props.scenes.hook.dialogue,
+    props.scenes.problem.dialogue,
+    props.scenes.features.dialogue,
+    props.scenes.quickstart.dialogue,
+    props.scenes.evaluation.dialogue,
+    props.scenes.closing.dialogue,
+  ];
+  const chapters = computeChapterTimings(props.audio.segmentDurations ?? [], dialogues);
 
   let activeIndex = 0;
   for (let i = 0; i < chapters.length; i++) {
@@ -722,16 +727,6 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
     <QuickstartSlide key="quickstart" props={props} />,
     <EvaluationSlide key="evaluation" props={props} />,
     <ClosingSlide key="closing" props={props} />,
-  ];
-
-  const dialogues = [
-    props.scenes.intro.dialogue,
-    props.scenes.hook.dialogue,
-    props.scenes.problem.dialogue,
-    props.scenes.features.dialogue,
-    props.scenes.quickstart.dialogue,
-    props.scenes.evaluation.dialogue,
-    props.scenes.closing.dialogue,
   ];
 
   const segs = props.audio.narrationSegments ?? [];
@@ -761,11 +756,29 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
               <Audio src={SE_CHIME} volume={0.25} />
             </Sequence>
           )}
-          {segs[idx] ? (
-            <Sequence from={ch.narrationOffset}>
-              <Audio src={staticFile(segs[idx]!)} volume={1.35} />
-            </Sequence>
-          ) : null}
+          {(() => {
+            const lineList = dialogues[idx] ?? [];
+            const hasLineAudio = lineList.some((l) => Boolean(l.audioFile));
+            if (hasLineAudio) {
+              const lineTimings = computeLineTimings(lineList, ch.narrationOffset, ch.narrationFrames);
+              return lineTimings.map((lt, lineIdx) =>
+                lt.line.audioFile ? (
+                  <Sequence
+                    key={lineIdx}
+                    from={lt.startFrame}
+                    durationInFrames={lt.audioFrames + 4}
+                  >
+                    <Audio src={staticFile(lt.line.audioFile)} volume={1.15} />
+                  </Sequence>
+                ) : null,
+              );
+            }
+            return segs[idx] ? (
+              <Sequence from={ch.narrationOffset}>
+                <Audio src={staticFile(segs[idx]!)} volume={1.15} />
+              </Sequence>
+            ) : null;
+          })()}
         </Sequence>
       ))}
 
