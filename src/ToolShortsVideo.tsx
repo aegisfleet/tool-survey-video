@@ -381,6 +381,9 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
 
   const leadSrc = resolveAvatar(props.characters.lead, isPhase2 ? 'explain' : 'caution');
   const juniorSrc = resolveAvatar(props.characters.junior, isPhase2 ? 'sparkle' : 'surprised');
+  const activeSpeaker = isPhase2 ? props.characters.lead : props.characters.junior;
+  const activeSpeakerColor = isPhase2 ? S.accent : S.cyan;
+  const speakerBounceY = Math.sin(phaseFrame * 0.28) * 4;
 
   const phaseColor = isPhase2 ? S.ok : S.ng;
   const phaseSoft = isPhase2 ? S.okSoft : S.ngSoft;
@@ -596,38 +599,56 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
             gap: 24,
           }}
         >
-          {/* Icon + Phase Label */}
-          <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
-            <div
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: 18,
-                backgroundColor: phaseColor,
-                color: '#111216',
-                fontSize: 40,
-                fontWeight: 900,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              {isPhase2 ? '✓' : '✕'}
+          {/* Icon + Phase Label + Active Speaker Badge */}
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap'}}>
+            <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
+              <div
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: 18,
+                  backgroundColor: phaseColor,
+                  color: '#111216',
+                  fontSize: 38,
+                  fontWeight: 900,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                {isPhase2 ? '✓' : '✕'}
+              </div>
+              <div
+                style={{
+                  backgroundColor: phaseSoft,
+                  border: `2px solid ${phaseColor}`,
+                  color: phaseColor,
+                  fontSize: 28,
+                  fontWeight: 900,
+                  padding: '8px 24px',
+                  borderRadius: 999,
+                  letterSpacing: '0.05em',
+                }}
+              >
+                {isPhase2 ? (opener?.okLabel ?? 'OK！結論から') : (opener?.ngLabel ?? 'NG パターン')}
+              </div>
             </div>
             <div
               style={{
-                backgroundColor: phaseSoft,
-                border: `2px solid ${phaseColor}`,
-                color: phaseColor,
-                fontSize: 30,
-                fontWeight: 900,
-                padding: '10px 28px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                backgroundColor: 'rgba(18, 20, 26, 0.92)',
+                border: `2px solid ${activeSpeakerColor}`,
                 borderRadius: 999,
-                letterSpacing: '0.06em',
+                padding: '8px 20px',
               }}
             >
-              {isPhase2 ? (opener?.okLabel ?? 'OK！結論から') : (opener?.ngLabel ?? 'NG パターン')}
+              <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: activeSpeakerColor}} />
+              <span style={{fontSize: 22, fontWeight: 900, color: activeSpeakerColor}}>
+                {activeSpeaker.name}
+              </span>
             </div>
           </div>
 
@@ -763,8 +784,13 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 style={{
                   height: 356,
                   objectFit: 'contain',
-                  filter: 'drop-shadow(0 16px 32px rgba(0,0,0,0.6))',
-                  transform: `translateY(${isPhase2 ? interpolate(pop, [0, 1], [18, 0]) : 0}px)`,
+                  opacity: isPhase2 ? 1 : 0.45,
+                  filter: isPhase2
+                    ? 'drop-shadow(0 16px 34px rgba(245,158,11,0.35))'
+                    : 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
+                  transform: isPhase2
+                    ? `scale(1.06) translateY(${interpolate(pop, [0, 1], [16, 0]) + speakerBounceY}px)`
+                    : 'scale(0.92) translateY(10px)',
                 }}
               />
             )}
@@ -774,13 +800,18 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 style={{
                   height: 356,
                   objectFit: 'contain',
-                  filter: 'drop-shadow(0 16px 32px rgba(0,0,0,0.6))',
-                  transform: `translateY(${isPhase2 ? interpolate(pop, [0, 1], [18, 0]) : 0}px)`,
+                  opacity: !isPhase2 ? 1 : 0.68,
+                  filter: !isPhase2
+                    ? 'drop-shadow(0 16px 34px rgba(56,189,248,0.35))'
+                    : 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
+                  transform: !isPhase2
+                    ? `scale(1.06) translateY(${speakerBounceY}px)`
+                    : 'scale(0.95) translateY(6px)',
                 }}
               />
             )}
           </div>
-          {/* Grounding stage bar with character badges */}
+          {/* Grounding stage bar with active speaker highlight */}
           <div
             style={{
               width: '100%',
@@ -788,20 +819,42 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               border: `1.5px solid ${S.borderBright}`,
               borderTop: `3px solid ${phaseColor}`,
               borderRadius: 16,
-              padding: '10px 28px',
+              padding: '10px 24px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
           >
-            <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '4px 14px',
+                borderRadius: 10,
+                backgroundColor: isPhase2 ? S.accentSoft : 'transparent',
+                border: isPhase2 ? `1.5px solid ${S.accentBorder}` : '1.5px solid transparent',
+                opacity: isPhase2 ? 1 : 0.5,
+              }}
+            >
               <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.accent}} />
-              <span style={{fontSize: 22, fontWeight: 800, color: S.text}}>{props.characters.lead.name}</span>
+              <span style={{fontSize: 22, fontWeight: 900, color: isPhase2 ? S.accent : S.text}}>{props.characters.lead.name}</span>
               <span style={{fontSize: 18, fontWeight: 600, color: S.textMuted}}>{props.characters.lead.roleLabel}</span>
             </div>
-            <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '4px 14px',
+                borderRadius: 10,
+                backgroundColor: !isPhase2 ? 'rgba(56, 189, 248, 0.14)' : 'transparent',
+                border: !isPhase2 ? '1.5px solid rgba(56, 189, 248, 0.55)' : '1.5px solid transparent',
+                opacity: !isPhase2 ? 1 : 0.55,
+              }}
+            >
               <span style={{fontSize: 18, fontWeight: 600, color: S.textMuted}}>{props.characters.junior.roleLabel}</span>
-              <span style={{fontSize: 22, fontWeight: 800, color: S.text}}>{props.characters.junior.name}</span>
+              <span style={{fontSize: 22, fontWeight: 900, color: !isPhase2 ? S.cyan : S.text}}>{props.characters.junior.name}</span>
               <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.cyan}} />
             </div>
           </div>
