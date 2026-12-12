@@ -21,7 +21,7 @@ import {
 } from './components/OpenerHookSlide';
 import {SlideChrome} from './components/SlideChrome';
 import {useLoadFonts} from './fonts';
-import {SE_CHIME, SE_WHOOSH} from './se';
+import {SE_CHIME, SE_WHOOSH, resolveSeSrc} from './se';
 import {THEME} from './theme';
 import {
   DEFAULT_ENDING_SEC,
@@ -804,12 +804,12 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
               hideAvatars={ch.id === 'intro'}
             />
             {mainIdx > 0 ? (
-              <Sequence from={0} durationInFrames={12}>
-                <Audio src={SE_WHOOSH} volume={0.22} />
+              <Sequence from={0} durationInFrames={15}>
+                <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.28} />
               </Sequence>
             ) : (
-              <Sequence from={4} durationInFrames={15}>
-                <Audio src={SE_CHIME} volume={0.25} />
+              <Sequence from={4} durationInFrames={22}>
+                <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.32} />
               </Sequence>
             )}
             {hasLineAudio ? (

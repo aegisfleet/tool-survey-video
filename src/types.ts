@@ -152,6 +152,12 @@ export type ToolVideoProps = {
   };
   audio: {
     bgm?: string;
+    se?: {
+      whoosh?: string;
+      chime?: string;
+      impact?: string;
+      outro?: string;
+    };
     narrationSegments?: (string | null)[];
     segmentDurations?: (number | null)[];
   };

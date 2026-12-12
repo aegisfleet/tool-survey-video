@@ -1,3 +1,5 @@
+import {staticFile} from 'remotion';
+
 const SAMPLE_RATE = 22050;
 
 const encodeWavDataUri = (samples: Float32Array): string => {
@@ -79,3 +81,12 @@ export const SE_OUTRO = synth(0.75, (t, p) => {
   const tailFade = p > 0.85 ? (1 - p) / 0.15 : 1;
   return (note(523.25, 0) + note(659.25, 0.11) + note(783.99, 0.22) + note(1046.5, 0.33)) * 0.26 * tailFade;
 });
+
+export const resolveSeSrc = (override: string | undefined, fallbackDataUri: string): string => {
+  if (typeof override === 'string' && override.trim().length > 0) {
+    return override.startsWith('data:') || override.startsWith('http')
+      ? override
+      : staticFile(override);
+  }
+  return fallbackDataUri;
+};
