@@ -49,6 +49,17 @@
     }
   },
   "scenes": {
+    "opener": {
+      "ngLabel": "NG パターン",
+      "ngQuestion": "AI検索の浅い要約、まだそのまま信じてる？",
+      "interruptBadge": "割り込み",
+      "interruptText": "ちょっと待って！",
+      "okLabel": "OK！結論から",
+      "okConclusion": "原文保存 × 行番号照合",
+      "okSubtext": "無料OSS「imozuru」で根拠ある調査へ！",
+      "durationSec": 2.8,
+      "omniVideo": "media/op-omni-bg.mp4"
+    },
     "intro": {
       "title": "今日の解説メンバー",
       "subtitle": "頼れる先輩上司 × ポテンシャル新人でお届けします",
@@ -255,6 +266,16 @@
           "emotion": "normal"
         }
       ]
+    },
+    "ending": {
+      "heading": "ご視聴ありがとうございました！",
+      "subheading": "次のツール調査レポートもぜひチェックしてください",
+      "nextVideoLabel": "次のおすすめ動画はこちら",
+      "reportTitle": "詳しい比較表・導入コマンドは概要欄の調査レポートへ",
+      "reportUrlLabel": "aegisfleet/tool-survey-report",
+      "subscribeLabel": "チャンネル登録 & 高評価で応援よろしくお願いします！",
+      "durationSec": 4.5,
+      "omniVideo": "media/ed-omni-bg.mp4"
     }
   },
   "audio": {

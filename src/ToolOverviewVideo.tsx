@@ -12,12 +12,23 @@ import {
 } from 'remotion';
 import {Bgm} from './components/Bgm';
 import {CharacterStage} from './components/CharacterStage';
+import {EndingOutroSlide} from './components/EndingOutroSlide';
 import {OmniClipLayer} from './components/OmniClipLayer';
+import {
+  OPENER_SILENCE_END,
+  OPENER_SILENCE_START,
+  OpenerHookSlide,
+} from './components/OpenerHookSlide';
 import {SlideChrome} from './components/SlideChrome';
 import {useLoadFonts} from './fonts';
 import {SE_CHIME, SE_WHOOSH} from './se';
 import {THEME} from './theme';
-import {computeChapterTimings, computeLineTimings} from './timing';
+import {
+  DEFAULT_ENDING_SEC,
+  DEFAULT_OPENER_SEC,
+  computeChapterTimings,
+  computeLineTimings,
+} from './timing';
 import {CharacterProfile, DialogueLine, ToolVideoProps, resolveCharacterAvatar} from './types';
 
 const SceneBox: React.FC<{children: React.ReactNode}> = ({children}) => {
@@ -219,8 +230,16 @@ const IntroSlide: React.FC<{
         </div>
 
         <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
-          <CharacterIntroCard profile={props.characters.lead} active={speaking === 'lead'} emotion={activeLine?.emotion} />
-          <CharacterIntroCard profile={props.characters.junior} active={speaking === 'junior'} emotion={activeLine?.emotion} />
+          <CharacterIntroCard
+            profile={props.characters.lead}
+            active={speaking === 'lead'}
+            emotion={activeLine?.emotion}
+          />
+          <CharacterIntroCard
+            profile={props.characters.junior}
+            active={speaking === 'junior'}
+            emotion={activeLine?.emotion}
+          />
         </div>
       </SceneBox>
     </AbsoluteFill>
@@ -259,21 +278,6 @@ const HookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
               }}
             >
               OSS / {meta.startingPrice}
-            </span>
-          ) : null}
-          {scenes.hook.omniVideo ? (
-            <span
-              style={{
-                background: 'rgba(34, 211, 238, 0.2)',
-                border: `2px solid ${THEME.cyan}`,
-                color: '#CFFAFE',
-                fontSize: 26,
-                fontWeight: 800,
-                padding: '8px 22px',
-                borderRadius: 999,
-              }}
-            >
-              Gemini Omni OP
             </span>
           ) : null}
         </div>
@@ -708,91 +712,147 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
     props.scenes.evaluation.dialogue,
     props.scenes.closing.dialogue,
   ];
-  const chapters = computeChapterTimings(props.audio.segmentDurations ?? [], dialogues);
+  const openerSec = props.scenes.opener
+    ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)
+    : null;
+  const endingSec = props.scenes.ending
+    ? (props.scenes.ending.durationSec ?? DEFAULT_ENDING_SEC)
+    : null;
 
-  let activeIndex = 0;
-  for (let i = 0; i < chapters.length; i++) {
-    if (frame >= chapters[i].from) activeIndex = i;
+  const chapters = computeChapterTimings(props.audio.segmentDurations ?? [], dialogues, {
+    openerSec,
+    endingSec,
+  });
+
+  const mainChapters = chapters.filter((c) => c.id !== 'opener' && c.id !== 'ending');
+  const openerChapter = chapters.find((c) => c.id === 'opener');
+
+  let activeChapter = chapters[0];
+  for (const ch of chapters) {
+    if (frame >= ch.from) activeChapter = ch;
   }
 
-  const introChapter = chapters[0];
-  const sceneNodes = [
-    <IntroSlide
-      key="intro"
-      props={props}
-      narrationOffset={introChapter.narrationOffset}
-      narrationFrames={introChapter.narrationFrames}
-    />,
-    <HookSlide key="hook" props={props} />,
-    <ProblemSlide key="problem" props={props} />,
-    <FeaturesSlide key="features" props={props} />,
-    <QuickstartSlide key="quickstart" props={props} />,
-    <EvaluationSlide key="evaluation" props={props} />,
-    <ClosingSlide key="closing" props={props} />,
-  ];
+  const isFullBleed = activeChapter.id === 'opener' || activeChapter.id === 'ending';
+  const activeMainIndex = Math.max(
+    0,
+    mainChapters.findIndex((c) => c.id === activeChapter.id),
+  );
 
   const segs = props.audio.narrationSegments ?? [];
   const badgeText = props.meta.isOss
     ? `OSS / ${props.meta.startingPrice}`
     : props.meta.startingPrice;
 
-  return (
-    <AbsoluteFill style={{fontFamily: THEME.fontFamily, backgroundColor: THEME.bgDark}}>
-      {chapters.map((ch, idx) => (
-        <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
-          {sceneNodes[idx]}
-          <CharacterStage
-            lead={props.characters.lead}
-            junior={props.characters.junior}
-            dialogue={dialogues[idx]}
+  const renderMainScene = (ch: (typeof mainChapters)[number], mainIdx: number) => {
+    switch (ch.id) {
+      case 'intro':
+        return (
+          <IntroSlide
+            props={props}
             narrationOffset={ch.narrationOffset}
             narrationFrames={ch.narrationFrames}
-            hideAvatars={ch.id === 'intro'}
           />
-          {idx > 0 ? (
-            <Sequence from={0} durationInFrames={12}>
-              <Audio src={SE_WHOOSH} volume={0.22} />
+        );
+      case 'hook':
+        return <HookSlide props={props} />;
+      case 'problem':
+        return <ProblemSlide props={props} />;
+      case 'features':
+        return <FeaturesSlide props={props} />;
+      case 'quickstart':
+        return <QuickstartSlide props={props} />;
+      case 'evaluation':
+        return <EvaluationSlide props={props} />;
+      case 'closing':
+        return <ClosingSlide props={props} />;
+      default:
+        return mainIdx >= 0 ? null : null;
+    }
+  };
+
+  return (
+    <AbsoluteFill style={{fontFamily: THEME.fontFamily, backgroundColor: THEME.bgDark}}>
+      {chapters.map((ch) => {
+        if (ch.id === 'opener') {
+          return (
+            <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+              <OpenerHookSlide props={props} />
             </Sequence>
-          ) : (
-            <Sequence from={4} durationInFrames={15}>
-              <Audio src={SE_CHIME} volume={0.25} />
+          );
+        }
+        if (ch.id === 'ending') {
+          return (
+            <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+              <EndingOutroSlide props={props} />
             </Sequence>
-          )}
-          {(() => {
-            const lineList = dialogues[idx] ?? [];
-            const hasLineAudio = lineList.some((l) => Boolean(l.audioFile));
-            if (hasLineAudio) {
-              const lineTimings = computeLineTimings(lineList, ch.narrationOffset, ch.narrationFrames);
-              return lineTimings.map((lt, lineIdx) =>
-                lt.line.audioFile ? (
-                  <Sequence
-                    key={lineIdx}
-                    from={lt.startFrame}
-                    durationInFrames={lt.audioFrames + 4}
-                  >
-                    <Audio src={staticFile(lt.line.audioFile)} volume={1.15} />
-                  </Sequence>
-                ) : null,
-              );
-            }
-            return segs[idx] ? (
-              <Sequence from={ch.narrationOffset}>
-                <Audio src={staticFile(segs[idx]!)} volume={1.15} />
+          );
+        }
+
+        const mainIdx = mainChapters.findIndex((m) => m.id === ch.id);
+        const lineList = dialogues[mainIdx] ?? [];
+        const hasLineAudio = lineList.some((l) => Boolean(l.audioFile));
+
+        return (
+          <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+            {renderMainScene(ch, mainIdx)}
+            <CharacterStage
+              lead={props.characters.lead}
+              junior={props.characters.junior}
+              dialogue={dialogues[mainIdx]}
+              narrationOffset={ch.narrationOffset}
+              narrationFrames={ch.narrationFrames}
+              hideAvatars={ch.id === 'intro'}
+            />
+            {mainIdx > 0 ? (
+              <Sequence from={0} durationInFrames={12}>
+                <Audio src={SE_WHOOSH} volume={0.22} />
               </Sequence>
-            ) : null;
-          })()}
-        </Sequence>
-      ))}
+            ) : (
+              <Sequence from={4} durationInFrames={15}>
+                <Audio src={SE_CHIME} volume={0.25} />
+              </Sequence>
+            )}
+            {hasLineAudio ? (
+              computeLineTimings(lineList, ch.narrationOffset, ch.narrationFrames).map(
+                (lt, lineIdx) =>
+                  lt.line.audioFile ? (
+                    <Sequence
+                      key={lineIdx}
+                      from={lt.startFrame}
+                      durationInFrames={lt.audioFrames + 4}
+                    >
+                      <Audio src={staticFile(lt.line.audioFile)} volume={1.15} />
+                    </Sequence>
+                  ) : null,
+              )
+            ) : segs[mainIdx] ? (
+              <Sequence from={ch.narrationOffset}>
+                <Audio src={staticFile(segs[mainIdx]!)} volume={1.15} />
+              </Sequence>
+            ) : null}
+          </Sequence>
+        );
+      })}
 
-      <SlideChrome
-        toolName={props.meta.toolName}
-        category={props.meta.category}
-        badgeText={badgeText}
-        chapters={chapters}
-        activeIndex={activeIndex}
+      {!isFullBleed ? (
+        <SlideChrome
+          toolName={props.meta.toolName}
+          category={props.meta.category}
+          badgeText={badgeText}
+          chapters={mainChapters}
+          activeIndex={activeMainIndex}
+        />
+      ) : null}
+
+      <Bgm
+        src={props.audio.bgm}
+        volume={0.14}
+        muteRange={
+          openerChapter
+            ? [openerChapter.from + OPENER_SILENCE_START, openerChapter.from + OPENER_SILENCE_END]
+            : undefined
+        }
       />
-
-      <Bgm src={props.audio.bgm} volume={0.14} />
     </AbsoluteFill>
   );
 };

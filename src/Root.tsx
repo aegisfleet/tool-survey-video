@@ -2,7 +2,12 @@ import React from 'react';
 import {Composition, Still} from 'remotion';
 import {ToolOverviewVideo} from './ToolOverviewVideo';
 import {ToolThumbnail} from './ToolThumbnail';
-import {computeChapterTimings, totalVideoFrames} from './timing';
+import {
+  DEFAULT_ENDING_SEC,
+  DEFAULT_OPENER_SEC,
+  computeChapterTimings,
+  totalVideoFrames,
+} from './timing';
 import {FPS, HEIGHT, ToolVideoProps, WIDTH} from './types';
 
 const DEFAULT_PROPS: ToolVideoProps = {
@@ -24,7 +29,13 @@ const DEFAULT_PROPS: ToolVideoProps = {
       roleLabel: '解説・進行',
       bio: 'ITツール全般・効率化・問題解決が得意な、しっかり者で面倒見の良い頼れる先輩上司。',
       catchphrase: '「そこは押さえておきましょう！」',
-      avatar: 'characters/boss.png',
+      avatar: 'characters/boss-normal.png',
+      avatars: {
+        normal: 'characters/boss-normal.png',
+        explain: 'characters/boss-explain.png',
+        playful: 'characters/boss-playful.png',
+        caution: 'characters/boss-caution.png',
+      },
       accentColor: '#6366F1',
       ttsVoice: 'Leda',
       ttsStyle:
@@ -37,7 +48,13 @@ const DEFAULT_PROPS: ToolVideoProps = {
       roleLabel: '新人・質問役',
       bio: '素直で好奇心旺盛なポテンシャル新人。視聴者目線の疑問から実践的な応用まで引き出す。',
       catchphrase: '「えっ、そんなこともできるんですか？」',
-      avatar: 'characters/junior.png',
+      avatar: 'characters/junior-normal.png',
+      avatars: {
+        normal: 'characters/junior-normal.png',
+        thinking: 'characters/junior-thinking.png',
+        surprised: 'characters/junior-surprised.png',
+        sparkle: 'characters/junior-sparkle.png',
+      },
       accentColor: '#0EA5E9',
       ttsVoice: 'Puck',
       ttsStyle:
@@ -45,6 +62,16 @@ const DEFAULT_PROPS: ToolVideoProps = {
     },
   },
   scenes: {
+    opener: {
+      ngLabel: 'NG パターン',
+      ngQuestion: 'AI検索の浅い要約、まだそのまま信じてる？',
+      interruptBadge: '割り込み',
+      interruptText: 'ちょっと待って！',
+      okLabel: 'OK！結論から',
+      okConclusion: '原文保存 × 行番号照合',
+      okSubtext: '無料OSS「imozuru」で根拠ある調査へ！',
+      durationSec: DEFAULT_OPENER_SEC,
+    },
     intro: {
       title: '今日の解説メンバー',
       subtitle: '頼れる先輩上司 × ポテンシャル新人でお届けします',
@@ -123,6 +150,15 @@ const DEFAULT_PROPS: ToolVideoProps = {
       summary: '一次資料の徹底的な裏付けと検証済みの洞察構築を強制できる、完成度の高いリサーチスキル群。',
       cta: '詳しい比較表・導入コマンドは概要欄のレポートへ！',
     },
+    ending: {
+      heading: 'ご視聴ありがとうございました！',
+      subheading: '次のツール調査レポートもぜひチェックしてください',
+      nextVideoLabel: '次のおすすめ動画はこちら',
+      reportTitle: '詳しい比較表・導入コマンドは概要欄の調査レポートへ',
+      reportUrlLabel: 'aegisfleet/tool-survey-report',
+      subscribeLabel: 'チャンネル登録 & 高評価で応援よろしくお願いします！',
+      durationSec: DEFAULT_ENDING_SEC,
+    },
   },
   audio: {
     bgm: 'media/bgm-theme.mp3',
@@ -138,7 +174,12 @@ export const RemotionRoot: React.FC = () => {
         width={WIDTH}
         height={HEIGHT}
         fps={FPS}
-        durationInFrames={totalVideoFrames(computeChapterTimings())}
+        durationInFrames={totalVideoFrames(
+          computeChapterTimings([], undefined, {
+            openerSec: DEFAULT_OPENER_SEC,
+            endingSec: DEFAULT_ENDING_SEC,
+          }),
+        )}
         defaultProps={DEFAULT_PROPS}
         calculateMetadata={({props}) => {
           const dialogues = [
@@ -150,7 +191,17 @@ export const RemotionRoot: React.FC = () => {
             props.scenes?.evaluation?.dialogue,
             props.scenes?.closing?.dialogue,
           ];
-          const chapters = computeChapterTimings(props.audio?.segmentDurations ?? [], dialogues);
+          const openerSec = props.scenes?.opener
+            ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)
+            : null;
+          const endingSec = props.scenes?.ending
+            ? (props.scenes.ending.durationSec ?? DEFAULT_ENDING_SEC)
+            : null;
+          const chapters = computeChapterTimings(
+            props.audio?.segmentDurations ?? [],
+            dialogues,
+            {openerSec, endingSec},
+          );
           return {
             durationInFrames: props.durationInFrames ?? totalVideoFrames(chapters),
           };

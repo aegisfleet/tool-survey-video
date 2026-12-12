@@ -153,14 +153,18 @@ for (const role of ['lead', 'junior']) {
     }
   }
 }
+if (props.scenes?.opener?.omniVideo) props.scenes.opener.omniVideo = stage(props.scenes.opener.omniVideo);
 if (props.scenes?.intro?.omniVideo) props.scenes.intro.omniVideo = stage(props.scenes.intro.omniVideo);
 if (props.scenes?.hook?.omniVideo) props.scenes.hook.omniVideo = stage(props.scenes.hook.omniVideo);
 if (props.scenes?.closing?.omniVideo) props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
+if (props.scenes?.ending?.omniVideo) props.scenes.ending.omniVideo = stage(props.scenes.ending.omniVideo);
 if (props.audio?.bgm) props.audio.bgm = stage(props.audio.bgm);
 
 const isStill = comp === 'ToolThumbnail';
 const FPS = 30;
 const DEFAULT_LINE_PAUSE_SEC = 0.28;
+const DEFAULT_OPENER_SEC = 2.8;
+const DEFAULT_ENDING_SEC = 4.5;
 const CHAPTER_DEFS = [
   {id: 'intro', label: 'オープニング・キャラ紹介', defaultSeconds: 15, minSeconds: 8, offset: 12, pad: 0.8},
   {id: 'hook', label: '概要・結論', defaultSeconds: 18, minSeconds: 8, offset: 10, pad: 0.8},
@@ -170,6 +174,13 @@ const CHAPTER_DEFS = [
   {id: 'evaluation', label: '強みと注意点（Pros/Cons）', defaultSeconds: 22, minSeconds: 10, offset: 10, pad: 0.8},
   {id: 'closing', label: 'まとめ・レポート案内', defaultSeconds: 16, minSeconds: 8, offset: 10, pad: 1.2},
 ];
+
+const formatStamp = (frames) => {
+  const totalSec = Math.floor(frames / FPS);
+  const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const ss = String(totalSec % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+};
 
 let chaptersTxt = '';
 if (!isStill) {
@@ -199,6 +210,13 @@ if (!isStill) {
   const durs = props.audio?.segmentDurations ?? [];
   let cursor = 0;
   const lines = [];
+
+  if (props.scenes?.opener) {
+    const openerSec = props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC;
+    lines.push(`${formatStamp(cursor)} 冒頭フック`);
+    cursor += Math.round(openerSec * FPS);
+  }
+
   for (let i = 0; i < CHAPTER_DEFS.length; i++) {
     const def = CHAPTER_DEFS[i];
     const dialogue = props.scenes?.[def.id]?.dialogue;
@@ -234,12 +252,16 @@ if (!isStill) {
           : Math.round(def.defaultSeconds * FPS);
     }
 
-    const totalSec = Math.floor(cursor / FPS);
-    const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
-    const ss = String(totalSec % 60).padStart(2, '0');
-    lines.push(`${mm}:${ss} ${def.label}`);
+    lines.push(`${formatStamp(cursor)} ${def.label}`);
     cursor += frames;
   }
+
+  if (props.scenes?.ending) {
+    const endingSec = props.scenes.ending.durationSec ?? DEFAULT_ENDING_SEC;
+    lines.push(`${formatStamp(cursor)} エンディング`);
+    cursor += Math.round(endingSec * FPS);
+  }
+
   props.durationInFrames = cursor;
   chaptersTxt = lines.join('\n') + '\n';
 }

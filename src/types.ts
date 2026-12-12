@@ -59,6 +59,29 @@ export type FeatureItem = {
   summary: string;
 };
 
+export type OpenerHookScene = {
+  ngLabel?: string;
+  ngQuestion: string;
+  interruptBadge?: string;
+  interruptText: string;
+  okLabel?: string;
+  okConclusion: string;
+  okSubtext?: string;
+  omniVideo?: string;
+  durationSec?: number;
+};
+
+export type EndingOutroScene = {
+  heading: string;
+  subheading?: string;
+  nextVideoLabel?: string;
+  reportTitle?: string;
+  reportUrlLabel?: string;
+  subscribeLabel?: string;
+  omniVideo?: string;
+  durationSec?: number;
+};
+
 export type ToolVideoProps = {
   meta: {
     toolName: string;
@@ -78,6 +101,7 @@ export type ToolVideoProps = {
     junior: CharacterProfile;
   };
   scenes: {
+    opener?: OpenerHookScene;
     intro: {
       title: string;
       subtitle: string;
@@ -124,6 +148,7 @@ export type ToolVideoProps = {
       omniVideo?: string;
       dialogue?: DialogueLine[];
     };
+    ending?: EndingOutroScene;
   };
   audio: {
     bgm?: string;
@@ -133,8 +158,19 @@ export type ToolVideoProps = {
   durationInFrames?: number;
 };
 
+export type ChapterId =
+  | 'opener'
+  | 'intro'
+  | 'hook'
+  | 'problem'
+  | 'features'
+  | 'quickstart'
+  | 'evaluation'
+  | 'closing'
+  | 'ending';
+
 export type ChapterTiming = {
-  id: 'intro' | 'hook' | 'problem' | 'features' | 'quickstart' | 'evaluation' | 'closing';
+  id: ChapterId;
   label: string;
   from: number;
   durationInFrames: number;
