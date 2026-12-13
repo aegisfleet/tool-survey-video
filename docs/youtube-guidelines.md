@@ -91,7 +91,11 @@ https://aegisfleet.github.io/tool-survey-report/reports/<slug>/
 2. タイトルが本ドキュメントの横動画／ショート動画ルールに準拠していること（`scripts/upload-youtube.mjs` が自動検証）。
 3. 概要欄の「詳細調査レポート URL」「公式リポジトリ URL」が `_reports/<slug>.md` の実URLと一致していること。
 4. サムネイル画像が指定されていること。
-5. アップロード後、`aegisfleet/tool-survey-report` の `_reports/<slug>.md` のフロントマター（`videos.youtube` / `videos.youtube_shorts`）に反映すること。
+5. YouTube Studio で公開した後、以下の 2 つをセットで実施すること（非公開アップロード時には再生リストへ追加しない）:
+   - 公開済み動画を対応する再生リストへ追加する（`node scripts/upload-youtube.mjs --add-to-playlist <videoId>` / Shorts は `--shorts`）。
+     - 本編（16:9）: `PLXVgReDnqtlg`（AI・開発ツール解説（本編））
+     - Shorts（9:16）: `PLN_9hnY8ZxHs`（AI・開発ツール解説 Shorts）
+   - `aegisfleet/tool-survey-report` の `_reports/<slug>.md` のフロントマター（`videos.youtube` / `videos.youtube_shorts`）へ URL を反映して PR マージする（マージ時の Pages ビルドで上記再生リスト RSS が再取得され、ホーム画面の「新着解説動画」へ即時反映される）。
 
 ## 5. チャンネルブランディング運用
 
