@@ -35,6 +35,11 @@ const SCOPES = [
   'https://www.googleapis.com/auth/youtube.readonly',
 ];
 
+const DEFAULT_PLAYLIST_IDS = {
+  landscape: 'PLXVgReDnqtlg',
+  shorts: 'PLN_9hnY8ZxHs',
+};
+
 function parseArgs(argv) {
   const args = {
     auth: false,
@@ -56,6 +61,8 @@ function parseArgs(argv) {
     code: '',
     update: '',
     setThumbnail: '',
+    addToPlaylist: '',
+    playlistId: '',
     waitProcessingSec: 180,
     skipAudioReview: false,
     shorts: false,
@@ -129,6 +136,12 @@ function parseArgs(argv) {
       case '--set-thumbnail':
         args.setThumbnail = next();
         break;
+      case '--add-to-playlist':
+        args.addToPlaylist = next();
+        break;
+      case '--playlist-id':
+        args.playlistId = next();
+        break;
       case '--shorts':
         args.shorts = true;
         break;
@@ -162,6 +175,7 @@ function printHelp() {
   node scripts/upload-youtube.mjs --video <file.mp4> [--props <props.json>] [--chapters <file.chapters.txt>]
                                   [--thumbnail <img.png|jpg> | --no-thumbnail] [--shorts] [--title <str>] [--description <str>] [--tags <a,b,c>]
                                   [--privacy private|unlisted|public] [--channel-id <id>] [--dry-run]
+  node scripts/upload-youtube.mjs --add-to-playlist <videoId> [--shorts] [--playlist-id <id>] [--channel-id <id>]
 
 Environment variables:
   YOUTUBE_CLIENT_ID           OAuth 2.0 Client ID (overrides --client-secret JSON)
@@ -875,10 +889,91 @@ async function runSetThumbnail(args) {
   console.log(`  Studio URL: https://studio.youtube.com/video/${args.setThumbnail}/edit`);
 }
 
+async function runAddToPlaylist(args) {
+  const videoId = args.addToPlaylist.trim();
+  if (!videoId) {
+    throw new Error('--add-to-playlist <videoId> is required.');
+  }
+  const playlistId =
+    args.playlistId || (args.shorts ? DEFAULT_PLAYLIST_IDS.shorts : DEFAULT_PLAYLIST_IDS.landscape);
+
+  const client = loadClientConfig(args.clientSecret);
+  const token = await getValidToken(client, args.tokenPath);
+  const channel = await fetchMyChannel(token.access_token);
+  console.log(`Authenticated channel: ${channel.title} (${channel.id})`);
+  if (args.channelId && channel.id !== args.channelId) {
+    throw new Error(
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
+    );
+  }
+
+  const videoRes = await fetch(
+    `https://www.googleapis.com/youtube/v3/videos?part=status,snippet&id=${encodeURIComponent(videoId)}`,
+    {headers: {Authorization: `Bearer ${token.access_token}`}},
+  );
+  const videoData = await videoRes.json();
+  if (!videoRes.ok) {
+    throw new Error(`Failed to inspect video (${videoRes.status}): ${JSON.stringify(videoData)}`);
+  }
+  const video = videoData.items?.[0];
+  if (!video) {
+    throw new Error(`Video not found: ${videoId}`);
+  }
+  const privacy = video.status?.privacyStatus;
+  if (privacy !== 'public') {
+    throw new Error(
+      `Refusing to add non-public video (${videoId}, privacy="${privacy}") to playlist. Publish it first in YouTube Studio.`,
+    );
+  }
+
+  const existingRes = await fetch(
+    `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&videoId=${encodeURIComponent(videoId)}&maxResults=1`,
+    {headers: {Authorization: `Bearer ${token.access_token}`}},
+  );
+  const existingData = await existingRes.json();
+  if (!existingRes.ok) {
+    throw new Error(
+      `Failed to check playlist items (${existingRes.status}): ${JSON.stringify(existingData)}`,
+    );
+  }
+  if ((existingData.items || []).length > 0) {
+    console.log(
+      `Video ${videoId} ("${video.snippet?.title ?? ''}") is already in playlist ${playlistId}.`,
+    );
+    return;
+  }
+
+  const addRes = await fetch('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      snippet: {
+        playlistId,
+        resourceId: {kind: 'youtube#video', videoId},
+      },
+    }),
+  });
+  const addData = await addRes.json();
+  if (!addRes.ok) {
+    throw new Error(
+      `Failed to add video to playlist (${addRes.status}): ${JSON.stringify(addData)}`,
+    );
+  }
+  console.log(
+    `Added video ${videoId} ("${video.snippet?.title ?? ''}") to playlist ${playlistId}!`,
+  );
+  console.log(`  Playlist URL: https://www.youtube.com/playlist?list=${playlistId}`);
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   if (args.auth) {
     await runAuth(args);
+  } else if (args.addToPlaylist) {
+    await runAddToPlaylist(args);
   } else if (args.setThumbnail) {
     await runSetThumbnail(args);
   } else if (args.update) {
