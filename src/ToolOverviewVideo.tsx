@@ -955,12 +955,23 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                 );
               })}
             </div>
-            <UiSpotlightFrame
-              spec={features.uiSpotlight}
-              activeLineIndex={activeIndex}
-              height={468}
-              startFrame={4}
-            />
+            {activeLine?.focus === 'architecture' && features.architectureDiagram ? (
+              <div style={{display: 'flex', alignItems: 'center', height: 468}}>
+                <AnimatedFlowDiagram
+                  spec={features.architectureDiagram}
+                  activeLineIndex={activeIndex}
+                  startFrame={4}
+                  compact
+                />
+              </div>
+            ) : (
+              <UiSpotlightFrame
+                spec={features.uiSpotlight}
+                activeLineIndex={activeIndex}
+                height={468}
+                startFrame={4}
+              />
+            )}
           </div>
         ) : features.architectureDiagram ? (
           <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
@@ -1305,8 +1316,106 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
             </div>
           </div>
 
-          {/* Right: Custom Illustration + Quick Steps (for app/hardware tools) OR Terminal Window */}
-          {quickstart.illustration ? (
+          {/* Right: GUI Setup Steps (+ optional Illustration) OR Custom Illustration OR Terminal Window */}
+          {quickstart.steps && quickstart.steps.length > 0 ? (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+                opacity: focusLeft ? 0.52 : 1,
+                transform: `scale(${focusRight ? 1.015 : 0.99})`,
+              }}
+            >
+              {quickstart.illustration ? (
+                <IllustrationFrame
+                  src={quickstart.illustration}
+                  caption={quickstart.illustrationCaption}
+                  accentColor={focusRight ? THEME.accent : THEME.borderStrong}
+                  height={210}
+                  fit="cover"
+                />
+              ) : null}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 12,
+                  flex: 1,
+                }}
+              >
+                {quickstart.steps.slice(0, 4).map((st, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      background: focusRight ? THEME.bgCardElevated : THEME.bgCard,
+                      border: `1.5px solid ${focusRight ? THEME.accentBorder : THEME.border}`,
+                      borderRadius: 14,
+                      padding: '14px 18px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <span
+                      style={{
+                        alignSelf: 'flex-start',
+                        background: THEME.accentSoft,
+                        border: `1px solid ${THEME.accentBorder}`,
+                        color: THEME.accentText,
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 15,
+                        fontWeight: 700,
+                        padding: '2px 9px',
+                        borderRadius: 6,
+                      }}
+                    >
+                      STEP 0{idx + 1}
+                    </span>
+                    <div
+                      style={{
+                        color: THEME.textPrimary,
+                        fontSize: 23,
+                        fontWeight: 800,
+                        lineHeight: 1.25,
+                      }}
+                    >
+                      {st.title}
+                    </div>
+                    {st.detail ? (
+                      <div
+                        style={{
+                          color: THEME.textSecondary,
+                          fontSize: 18,
+                          fontWeight: 500,
+                          lineHeight: 1.32,
+                        }}
+                      >
+                        {st.detail}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+              {quickstart.note ? (
+                <div
+                  style={{
+                    background: THEME.bgCardElevated,
+                    border: `1.5px solid ${THEME.accentBorder}`,
+                    borderRadius: 12,
+                    padding: '10px 16px',
+                    fontSize: 20,
+                    fontWeight: 700,
+                    color: THEME.textPrimary,
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {quickstart.note}
+                </div>
+              ) : null}
+            </div>
+          ) : quickstart.illustration ? (
             <div
               style={{
                 display: 'flex',
