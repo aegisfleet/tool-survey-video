@@ -15,7 +15,11 @@ import {CharacterStage} from './components/CharacterStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
 import {EndingOutroSlide} from './components/EndingOutroSlide';
 import {
+  BurstAccent,
   ChapterSlideIn,
+  DiagonalShapeTransition,
+  GlitchEffect,
+  MaskRevealText,
   MicroShakeContainer,
   ShineSweep,
   SparkleOverlay,
@@ -379,26 +383,42 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
         </div>
         <div
           style={{
-            fontSize: 96,
-            fontWeight: 800,
-            color: THEME.textPrimary,
-            lineHeight: 1.06,
-            letterSpacing: '-0.025em',
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
             marginBottom: 16,
           }}
         >
-          {meta.toolName}
-          <span
-            style={{
-              fontSize: 42,
-              color: THEME.accentText,
-              marginLeft: 22,
-              fontWeight: 700,
-              letterSpacing: '0',
-            }}
-          >
-            （{meta.toolReading}）
-          </span>
+          <MaskRevealText startFrame={2} durationFrames={12}>
+            <div
+              style={{
+                fontSize: 96,
+                fontWeight: 800,
+                color: THEME.textPrimary,
+                lineHeight: 1.06,
+                letterSpacing: '-0.025em',
+              }}
+            >
+              {meta.toolName}
+              <span
+                style={{
+                  fontSize: 42,
+                  color: THEME.accentText,
+                  marginLeft: 22,
+                  fontWeight: 700,
+                  letterSpacing: '0',
+                }}
+              >
+                （{meta.toolReading}）
+              </span>
+            </div>
+          </MaskRevealText>
+          <BurstAccent
+            startFrame={10}
+            durationFrames={15}
+            size={76}
+            style={{marginLeft: 10, marginTop: -24}}
+          />
         </div>
         <div
           style={{
@@ -1390,13 +1410,25 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
   );
 };
 
+const OVERVIEW_WIPE_FRAMES = 16;
+
 const OverviewChapterShell: React.FC<{
   enableSlideIn: boolean;
+  enableShapeWipe?: boolean;
+  enableGlitch?: boolean;
   dialogue: DialogueLine[];
   narrationOffset: number;
   narrationFrames: number;
   children: React.ReactNode;
-}> = ({enableSlideIn, dialogue, narrationOffset, narrationFrames, children}) => {
+}> = ({
+  enableSlideIn,
+  enableShapeWipe = false,
+  enableGlitch = false,
+  dialogue,
+  narrationOffset,
+  narrationFrames,
+  children,
+}) => {
   const localFrame = useCurrentFrame();
   const {activeLine, lineStartFrame} = getActiveLineState(
     localFrame,
@@ -1409,15 +1441,19 @@ const OverviewChapterShell: React.FC<{
     activeLine?.se === 'alert' ||
     activeLine?.se === 'impact';
   return (
-    <ChapterSlideIn enabled={enableSlideIn}>
-      <MicroShakeContainer
-        active={shouldShake}
-        localFrame={localFrame}
-        lineStartFrame={lineStartFrame}
-      >
-        {children}
-      </MicroShakeContainer>
-    </ChapterSlideIn>
+    <DiagonalShapeTransition enabled={enableShapeWipe} durationFrames={OVERVIEW_WIPE_FRAMES}>
+      <ChapterSlideIn enabled={enableSlideIn && !enableShapeWipe}>
+        <GlitchEffect active={enableGlitch} triggerFrame={0} durationFrames={6} intensity={0.7}>
+          <MicroShakeContainer
+            active={shouldShake}
+            localFrame={localFrame}
+            lineStartFrame={lineStartFrame}
+          >
+            {children}
+          </MicroShakeContainer>
+        </GlitchEffect>
+      </ChapterSlideIn>
+    </DiagonalShapeTransition>
   );
 };
 
@@ -1516,7 +1552,11 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
       {chapters.map((ch) => {
         if (ch.id === 'opener') {
           return (
-            <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+            <Sequence
+              key={ch.id}
+              from={ch.from}
+              durationInFrames={ch.durationInFrames + OVERVIEW_WIPE_FRAMES}
+            >
               <OpenerHookSlide props={props} durationInFrames={ch.durationInFrames} />
             </Sequence>
           );
@@ -1537,6 +1577,8 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
           <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
             <OverviewChapterShell
               enableSlideIn={mainIdx > 0}
+              enableShapeWipe={mainIdx === 0 && Boolean(openerChapter)}
+              enableGlitch={ch.id === 'problem'}
               dialogue={lineList}
               narrationOffset={ch.narrationOffset}
               narrationFrames={ch.narrationFrames}

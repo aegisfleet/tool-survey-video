@@ -12,8 +12,13 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {
+  BurstAccent,
   ChapterSlideIn,
+  computeSquashStretch,
+  DiagonalShapeTransition,
+  GlitchEffect,
   KineticSubtitleText,
+  MaskRevealText,
   MicroShakeContainer,
   ShineSweep,
   SparkleOverlay,
@@ -195,7 +200,13 @@ const ShortsDialogueDock: React.FC<{
     fps,
     config: {damping: 16, stiffness: 200},
   });
-  const bounceY = Math.sin((localFrame - lineStartFrame) * 0.25) * 3;
+  const expressiveEmotion =
+    activeLine?.emotion === 'surprised' ||
+    activeLine?.emotion === 'sparkle' ||
+    activeLine?.emotion === 'playful' ||
+    activeLine?.emotion === 'caution';
+  const ss = computeSquashStretch(localFrame - lineStartFrame, expressiveEmotion);
+  const bounceY = Math.sin((localFrame - lineStartFrame) * 0.25) * 3 + ss.translateY;
   const idleBreath = Math.sin(localFrame * 0.08) * 2.0;
   const idleNodDeg = Math.sin(localFrame * 0.09) * 1.0;
   const accentColor = isLead ? S.accent : S.cyan;
@@ -232,7 +243,7 @@ const ShortsDialogueDock: React.FC<{
             justifyContent: 'center',
             opacity: isLead ? 1 : 0.52,
             transform: isLead
-              ? `scale(1.04) translateY(${bounceY.toFixed(2)}px)`
+              ? `translateY(${bounceY.toFixed(2)}px) scaleX(${(1.04 * ss.scaleX).toFixed(3)}) scaleY(${(1.04 * ss.scaleY).toFixed(3)})`
               : `scale(0.92) translateY(${(8 + idleBreath).toFixed(2)}px) rotate(${idleNodDeg.toFixed(2)}deg)`,
             transition: 'opacity 150ms ease',
           }}
@@ -250,7 +261,7 @@ const ShortsDialogueDock: React.FC<{
             justifyContent: 'center',
             opacity: !isLead ? 1 : 0.52,
             transform: !isLead
-              ? `scale(1.04) translateY(${bounceY.toFixed(2)}px)`
+              ? `translateY(${bounceY.toFixed(2)}px) scaleX(${(1.04 * ss.scaleX).toFixed(3)}) scaleY(${(1.04 * ss.scaleY).toFixed(3)})`
               : `scale(0.92) translateY(${(8 + idleBreath).toFixed(2)}px) rotate(${(-idleNodDeg).toFixed(2)}deg)`,
             transition: 'opacity 150ms ease',
           }}
@@ -1004,27 +1015,34 @@ const ShortsHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
         gap: 24,
       }}
     >
-      <div
-        style={{
-          fontSize: 64,
-          fontWeight: 900,
-          color: S.text,
-          lineHeight: 1.15,
-          letterSpacing: '-0.02em',
-        }}
-      >
-        {meta.toolName}
+      <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+        <MaskRevealText startFrame={8} durationFrames={12}>
+          <div
+            style={{
+              fontSize: 64,
+              fontWeight: 900,
+              color: S.text,
+              lineHeight: 1.15,
+              letterSpacing: '-0.02em',
+            }}
+          >
+            {meta.toolName}
+          </div>
+        </MaskRevealText>
+        <BurstAccent startFrame={16} durationFrames={14} size={64} />
       </div>
-      <div
-        style={{
-          fontSize: 36,
-          fontWeight: 800,
-          color: S.accent,
-          lineHeight: 1.35,
-        }}
-      >
-        {scenes.hook.headline}
-      </div>
+      <MaskRevealText startFrame={12} durationFrames={12}>
+        <div
+          style={{
+            fontSize: 36,
+            fontWeight: 800,
+            color: S.accent,
+            lineHeight: 1.35,
+          }}
+        >
+          {scenes.hook.headline}
+        </div>
+      </MaskRevealText>
       <div
         style={{
           fontSize: 26,
@@ -1575,44 +1593,55 @@ const ShortsChapterView: React.FC<{
 
   return (
     <AbsoluteFill style={{fontFamily: FONT}}>
-      <MicroShakeContainer active={shouldShake} localFrame={localFrame} lineStartFrame={lineStart}>
-        <ShortsBackdrop omniVideo={omniVideo} />
-        <ShortsHeader meta={props.meta} stepNum={stepNum} stepLabel={stepLabel} />
-
-        {chapterId === 'hook' && <ShortsHookSlide props={props} />}
-        {chapterId === 'problem' && (
-          <ShortsProblemSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
-        )}
-        {chapterId === 'features' && (
-          <ShortsFeaturesSlide
-            props={props}
-            activeLine={activeLine}
-            activeIndex={activeIndex}
-            lineStartFrame={lineStart}
-          />
-        )}
-        {chapterId === 'quickstart' && (
-          <ShortsQuickstartSlide props={props} activeLine={activeLine} />
-        )}
-        {chapterId === 'evaluation' && (
-          <ShortsEvaluationSlide
-            props={props}
-            activeLine={activeLine}
-            activeIndex={activeIndex}
-            lineStartFrame={lineStart}
-          />
-        )}
-        {chapterId === 'closing' && <ShortsClosingSlide props={props} />}
-
-        <ShortsCutIn line={activeLine} localFrame={localFrame} lineStartFrame={lineStart} />
-
-        <ShortsDialogueDock
-          characters={props.characters}
-          activeLine={activeLine}
+      <GlitchEffect
+        active={chapterId === 'problem'}
+        triggerFrame={0}
+        durationFrames={6}
+        intensity={0.75}
+      >
+        <MicroShakeContainer
+          active={shouldShake}
           localFrame={localFrame}
           lineStartFrame={lineStart}
-        />
-      </MicroShakeContainer>
+        >
+          <ShortsBackdrop omniVideo={omniVideo} />
+          <ShortsHeader meta={props.meta} stepNum={stepNum} stepLabel={stepLabel} />
+
+          {chapterId === 'hook' && <ShortsHookSlide props={props} />}
+          {chapterId === 'problem' && (
+            <ShortsProblemSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
+          )}
+          {chapterId === 'features' && (
+            <ShortsFeaturesSlide
+              props={props}
+              activeLine={activeLine}
+              activeIndex={activeIndex}
+              lineStartFrame={lineStart}
+            />
+          )}
+          {chapterId === 'quickstart' && (
+            <ShortsQuickstartSlide props={props} activeLine={activeLine} />
+          )}
+          {chapterId === 'evaluation' && (
+            <ShortsEvaluationSlide
+              props={props}
+              activeLine={activeLine}
+              activeIndex={activeIndex}
+              lineStartFrame={lineStart}
+            />
+          )}
+          {chapterId === 'closing' && <ShortsClosingSlide props={props} />}
+
+          <ShortsCutIn line={activeLine} localFrame={localFrame} lineStartFrame={lineStart} />
+
+          <ShortsDialogueDock
+            characters={props.characters}
+            activeLine={activeLine}
+            localFrame={localFrame}
+            lineStartFrame={lineStart}
+          />
+        </MicroShakeContainer>
+      </GlitchEffect>
 
       {/* Per-line speech audio */}
       {timings.map((t, i) => {
@@ -1628,76 +1657,17 @@ const ShortsChapterView: React.FC<{
   );
 };
 
-const SHORTS_WIPE_FRAMES = 18; // 0.60s diagonal sweep to give a clear breathing beat before body
+const SHORTS_WIPE_FRAMES = 20; // 0.60s diagonal sweep to give a clear breathing beat before body
 
-// Top-left to bottom-right single glowing diagonal line wipe transition
+// Top-left to bottom-right 3-layer diagonal shape transition (Amber -> Emerald -> Slate)
 const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({
   enabled,
   children,
-}) => {
-  const localFrame = useCurrentFrame();
-  const {width, height} = useVideoConfig();
-  if (!enabled || localFrame >= SHORTS_WIPE_FRAMES) {
-    return <AbsoluteFill>{children}</AbsoluteFill>;
-  }
-  const raw = Math.max(0, Math.min(1, localFrame / SHORTS_WIPE_FRAMES));
-  // Smooth ease-in-out cubic for a deliberate, unhurried beat
-  const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - (-2 * raw + 2) ** 3 / 2;
-
-  // Sweep scalar s from 0 (top-left corner) to 2 (bottom-right corner) along x/W + y/H = s
-  const s = t * 2;
-  const clipPoly =
-    s <= 1
-      ? `polygon(0% 0%, ${(s * 100).toFixed(2)}% 0%, 0% ${(s * 100).toFixed(2)}%)`
-      : `polygon(0% 0%, 100% 0%, 100% ${((s - 1) * 100).toFixed(2)}%, ${((s - 1) * 100).toFixed(2)}% 100%, 0% 100%)`;
-
-  // Exact endpoints of the diagonal line segment x/W + y/H = s inside [0,W] x [0,H]
-  const p1x = s <= 1 ? s * width : width;
-  const p1y = s <= 1 ? 0 : (s - 1) * height;
-  const p2x = s <= 1 ? 0 : (s - 1) * width;
-  const p2y = s <= 1 ? s * height : height;
-
-  return (
-    <AbsoluteFill>
-      <AbsoluteFill style={{clipPath: clipPoly}}>{children}</AbsoluteFill>
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        style={{position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 45}}
-      >
-        <defs>
-          <filter id="diag-glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="12" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <line
-          x1={p1x}
-          y1={p1y}
-          x2={p2x}
-          y2={p2y}
-          stroke="#F59E0B"
-          strokeWidth={14}
-          strokeOpacity={0.85}
-          filter="url(#diag-glow)"
-        />
-        <line
-          x1={p1x}
-          y1={p1y}
-          x2={p2x}
-          y2={p2y}
-          stroke="#FFFBEB"
-          strokeWidth={4}
-          strokeOpacity={0.96}
-        />
-      </svg>
-    </AbsoluteFill>
-  );
-};
+}) => (
+  <DiagonalShapeTransition enabled={enabled} durationFrames={SHORTS_WIPE_FRAMES}>
+    {children}
+  </DiagonalShapeTransition>
+);
 
 export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const frame = useCurrentFrame();
@@ -1753,7 +1723,9 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
               from={ch.from}
               durationInFrames={ch.durationInFrames + SHORTS_WIPE_FRAMES}
             >
-              <ShortsOpenerSlide props={props} durationInFrames={ch.durationInFrames} />
+              <GlitchEffect triggerFrame={Math.max(0, p2 - 4)} durationFrames={7} intensity={1.05}>
+                <ShortsOpenerSlide props={props} durationInFrames={ch.durationInFrames} />
+              </GlitchEffect>
               {alertSrc && (
                 <Sequence from={0} durationInFrames={24}>
                   <Audio src={alertSrc} volume={0.28} />
