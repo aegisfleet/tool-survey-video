@@ -139,7 +139,7 @@ export const OpenerHookSlide: React.FC<{
       <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden'}}>
         {opener.audioFile ? (
           <Sequence from={2} durationInFrames={Math.max(1, durationInFrames - 2)}>
-            <Audio src={staticFile(opener.audioFile)} volume={1.15} />
+            <Audio src={staticFile(opener.audioFile)} volume={1.02} />
           </Sequence>
         ) : null}
         <Sequence from={silenceStart} durationInFrames={9}>
