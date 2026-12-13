@@ -42,7 +42,7 @@ export const ToolShortsThumbnail: React.FC<ToolVideoProps> = (props) => {
   const {meta, thumbnail, characters} = props;
   const priceBadge = meta.isOss ? `OSS · ${meta.startingPrice}` : meta.startingPrice;
   const {headline, subtext} = resolveShortsThumbCopy(props);
-  const badgeText = thumbnail?.badge ?? '白石＆高橋の3分解説';
+  const badgeText = thumbnail?.badge ?? '白石＆高橋のツール解説';
 
   const leadSrc = staticFile(resolveCharacterAvatar(characters.lead, 'explain'));
   const juniorSrc = staticFile(resolveCharacterAvatar(characters.junior, 'sparkle'));
