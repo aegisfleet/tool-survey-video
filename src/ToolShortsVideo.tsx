@@ -4,6 +4,7 @@ import {
   Audio,
   Img,
   interpolate,
+  Loop,
   OffthreadVideo,
   Sequence,
   spring,
@@ -96,17 +97,27 @@ const activeLineAt = (
 };
 
 // Vertical Shorts Background (9:16 Studio Minimal Dark)
-const ShortsBackdrop: React.FC<{omniVideo?: string}> = ({omniVideo}) => {
+const ShortsBackdrop: React.FC<{omniVideo?: string; omniVideoDurationSec?: number}> = ({
+  omniVideo,
+  omniVideoDurationSec = 10,
+}) => {
+  const {fps} = useVideoConfig();
   const vSrc = assetSrc(omniVideo);
+  const loopDurationInFrames = Math.max(
+    1,
+    Math.floor(Math.max(0.5, omniVideoDurationSec - 0.15) * fps),
+  );
   return (
     <AbsoluteFill style={{backgroundColor: S.bg, overflow: 'hidden'}}>
       {vSrc ? (
         <>
-          <OffthreadVideo
-            src={vSrc}
-            muted
-            style={{width: '100%', height: '100%', objectFit: 'cover', opacity: 0.22}}
-          />
+          <Loop durationInFrames={loopDurationInFrames}>
+            <OffthreadVideo
+              src={vSrc}
+              muted
+              style={{width: '100%', height: '100%', objectFit: 'cover', opacity: 0.22}}
+            />
+          </Loop>
           <AbsoluteFill
             style={{
               background:
@@ -421,7 +432,10 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
 
   return (
     <AbsoluteFill style={{fontFamily: FONT, overflow: 'hidden'}}>
-      <ShortsBackdrop omniVideo={opener?.omniVideo} />
+      <ShortsBackdrop
+        omniVideo={opener?.omniVideo}
+        omniVideoDurationSec={opener?.omniVideoDurationSec}
+      />
 
       {/* Phase-reactive radial spotlight + subtle tech grid */}
       <AbsoluteFill

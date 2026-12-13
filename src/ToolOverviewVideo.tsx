@@ -296,7 +296,12 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer videoSrc={intro.omniVideo} accent={THEME.accent} dimOpacity={0.62} />
+      <OmniClipLayer
+        videoSrc={intro.omniVideo}
+        videoDurationSec={intro.omniVideoDurationSec}
+        accent={THEME.accent}
+        dimOpacity={0.62}
+      />
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
@@ -355,7 +360,12 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer videoSrc={scenes.hook.omniVideo} accent={THEME.accent} dimOpacity={0.58} />
+      <OmniClipLayer
+        videoSrc={scenes.hook.omniVideo}
+        videoDurationSec={scenes.hook.omniVideoDurationSec}
+        accent={THEME.accent}
+        dimOpacity={0.58}
+      />
       <SceneBox cameraScale={cameraScale}>
         <div style={{display: 'flex', gap: 14, marginBottom: 18, flexWrap: 'wrap'}}>
           <span
@@ -1737,7 +1747,12 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer videoSrc={closing.omniVideo} accent={THEME.accent} dimOpacity={0.62} />
+      <OmniClipLayer
+        videoSrc={closing.omniVideo}
+        videoDurationSec={closing.omniVideoDurationSec}
+        accent={THEME.accent}
+        dimOpacity={0.62}
+      />
       <SparkleOverlay />
       <SceneBox cameraScale={cameraScale}>
         <div

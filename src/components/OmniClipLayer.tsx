@@ -1,29 +1,45 @@
 import type React from 'react';
-import {AbsoluteFill, interpolate, OffthreadVideo, staticFile, useCurrentFrame} from 'remotion';
+import {
+  AbsoluteFill,
+  interpolate,
+  Loop,
+  OffthreadVideo,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import {THEME} from '../theme';
 
 export const OmniClipLayer: React.FC<{
   videoSrc?: string;
+  videoDurationSec?: number;
   accent?: string;
   dimOpacity?: number;
-}> = ({videoSrc, accent = THEME.accent, dimOpacity = 0.62}) => {
+}> = ({videoSrc, videoDurationSec = 10, accent = THEME.accent, dimOpacity = 0.62}) => {
   const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const loopDurationInFrames = Math.max(
+    1,
+    Math.floor(Math.max(0.5, videoDurationSec - 0.15) * fps),
+  );
   const shiftX = interpolate(frame % 360, [0, 180, 360], [-18, 18, -18]);
   const shiftY = interpolate(frame % 300, [0, 150, 300], [-12, 12, -12]);
 
   return (
     <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden'}}>
       {videoSrc ? (
-        <OffthreadVideo
-          src={staticFile(videoSrc)}
-          muted
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            filter: 'saturate(0.88) contrast(1.04)',
-          }}
-        />
+        <Loop durationInFrames={loopDurationInFrames}>
+          <OffthreadVideo
+            src={staticFile(videoSrc)}
+            muted
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              filter: 'saturate(0.88) contrast(1.04)',
+            }}
+          />
+        </Loop>
       ) : (
         <>
           {/* Restrained Obsidian Graphite studio canvas with ultra-subtle architectural vignette */}

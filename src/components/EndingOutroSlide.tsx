@@ -50,7 +50,12 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
 
   return (
     <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden', opacity: fadeOut}}>
-      <OmniClipLayer videoSrc={ending.omniVideo} accent={THEME.accent} dimOpacity={0.58} />
+      <OmniClipLayer
+        videoSrc={ending.omniVideo}
+        videoDurationSec={ending.omniVideoDurationSec}
+        accent={THEME.accent}
+        dimOpacity={0.58}
+      />
 
       <Sequence from={4} durationInFrames={36}>
         <Audio src={resolveSeSrc(props.audio.se?.outro, SE_OUTRO)} volume={0.42} />

@@ -196,15 +196,17 @@ for (const role of ['lead', 'junior']) {
     }
   }
 }
-if (props.scenes?.opener?.omniVideo)
-  props.scenes.opener.omniVideo = stage(props.scenes.opener.omniVideo);
-if (props.scenes?.intro?.omniVideo)
-  props.scenes.intro.omniVideo = stage(props.scenes.intro.omniVideo);
-if (props.scenes?.hook?.omniVideo) props.scenes.hook.omniVideo = stage(props.scenes.hook.omniVideo);
-if (props.scenes?.closing?.omniVideo)
-  props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
-if (props.scenes?.ending?.omniVideo)
-  props.scenes.ending.omniVideo = stage(props.scenes.ending.omniVideo);
+for (const omniKey of ['opener', 'intro', 'hook', 'closing', 'ending']) {
+  const sc = props.scenes?.[omniKey];
+  if (sc?.omniVideo) {
+    sc.omniVideo = stage(sc.omniVideo);
+    const stagedAbs = path.join(publicDir, sc.omniVideo);
+    const dur = probeDurationSec(stagedAbs);
+    if (dur && dur > 0.5) {
+      sc.omniVideoDurationSec = Number(dur.toFixed(2));
+    }
+  }
+}
 for (const sceneKey of ['hook', 'problem', 'features', 'quickstart', 'closing']) {
   if (props.scenes?.[sceneKey]?.illustration) {
     props.scenes[sceneKey].illustration = stage(props.scenes[sceneKey].illustration);
