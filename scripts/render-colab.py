@@ -563,13 +563,43 @@ def main() -> int:
         timings["render"] = time.time() - t0
         print(f"[5/6] Remote render complete ({timings['render']:.1f}s)", flush=True)
 
-        # 6. Download all outputs
+        # 6. Verify remote file sizes + SHA-256, then download all outputs with integrity check
         t0 = time.time()
+        remote_paths = [j["remote_out"] for j in jobs]
+        manifest_code = (
+            "import hashlib, json, os\n"
+            f"paths = {remote_paths!r}\n"
+            "info = {}\n"
+            "for p in paths:\n"
+            "    h = hashlib.sha256()\n"
+            "    with open(p, 'rb') as fh:\n"
+            "        for chunk in iter(lambda: fh.read(1024 * 1024), b''):\n"
+            "            h.update(chunk)\n"
+            "    info[p] = {'size': os.path.getsize(p), 'sha256': h.hexdigest()}\n"
+            "print('MANIFEST=' + json.dumps(info))\n"
+        )
+        manifest_out = run_remote(client, session_name, manifest_code, timeout=120)
+        remote_manifest: dict[str, dict[str, Any]] = {}
+        for ln in manifest_out.splitlines():
+            if ln.startswith("MANIFEST="):
+                remote_manifest = json.loads(ln.split("=", 1)[1].strip())
+                break
         for j in jobs:
-            print(f"[6/6] Downloading {j['remote_rel']} -> {j['local_out']}...", flush=True)
-            client.download_file(runtime_info, j["remote_rel"], j["local_out"])
+            meta_f = remote_manifest.get(j["remote_out"], {})
+            exp_size = meta_f.get("size")
+            exp_sha = meta_f.get("sha256")
+            size_label = f" ({exp_size / (1024 * 1024):.1f} MB)" if isinstance(exp_size, int) else ""
+            print(f"[6/6] Downloading {j['remote_rel']}{size_label} -> {j['local_out']}...", flush=True)
+            client.download_file(
+                runtime_info,
+                j["remote_rel"],
+                j["local_out"],
+                expected_size=exp_size,
+                expected_sha256=exp_sha,
+            )
             out_mb = j["local_out"].stat().st_size / (1024 * 1024)
-            print(f"  Downloaded {j['comp']}: {out_mb:.1f} MB", flush=True)
+            sha_ok = f", sha256={exp_sha[:10]} OK" if exp_sha else ""
+            print(f"  Downloaded {j['comp']}: {out_mb:.1f} MB{sha_ok}", flush=True)
         timings["download"] = time.time() - t0
         print(f"[6/6] All downloads complete ({timings['download']:.1f}s)", flush=True)
 

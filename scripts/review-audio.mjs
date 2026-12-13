@@ -325,6 +325,114 @@ export const reviewBgmAsset = (bgmPath, {noiseDb = -45, minSilenceSec = 0.35} = 
 };
 
 /**
+ * Verify MP4/MOV top-level box boundaries and decoded audio-vs-video tail alignment.
+ * Catches silently truncated downloads (e.g., faststart MP4 with incomplete mdat)
+ * that still report valid header duration via ffprobe.
+ */
+export const checkMediaContainerIntegrity = (videoPath, {maxTailGapSec = 0.25} = {}) => {
+  const errors = [];
+  if (videoPath.toLowerCase().endsWith('.mp4') || videoPath.toLowerCase().endsWith('.mov')) {
+    const stat = fs.statSync(videoPath);
+    const fsize = stat.size;
+    const fd = fs.openSync(videoPath, 'r');
+    try {
+      let pos = 0;
+      const hdr = Buffer.alloc(16);
+      while (pos + 8 <= fsize) {
+        fs.readSync(fd, hdr, 0, Math.min(16, fsize - pos), pos);
+        let sz = hdr.readUInt32BE(0);
+        const boxType = hdr.toString('latin1', 4, 8);
+        if (sz === 1) {
+          if (pos + 16 > fsize) {
+            errors.push(`MP4 container header truncated at box "${boxType}" (offset ${pos})`);
+            break;
+          }
+          sz = Number(hdr.readBigUInt64BE(8));
+        } else if (sz === 0) {
+          sz = fsize - pos;
+        }
+        if (sz < 8) {
+          errors.push(`Invalid MP4 box size (${sz}) at offset ${pos}`);
+          break;
+        }
+        if (pos + sz > fsize) {
+          errors.push(
+            `Truncated MP4 container: box "${boxType}" declares ${pos + sz} bytes but file is ${fsize} bytes (missing ${pos + sz - fsize} bytes)`,
+          );
+          break;
+        }
+        pos += sz;
+      }
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+
+  // Verify audio stream decodes without partial-file / corrupt packet errors and matches video length
+  const probe = spawnSync(
+    'ffprobe',
+    ['-v', 'error', '-show_entries', 'stream=codec_type,duration', '-of', 'json', videoPath],
+    {encoding: 'utf8'},
+  );
+  let videoDur = null;
+  if (probe.status === 0 && probe.stdout) {
+    try {
+      const parsed = JSON.parse(probe.stdout);
+      const vStream = (parsed.streams ?? []).find((s) => s.codec_type === 'video');
+      if (vStream?.duration) videoDur = parseFloat(vStream.duration);
+    } catch {
+      // ignore
+    }
+  }
+
+  const dec = spawnSync('ffmpeg', ['-v', 'error', '-i', videoPath, '-vn', '-f', 'null', '-'], {
+    encoding: 'utf8',
+  });
+  const errLines = (dec.stderr ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /partial file|corrupt|invalid data/i.test(l));
+  if (errLines.length > 0) {
+    errors.push(`Corrupt or partial media stream detected: ${errLines[0]}`);
+  }
+
+  if (videoDur != null && Number.isFinite(videoDur) && videoDur > 1) {
+    const pktRes = spawnSync(
+      'ffprobe',
+      [
+        '-v',
+        'error',
+        '-select_streams',
+        'a:0',
+        '-show_entries',
+        'packet=pts_time,duration_time',
+        '-of',
+        'csv=p=0',
+        videoPath,
+      ],
+      {encoding: 'utf8'},
+    );
+    const pktLines = (pktRes.stdout ?? '').trim().split(/\r?\n/).filter(Boolean);
+    if (pktLines.length > 0) {
+      const lastParts = pktLines[pktLines.length - 1].split(',');
+      const lastPts = parseFloat(lastParts[0]);
+      const lastDur = parseFloat(lastParts[1] ?? '0');
+      if (Number.isFinite(lastPts)) {
+        const audioEnd = lastPts + (Number.isFinite(lastDur) ? lastDur : 0);
+        const gap = videoDur - audioEnd;
+        if (gap > maxTailGapSec) {
+          errors.push(
+            `Audio stream ends ${gap.toFixed(2)}s before video end (audio_end=${audioEnd.toFixed(2)}s vs video=${videoDur.toFixed(2)}s, max allowed ${maxTailGapSec}s)`,
+          );
+        }
+      }
+    }
+  }
+
+  return errors;
+};
+
+/**
  * Review a rendered MP4 video for BGM dropouts / unexpected silent windows,
  * overall loudness sanity, clipping, DC offset, and digital click impulses.
  */
@@ -359,6 +467,7 @@ export const reviewRenderedVideo = (
   const clicks = detectDigitalClicks(videoPath);
   const errors = [];
   const warnings = [];
+  errors.push(...checkMediaContainerIntegrity(videoPath));
 
   const unexpectedGaps = [];
   for (const g of gaps) {
