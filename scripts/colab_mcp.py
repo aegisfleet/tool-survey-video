@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import http.client
 import json
 import os
 import sys
@@ -338,24 +339,54 @@ class ColabMCPClient:
             if resp.status not in (200, 201):
                 raise RuntimeError(f"Upload failed with HTTP {resp.status}")
 
-    def download_file(self, runtime_info: dict[str, Any], remote_path: str, local_path: str | Path) -> Path:
+    def download_file(
+        self,
+        runtime_info: dict[str, Any],
+        remote_path: str,
+        local_path: str | Path,
+        *,
+        retries: int = 4,
+    ) -> Path:
         conn = runtime_info["connectionInfo"]
         base_url = conn["url"].rstrip("/")
         token = conn["token"]
         clean_remote = remote_path.lstrip("/")
-        req = urllib.request.Request(
-            f"{base_url}/files/{clean_remote}",
-            headers={
-                "X-Colab-Runtime-Proxy-Token": token,
-                "User-Agent": USER_AGENT,
-            },
-            method="GET",
-        )
         out = Path(local_path)
         out.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            out.write_bytes(resp.read())
-        return out
+        tmp = out.with_suffix(out.suffix + ".part")
+
+        last_err: Exception | None = None
+        for attempt in range(1, max(1, retries) + 1):
+            req = urllib.request.Request(
+                f"{base_url}/files/{clean_remote}",
+                headers={
+                    "X-Colab-Runtime-Proxy-Token": token,
+                    "User-Agent": USER_AGENT,
+                },
+                method="GET",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=300) as resp, tmp.open("wb") as fh:
+                    while True:
+                        chunk = resp.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        fh.write(chunk)
+                tmp.replace(out)
+                return out
+            except (http.client.IncompleteRead, http.client.HTTPException, urllib.error.URLError, TimeoutError, OSError) as exc:
+                last_err = exc
+                if tmp.exists():
+                    tmp.unlink(missing_ok=True)
+                if attempt < retries:
+                    wait_s = 5 * attempt
+                    print(
+                        f"[colab] Download attempt {attempt}/{retries} failed ({exc}); retrying in {wait_s}s...",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    time.sleep(wait_s)
+        raise RuntimeError(f"Download failed after {retries} attempts: {last_err}") from last_err
 
 
 def _parse_text_result(result: dict[str, Any]) -> dict[str, Any]:
