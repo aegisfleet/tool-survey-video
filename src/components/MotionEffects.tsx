@@ -1,5 +1,6 @@
 import type React from 'react';
 import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {CheckIcon} from './Icons';
 
 // Highlight key phrases (quoted text, numbers+units, 無料/不要/OSS, and tech names) with kinetic pop
 const KEYWORD_PATTERN =
@@ -163,7 +164,12 @@ export const TypewriterCommand: React.FC<{
             color: '#34D399',
           }}
         >
-          ✓
+          <CheckIcon
+            size={Math.max(14, Math.round(fontSize * 0.68))}
+            color="#34D399"
+            strokeWidth={3.2}
+            style={{display: 'inline-block', verticalAlign: 'middle'}}
+          />
         </span>
       )}
     </span>

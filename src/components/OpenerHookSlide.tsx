@@ -13,6 +13,7 @@ import {
 import {resolveSeSrc, SE_CHIME, SE_IMPACT, SE_WHOOSH} from '../se';
 import {THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
+import {CheckIcon, CrossIcon} from './Icons';
 import {GlitchEffect} from './MotionEffects';
 import {OmniClipLayer} from './OmniClipLayer';
 
@@ -201,7 +202,7 @@ export const OpenerHookSlide: React.FC<{
                       color: '#121316',
                     }}
                   >
-                    ✕
+                    <CrossIcon size={46} color="#121316" strokeWidth={3.6} />
                   </div>
                   <span
                     style={{
@@ -425,7 +426,7 @@ export const OpenerHookSlide: React.FC<{
                       color: '#121316',
                     }}
                   >
-                    ✓
+                    <CheckIcon size={48} color="#121316" strokeWidth={3.6} />
                   </div>
                   <span
                     style={{
