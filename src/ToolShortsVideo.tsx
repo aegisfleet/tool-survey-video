@@ -1677,13 +1677,15 @@ const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({
 
 export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const frame = useCurrentFrame();
+  const keepForShorts = (lines?: DialogueLine[]) =>
+    lines ? lines.filter((l) => !l.shortsExclude) : undefined;
   const dialoguesById = {
-    hook: props.scenes?.hook?.dialogue,
-    problem: props.scenes?.problem?.dialogue,
-    features: props.scenes?.features?.dialogue,
-    quickstart: props.scenes?.quickstart?.dialogue,
-    evaluation: props.scenes?.evaluation?.dialogue,
-    closing: props.scenes?.closing?.dialogue,
+    hook: keepForShorts(props.scenes?.hook?.dialogue),
+    problem: keepForShorts(props.scenes?.problem?.dialogue),
+    features: keepForShorts(props.scenes?.features?.dialogue),
+    quickstart: keepForShorts(props.scenes?.quickstart?.dialogue),
+    evaluation: keepForShorts(props.scenes?.evaluation?.dialogue),
+    closing: keepForShorts(props.scenes?.closing?.dialogue),
   };
   const openerSec = props.scenes?.opener
     ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)

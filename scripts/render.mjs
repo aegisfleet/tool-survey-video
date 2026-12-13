@@ -195,6 +195,14 @@ if (props.scenes?.closing?.omniVideo)
   props.scenes.closing.omniVideo = stage(props.scenes.closing.omniVideo);
 if (props.scenes?.ending?.omniVideo)
   props.scenes.ending.omniVideo = stage(props.scenes.ending.omniVideo);
+for (const sceneKey of ['hook', 'problem', 'features', 'quickstart', 'closing']) {
+  if (props.scenes?.[sceneKey]?.illustration) {
+    props.scenes[sceneKey].illustration = stage(props.scenes[sceneKey].illustration);
+  }
+}
+if (props.thumbnail?.artwork) {
+  props.thumbnail.artwork = stage(props.thumbnail.artwork);
+}
 if (props.audio?.bgm) {
   props.audio.bgm = stage(props.audio.bgm);
   if (!skipAudioReview) {
@@ -405,15 +413,20 @@ if (!isStill || isSafeZoneStill) {
         `[shorts-tempo] Preparing ${shortsTempo.toFixed(2)}x pitch-preserved body audio for ToolShortsVideo...`,
       );
       for (const [sceneId, origFiles] of originalBodyAudio.entries()) {
-        const dialogue = shortsProps.scenes?.[sceneId]?.dialogue;
-        if (!Array.isArray(dialogue)) continue;
-        for (let i = 0; i < dialogue.length; i++) {
+        const rawDialogue = shortsProps.scenes?.[sceneId]?.dialogue;
+        if (!Array.isArray(rawDialogue)) continue;
+        const kept = [];
+        for (let i = 0; i < rawDialogue.length; i++) {
+          if (rawDialogue[i]?.shortsExclude) continue;
           const origFile = origFiles[i];
-          if (!origFile) continue;
-          dialogue[i].audioFile = stageNormalizedSpeech(origFile, shortsTempo);
-          const probed = probeSeconds(dialogue[i].audioFile);
-          if (probed != null) dialogue[i].durationSec = probed;
+          if (origFile) {
+            rawDialogue[i].audioFile = stageNormalizedSpeech(origFile, shortsTempo);
+            const probed = probeSeconds(rawDialogue[i].audioFile);
+            if (probed != null) rawDialogue[i].durationSec = probed;
+          }
+          kept.push(rawDialogue[i]);
         }
+        shortsProps.scenes[sceneId].dialogue = kept;
       }
     }
   }
