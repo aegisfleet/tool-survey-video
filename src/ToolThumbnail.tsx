@@ -48,7 +48,7 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
   const variant = thumbnail?.variant ?? 'duo-desk';
   const priceBadge = meta.isOss ? `OSS · ${meta.startingPrice}` : meta.startingPrice;
   const {kicker, headline} = resolveCopy(props);
-  const badgeText = thumbnail?.badge ?? '白石＆高橋の3分解説';
+  const badgeText = thumbnail?.badge ?? '白石＆高橋のツール解説';
 
   if (variant === 'duo-desk') {
     const artwork = thumbnail?.artwork ?? 'thumbnails/duo-desk-ideas.png';

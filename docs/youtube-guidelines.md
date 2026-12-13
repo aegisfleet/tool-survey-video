@@ -5,7 +5,7 @@ YouTube チャンネル **[ポちのツール情報紹介チャンネル（@poch
 
 ## 1. タイトル命名規則
 
-### 横動画（16:9 本編・標準 3〜4 分）
+### 横動画（16:9 本編・標準 4〜6 分）
 
 - **書式**:
   ```text
@@ -100,6 +100,6 @@ https://aegisfleet.github.io/tool-survey-report/reports/<slug>/
 ## 5. チャンネルブランディング運用
 
 - **チャンネル URL**: `https://youtube.com/@pochitools`
-- **チャンネル説明文・キーワード**: チャンネルの方向性（AI・開発ツール3分解説、白石美咲×高橋翔太、Tool Survey Report 連動）に沿って管理し、YouTube Data API v3（`channels.update`）で更新する。
+- **チャンネル説明文・キーワード**: チャンネルの方向性（AI・開発ツール要点解説、白石美咲×高橋翔太、Tool Survey Report 連動）に沿って管理し、YouTube Data API v3（`channels.update`）で更新する。
 - **チャンネルバナー**: `src/ChannelBanner.tsx`（`2560 × 1440 px`、JPEG 6 MB 未満）で管理し、モバイル対応セーフエリア（中央 `1546 × 423 px`）内にタイトル・ハンドル・キャラクターを収める。
 - **再生リスト・セクション**: 動画本数が増えた段階でテーマ別（通常解説・Shorts 等）に整理してチャンネルトップへ配置する。

@@ -156,7 +156,7 @@ export const ChannelBanner: React.FC = () => {
       >
         {[
           ['01', 'AI・開発ツールを厳選'],
-          ['02', '3分で要点＆注意点まで'],
+          ['02', '仕組みから注意点まで解説'],
           ['03', 'Shortsでスキマ時間に'],
         ].map(([num, label]) => (
           <div
@@ -250,7 +250,7 @@ export const ChannelBanner: React.FC = () => {
                 boxShadow: '0 6px 20px rgba(245, 158, 11, 0.35)',
               }}
             >
-              AI・開発ツール3分解説
+              AI・開発ツール要点解説
             </div>
             <div
               style={{
