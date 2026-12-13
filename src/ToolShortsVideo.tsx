@@ -1349,21 +1349,46 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
           opacity: focusPre ? 0.45 : 1,
         }}
       >
-        <div style={{fontSize: 19, fontWeight: 800, color: S.ok, marginBottom: 12}}>TERMINAL</div>
-        {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
-          <div
-            key={i}
-            style={{fontSize: 23, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}
-          >
-            <span style={{color: S.accent}}>$ </span>
-            <TypewriterCommand
-              command={cmd}
-              startFrame={6 + i * 16}
-              charsPerFrame={1.6}
-              fontSize={23}
-            />
-          </div>
-        ))}
+        {quickstart.steps && quickstart.steps.length > 0 ? (
+          <>
+            <div style={{fontSize: 19, fontWeight: 800, color: S.ok, marginBottom: 12}}>
+              SETUP STEPS
+            </div>
+            {quickstart.steps.slice(0, 4).map((st, i) => (
+              <div key={i} style={{marginBottom: 12, fontFamily: 'sans-serif'}}>
+                <div style={{fontSize: 23, fontWeight: 800, color: '#F8FAFC', lineHeight: 1.3}}>
+                  <span style={{color: S.accent, marginRight: 8}}>0{i + 1}.</span>
+                  {st.title}
+                </div>
+                {st.detail ? (
+                  <div style={{fontSize: 18, color: '#CBD5E1', marginTop: 2, paddingLeft: 36}}>
+                    {st.detail}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            <div style={{fontSize: 19, fontWeight: 800, color: S.ok, marginBottom: 12}}>
+              TERMINAL
+            </div>
+            {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
+              <div
+                key={i}
+                style={{fontSize: 23, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}
+              >
+                <span style={{color: S.accent}}>$ </span>
+                <TypewriterCommand
+                  command={cmd}
+                  startFrame={6 + i * 16}
+                  charsPerFrame={1.6}
+                  fontSize={23}
+                />
+              </div>
+            ))}
+          </>
+        )}
       </div>
     </div>
   );

@@ -12,8 +12,9 @@ const DUCK_FLOOR_RATIO = 0.25;
  * Crossfading slightly before the track tail eliminates loop-boundary volume dips
  * in long-form (5+ min) videos.
  */
-const DEFAULT_LOOP_SEC = 115.0;
-const CROSSFADE_SEC = 1.5;
+const DEFAULT_LOOP_SEC = 100.0;
+const LOOP_START_OFFSET_SEC = 15.0;
+const CROSSFADE_SEC = 2.0;
 
 const computeGlobalVolume = (
   frame: number,
@@ -89,7 +90,9 @@ const BgmSegment: React.FC<{
     );
   }
 
-  return <Audio src={resolvedSrc} volume={globalVol * segGain} />;
+  const {fps} = useVideoConfig();
+  const startFrom = isFirst ? 0 : Math.round(LOOP_START_OFFSET_SEC * fps);
+  return <Audio src={resolvedSrc} startFrom={startFrom} volume={globalVol * segGain} />;
 };
 
 export const Bgm: React.FC<{

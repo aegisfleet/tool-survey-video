@@ -52,7 +52,8 @@ export type SlideFocusTarget =
   | 'feature-0'
   | 'feature-1'
   | 'feature-2'
-  | 'features-0-1';
+  | 'features-0-1'
+  | 'architecture';
 
 export type DialogueLine = {
   speaker: SpeakerRole;
@@ -278,6 +279,7 @@ export type ToolVideoProps = {
       title: string;
       prerequisites: string[];
       commands: string[];
+      steps?: Array<{title: string; detail?: string}>;
       note?: string;
       illustration?: string;
       illustrationCaption?: string;
