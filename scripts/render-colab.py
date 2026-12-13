@@ -510,10 +510,22 @@ def main() -> int:
 
         last_progress = ""
         remote_metrics: dict[str, Any] = {}
+        consecutive_poll_errors = 0
         while True:
             time.sleep(args.poll_sec)
             try:
-                poll_out = run_remote(client, session_name, POLL_CODE, timeout=60)
+                poll_out = run_remote(client, session_name, POLL_CODE, timeout=120)
+                consecutive_poll_errors = 0
+            except (TimeoutError, OSError) as exc:
+                consecutive_poll_errors += 1
+                if consecutive_poll_errors <= 5:
+                    print(
+                        f"  [{time.time() - t0:5.1f}s] Transient poll timeout ({consecutive_poll_errors}/5): {exc}; retrying...",
+                        flush=True,
+                    )
+                    time.sleep(10)
+                    continue
+                raise
             except RuntimeError as exc:
                 if "429" in str(exc) or "Quota exceeded" in str(exc):
                     print(f"  [{time.time() - t0:5.1f}s] Rate-limited on poll; backing off 30s...", flush=True)
