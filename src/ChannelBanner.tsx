@@ -1,5 +1,6 @@
 import type React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
+import {CheckIcon} from './components/Icons';
 import {THEME} from './theme';
 
 export const ChannelBanner: React.FC = () => {
@@ -206,7 +207,7 @@ export const ChannelBanner: React.FC = () => {
               color: '#CBD5E1',
             }}
           >
-            <span style={{color: '#34D399', marginRight: 10}}>✓</span>
+            <CheckIcon size={18} color="#34D399" strokeWidth={3.2} style={{marginRight: 10}} />
             {label}
           </div>
         ))}

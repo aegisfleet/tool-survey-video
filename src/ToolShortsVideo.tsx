@@ -11,6 +11,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {
   BurstAccent,
   ChapterSlideIn,
@@ -720,7 +721,11 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                   flexShrink: 0,
                 }}
               >
-                {isPhase2 ? '✓' : '✕'}
+                {isPhase2 ? (
+                  <CheckIcon size={34} color="#121316" strokeWidth={3.5} />
+                ) : (
+                  <CrossIcon size={32} color="#121316" strokeWidth={3.5} />
+                )}
               </div>
               <div
                 style={{
@@ -846,9 +851,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                         padding: '10px 18px',
                       }}
                     >
-                      <span style={{fontSize: 22, fontWeight: 900, color: S.ok, flexShrink: 0}}>
-                        ✓
-                      </span>
+                      <CheckIcon size={22} color={S.ok} strokeWidth={3.2} />
                       <span style={{fontSize: 24, fontWeight: 700, color: S.text, lineHeight: 1.3}}>
                         {hl}
                       </span>
@@ -1146,7 +1149,7 @@ const ShortsProblemSlide: React.FC<{
                 lineHeight: 1.35,
               }}
             >
-              <span style={{color: S.ng}}>✕</span>
+              <CrossIcon size={20} color={S.ng} strokeWidth={3.2} style={{marginTop: 4}} />
               <span>{p}</span>
             </div>
           ))}
@@ -1549,7 +1552,10 @@ const ShortsClosingSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
             lineHeight: 1.4,
           }}
         >
-          ▶ {closing.cta}
+          <span style={{display: 'inline-flex', alignItems: 'center', gap: 10}}>
+            <PlayIcon size={20} color={S.accent} />
+            <span>{closing.cta}</span>
+          </span>
         </div>
       </div>
     </>

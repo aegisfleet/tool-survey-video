@@ -13,6 +13,7 @@ import {
 import {resolveSeSrc, SE_OUTRO} from '../se';
 import {THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
+import {PlayIcon} from './Icons';
 import {OmniClipLayer} from './OmniClipLayer';
 
 const PARTICLES = [
@@ -188,7 +189,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
                 paddingLeft: 6,
               }}
             >
-              ▶
+              <PlayIcon size={32} color={THEME.accentText} />
             </div>
             <div
               style={{fontSize: 28, fontWeight: 700, color: THEME.textPrimary, textAlign: 'center'}}

@@ -14,6 +14,7 @@ import {Bgm} from './components/Bgm';
 import {CharacterStage} from './components/CharacterStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
 import {EndingOutroSlide} from './components/EndingOutroSlide';
+import {CheckIcon, CrossIcon} from './components/Icons';
 import {
   BurstAccent,
   ChapterSlideIn,
@@ -618,7 +619,7 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                       marginTop: 4,
                     }}
                   >
-                    ✕
+                    <CrossIcon size={16} color={THEME.rose} strokeWidth={3.2} />
                   </span>
                   <span>{p}</span>
                 </div>
@@ -1010,7 +1011,12 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                     lineHeight: 1.36,
                   }}
                 >
-                  <span style={{color: THEME.emerald, fontWeight: 800, flexShrink: 0}}>✓</span>
+                  <CheckIcon
+                    size={22}
+                    color={THEME.emerald}
+                    strokeWidth={3.2}
+                    style={{marginTop: 5}}
+                  />
                   <span>{p}</span>
                 </div>
               ))}
@@ -1410,7 +1416,7 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
   );
 };
 
-const OVERVIEW_WIPE_FRAMES = 16;
+const OVERVIEW_WIPE_FRAMES = 18;
 
 const OverviewChapterShell: React.FC<{
   enableSlideIn: boolean;
@@ -1564,7 +1570,9 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
         if (ch.id === 'ending') {
           return (
             <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
-              <EndingOutroSlide props={props} />
+              <DiagonalShapeTransition enabled durationFrames={OVERVIEW_WIPE_FRAMES}>
+                <EndingOutroSlide props={props} />
+              </DiagonalShapeTransition>
             </Sequence>
           );
         }
@@ -1573,11 +1581,18 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
         const lineList = dialogues[mainIdx] ?? [];
         const hasLineAudio = lineList.some((l) => Boolean(l.audioFile));
 
+        const isLastChapter = ch.id === chapters[chapters.length - 1]?.id;
         return (
-          <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+          <Sequence
+            key={ch.id}
+            from={ch.from}
+            durationInFrames={
+              isLastChapter ? ch.durationInFrames : ch.durationInFrames + OVERVIEW_WIPE_FRAMES
+            }
+          >
             <OverviewChapterShell
-              enableSlideIn={mainIdx > 0}
-              enableShapeWipe={mainIdx === 0 && Boolean(openerChapter)}
+              enableSlideIn={false}
+              enableShapeWipe={mainIdx > 0 || Boolean(openerChapter)}
               enableGlitch={ch.id === 'problem'}
               dialogue={lineList}
               narrationOffset={ch.narrationOffset}
