@@ -4,7 +4,7 @@ import {CheckIcon} from './Icons';
 
 // Highlight key phrases (quoted text, numbers+units, 無料/不要/OSS, and tech names) with kinetic pop
 const KEYWORD_PATTERN =
-  /(「[^」]{1,18}」|『[^』]{1,18}』|\d+(?:\.\d+)?(?:\+|％|%|倍|秒|分|円|個|種|件|段階|バイナリ|サービス)|完全無料|無料|Docker不要|アカウント不要|課金ゼロ|OSS|MIT|CC0|Rust製|AIエージェント)/g;
+  /(「[^」]{1,18}」|『[^』]{1,18}』|[¥$￥]\d+(?:,\d{3})*(?:\.\d+)?|\d+(?:,\d{3})*(?:\.\d+)?(?:\+|％|%|倍|秒|分|時間|円|ドル|万円|億円|個|種|件|段階|バイナリ|サービス)|完全無料|無料|Docker不要|アカウント不要|課金ゼロ|OSS|MIT|CC0|Rust製|AIエージェント)/g;
 
 export const KineticSubtitleText: React.FC<{
   text: string;
