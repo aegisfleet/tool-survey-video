@@ -200,8 +200,7 @@ for (const omniKey of ['opener', 'intro', 'hook', 'closing', 'ending']) {
   const sc = props.scenes?.[omniKey];
   if (sc?.omniVideo) {
     sc.omniVideo = stage(sc.omniVideo);
-    const stagedAbs = path.join(publicDir, sc.omniVideo);
-    const dur = probeDurationSec(stagedAbs);
+    const dur = probeSeconds(sc.omniVideo);
     if (dur && dur > 0.5) {
       sc.omniVideoDurationSec = Number(dur.toFixed(2));
     }
