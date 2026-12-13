@@ -845,6 +845,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
   const totalLines = features.dialogue?.length ?? 0;
   const featFocus = activeLine?.focus;
   const isCardFocused = (i: number) => {
+    if (featFocus === 'architecture') return false;
     if (featFocus === 'both') return true;
     if (featFocus === 'feature-0' || featFocus === 'left') return i === 0;
     if (featFocus === 'feature-1') return i === 1;
@@ -959,6 +960,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
               <div style={{display: 'flex', alignItems: 'center', height: 468}}>
                 <AnimatedFlowDiagram
                   spec={features.architectureDiagram}
+                  direction="vertical"
                   activeLineIndex={activeIndex}
                   startFrame={4}
                   compact
