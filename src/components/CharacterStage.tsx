@@ -3,7 +3,7 @@ import {Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {THEME} from '../theme';
 import {computeLineTimings} from '../timing';
 import {type CharacterProfile, type DialogueLine, resolveCharacterAvatar} from '../types';
-import {KineticSubtitleText} from './MotionEffects';
+import {computeSquashStretch, KineticSubtitleText} from './MotionEffects';
 
 export const CharacterStage: React.FC<{
   lead: CharacterProfile;
@@ -48,8 +48,24 @@ export const CharacterStage: React.FC<{
   // Active speaker bounces briskly; listener breathes & nods subtly so the stage feels alive
   const idleBreath = Math.sin(frame * 0.08) * 1.8;
   const idleNodDeg = Math.sin(frame * 0.09) * 0.85;
-  const bobLead = speaking === 'lead' ? Math.sin(frame * 0.25) * 3.5 : idleBreath;
-  const bobJunior = speaking === 'junior' ? Math.sin(frame * 0.25) * 3.5 : idleBreath;
+  const expressiveEmotion =
+    activeLine?.emotion === 'surprised' ||
+    activeLine?.emotion === 'sparkle' ||
+    activeLine?.emotion === 'playful' ||
+    activeLine?.emotion === 'caution';
+  const elapsedInLine = frame - activeStartFrame;
+  const ssLead =
+    speaking === 'lead'
+      ? computeSquashStretch(elapsedInLine, expressiveEmotion)
+      : {scaleX: 1, scaleY: 1, translateY: 0};
+  const ssJunior =
+    speaking === 'junior'
+      ? computeSquashStretch(elapsedInLine, expressiveEmotion)
+      : {scaleX: 1, scaleY: 1, translateY: 0};
+  const bobLead =
+    (speaking === 'lead' ? Math.sin(frame * 0.25) * 3.5 : idleBreath) + ssLead.translateY;
+  const bobJunior =
+    (speaking === 'junior' ? Math.sin(frame * 0.25) * 3.5 : idleBreath) + ssJunior.translateY;
   const rotLead = speaking === 'lead' ? 0 : idleNodDeg;
   const rotJunior = speaking === 'junior' ? 0 : -idleNodDeg;
   const barOpacity = interpolate(frame, [0, 12], [0, 1], {extrapolateRight: 'clamp'});
@@ -93,7 +109,7 @@ export const CharacterStage: React.FC<{
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'center',
-              transform: `translateY(${bobLead.toFixed(2)}px) rotate(${rotLead.toFixed(2)}deg) scale(${speaking === 'lead' ? 1.03 : 0.96})`,
+              transform: `translateY(${bobLead.toFixed(2)}px) rotate(${rotLead.toFixed(2)}deg) scaleX(${((speaking === 'lead' ? 1.03 : 0.96) * ssLead.scaleX).toFixed(3)}) scaleY(${((speaking === 'lead' ? 1.03 : 0.96) * ssLead.scaleY).toFixed(3)})`,
               transformOrigin: 'bottom center',
               opacity: speaking === 'lead' ? 1 : 0.68,
               filter:
@@ -124,7 +140,7 @@ export const CharacterStage: React.FC<{
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'center',
-              transform: `translateY(${bobJunior.toFixed(2)}px) rotate(${rotJunior.toFixed(2)}deg) scale(${speaking === 'junior' ? 1.03 : 0.96})`,
+              transform: `translateY(${bobJunior.toFixed(2)}px) rotate(${rotJunior.toFixed(2)}deg) scaleX(${((speaking === 'junior' ? 1.03 : 0.96) * ssJunior.scaleX).toFixed(3)}) scaleY(${((speaking === 'junior' ? 1.03 : 0.96) * ssJunior.scaleY).toFixed(3)})`,
               transformOrigin: 'bottom center',
               opacity: speaking === 'junior' ? 1 : 0.68,
               filter:

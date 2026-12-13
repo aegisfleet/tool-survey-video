@@ -13,6 +13,7 @@ import {
 import {resolveSeSrc, SE_CHIME, SE_IMPACT, SE_WHOOSH} from '../se';
 import {THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
+import {GlitchEffect} from './MotionEffects';
 import {OmniClipLayer} from './OmniClipLayer';
 
 export const OPENER_SILENCE_START = 27; // 0.90s
@@ -133,387 +134,389 @@ export const OpenerHookSlide: React.FC<{
   });
 
   return (
-    <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden'}}>
-      {opener.audioFile ? (
-        <Sequence from={2} durationInFrames={Math.max(1, durationInFrames - 2)}>
-          <Audio src={staticFile(opener.audioFile)} volume={1.15} />
+    <GlitchEffect triggerFrame={silenceStart} durationFrames={7} intensity={1.0}>
+      <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden'}}>
+        {opener.audioFile ? (
+          <Sequence from={2} durationInFrames={Math.max(1, durationInFrames - 2)}>
+            <Audio src={staticFile(opener.audioFile)} volume={1.15} />
+          </Sequence>
+        ) : null}
+        <Sequence from={silenceStart} durationInFrames={9}>
+          <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.34} />
         </Sequence>
-      ) : null}
-      <Sequence from={silenceStart} durationInFrames={9}>
-        <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.34} />
-      </Sequence>
-      <Sequence from={dropFrame} durationInFrames={22}>
-        <Audio src={resolveSeSrc(props.audio.se?.impact, SE_IMPACT)} volume={0.52} />
-      </Sequence>
-      <Sequence from={dropFrame + 2} durationInFrames={22}>
-        <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.28} />
-      </Sequence>
+        <Sequence from={dropFrame} durationInFrames={22}>
+          <Audio src={resolveSeSrc(props.audio.se?.impact, SE_IMPACT)} volume={0.52} />
+        </Sequence>
+        <Sequence from={dropFrame + 2} durationInFrames={22}>
+          <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.28} />
+        </Sequence>
 
-      {!isPhaseDrop ? (
-        <AbsoluteFill>
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background:
-                'radial-gradient(circle at 26% 42%, rgba(251,113,133,0.18) 0%, #121316 58%, #0D0E12 100%)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundImage:
-                'linear-gradient(rgba(251,113,133,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(251,113,133,0.05) 1px, transparent 1px)',
-              backgroundSize: '72px 72px',
-            }}
-          />
+        {!isPhaseDrop ? (
+          <AbsoluteFill>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'radial-gradient(circle at 26% 42%, rgba(251,113,133,0.18) 0%, #121316 58%, #0D0E12 100%)',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                backgroundImage:
+                  'linear-gradient(rgba(251,113,133,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(251,113,133,0.05) 1px, transparent 1px)',
+                backgroundSize: '72px 72px',
+              }}
+            />
 
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              transform: `scale(${ngScale})`,
-              transformOrigin: '42% 48%',
-              opacity: isInterrupt ? 0.42 : 1,
-              display: 'grid',
-              gridTemplateColumns: '1.22fr 0.78fr',
-              alignItems: 'center',
-              padding: '80px 100px',
-              gap: 36,
-            }}
-          >
-            <div style={{display: 'flex', flexDirection: 'column', gap: 28}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: 20}}>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                transform: `scale(${ngScale})`,
+                transformOrigin: '42% 48%',
+                opacity: isInterrupt ? 0.42 : 1,
+                display: 'grid',
+                gridTemplateColumns: '1.22fr 0.78fr',
+                alignItems: 'center',
+                padding: '80px 100px',
+                gap: 36,
+              }}
+            >
+              <div style={{display: 'flex', flexDirection: 'column', gap: 28}}>
+                <div style={{display: 'flex', alignItems: 'center', gap: 20}}>
+                  <div
+                    style={{
+                      width: 96,
+                      height: 96,
+                      borderRadius: 20,
+                      background: THEME.rose,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 56,
+                      fontWeight: 900,
+                      color: '#121316',
+                    }}
+                  >
+                    ✕
+                  </div>
+                  <span
+                    style={{
+                      background: THEME.roseSoft,
+                      border: `2px solid ${THEME.rose}`,
+                      color: THEME.roseText,
+                      fontFamily: THEME.monoFamily,
+                      fontSize: 36,
+                      fontWeight: 800,
+                      padding: '10px 28px',
+                      borderRadius: 12,
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    {opener.ngLabel ?? 'NG パターン'}
+                  </span>
+                </div>
+
                 <div
                   style={{
-                    width: 96,
-                    height: 96,
-                    borderRadius: 20,
-                    background: THEME.rose,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 56,
-                    fontWeight: 900,
-                    color: '#121316',
-                  }}
-                >
-                  ✕
-                </div>
-                <span
-                  style={{
-                    background: THEME.roseSoft,
-                    border: `2px solid ${THEME.rose}`,
-                    color: THEME.roseText,
-                    fontFamily: THEME.monoFamily,
-                    fontSize: 36,
+                    fontSize: 78,
                     fontWeight: 800,
-                    padding: '10px 28px',
-                    borderRadius: 12,
-                    letterSpacing: '0.06em',
+                    color: THEME.textPrimary,
+                    lineHeight: 1.2,
+                    letterSpacing: '-0.02em',
                   }}
                 >
-                  {opener.ngLabel ?? 'NG パターン'}
-                </span>
+                  {opener.ngQuestion}
+                </div>
               </div>
 
               <div
                 style={{
-                  fontSize: 78,
-                  fontWeight: 800,
-                  color: THEME.textPrimary,
-                  lineHeight: 1.2,
-                  letterSpacing: '-0.02em',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  justifyContent: 'center',
+                  height: '100%',
                 }}
               >
-                {opener.ngQuestion}
+                <Img
+                  src={staticFile(resolveCharacterAvatar(props.characters.junior, 'thinking'))}
+                  style={{
+                    height: 760,
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
+                  }}
+                />
               </div>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'center',
-                height: '100%',
-              }}
-            >
-              <Img
-                src={staticFile(resolveCharacterAvatar(props.characters.junior, 'thinking'))}
+            {/* Viewfinder HUD */}
+            <div style={{position: 'absolute', inset: 42, pointerEvents: 'none'}}>
+              <div
                 style={{
-                  height: 760,
-                  objectFit: 'contain',
-                  filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: 48,
+                  height: 48,
+                  borderTop: '4px solid rgba(244,244,245,0.65)',
+                  borderLeft: '4px solid rgba(244,244,245,0.65)',
                 }}
               />
-            </div>
-          </div>
-
-          {/* Viewfinder HUD */}
-          <div style={{position: 'absolute', inset: 42, pointerEvents: 'none'}}>
-            <div
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: 48,
-                height: 48,
-                borderTop: '4px solid rgba(244,244,245,0.65)',
-                borderLeft: '4px solid rgba(244,244,245,0.65)',
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                top: 0,
-                right: 0,
-                width: 48,
-                height: 48,
-                borderTop: '4px solid rgba(244,244,245,0.65)',
-                borderRight: '4px solid rgba(244,244,245,0.65)',
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                bottom: 0,
-                left: 0,
-                width: 48,
-                height: 48,
-                borderBottom: '4px solid rgba(244,244,245,0.65)',
-                borderLeft: '4px solid rgba(244,244,245,0.65)',
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                bottom: 0,
-                right: 0,
-                width: 48,
-                height: 48,
-                borderBottom: '4px solid rgba(244,244,245,0.65)',
-                borderRight: '4px solid rgba(244,244,245,0.65)',
-              }}
-            />
-
-            <div
-              style={{
-                position: 'absolute',
-                top: 18,
-                left: 28,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                fontFamily: THEME.monoFamily,
-                fontSize: 26,
-                fontWeight: 800,
-                color: THEME.roseText,
-                letterSpacing: '0.1em',
-              }}
-            >
-              <span style={{width: 16, height: 16, borderRadius: 99, background: THEME.rose}} />
-              REC
-            </div>
-
-            <div
-              style={{
-                position: 'absolute',
-                bottom: 18,
-                right: 28,
-                background: THEME.bgPanel,
-                border: `1.5px solid ${THEME.borderStrong}`,
-                color: THEME.textPrimary,
-                fontFamily: THEME.monoFamily,
-                fontSize: 28,
-                fontWeight: 700,
-                padding: '6px 18px',
-                borderRadius: 10,
-              }}
-            >
-              ×{zoomReadout.toFixed(2)}
-            </div>
-          </div>
-
-          {isInterrupt ? (
-            <div
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: 0,
-                right: 0,
-                transform: `translate(${interruptX}px, -50%) rotate(-1.5deg)`,
-                display: 'flex',
-                justifyContent: 'center',
-                pointerEvents: 'none',
-              }}
-            >
               <div
                 style={{
-                  background: THEME.accent,
-                  border: `4px solid ${THEME.textPrimary}`,
-                  borderRadius: 20,
-                  padding: '34px 88px',
-                  boxShadow: '0 28px 80px rgba(0,0,0,0.78)',
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  width: 48,
+                  height: 48,
+                  borderTop: '4px solid rgba(244,244,245,0.65)',
+                  borderRight: '4px solid rgba(244,244,245,0.65)',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: 0,
+                  width: 48,
+                  height: 48,
+                  borderBottom: '4px solid rgba(244,244,245,0.65)',
+                  borderLeft: '4px solid rgba(244,244,245,0.65)',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  right: 0,
+                  width: 48,
+                  height: 48,
+                  borderBottom: '4px solid rgba(244,244,245,0.65)',
+                  borderRight: '4px solid rgba(244,244,245,0.65)',
+                }}
+              />
+
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 18,
+                  left: 28,
                   display: 'flex',
-                  flexDirection: 'column',
                   alignItems: 'center',
-                  gap: 10,
+                  gap: 12,
+                  fontFamily: THEME.monoFamily,
+                  fontSize: 26,
+                  fontWeight: 800,
+                  color: THEME.roseText,
+                  letterSpacing: '0.1em',
                 }}
               >
-                <span
-                  style={{
-                    background: '#121316',
-                    color: THEME.accentText,
-                    fontFamily: THEME.monoFamily,
-                    fontSize: 26,
-                    fontWeight: 800,
-                    padding: '4px 20px',
-                    borderRadius: 8,
-                    letterSpacing: '0.1em',
-                  }}
-                >
-                  {opener.interruptBadge ?? '割り込み'}
-                </span>
-                <div
-                  style={{
-                    fontSize: 92,
-                    fontWeight: 900,
-                    color: '#121316',
-                    letterSpacing: '0.02em',
-                  }}
-                >
-                  {opener.interruptText}
-                </div>
+                <span style={{width: 16, height: 16, borderRadius: 99, background: THEME.rose}} />
+                REC
+              </div>
+
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: 18,
+                  right: 28,
+                  background: THEME.bgPanel,
+                  border: `1.5px solid ${THEME.borderStrong}`,
+                  color: THEME.textPrimary,
+                  fontFamily: THEME.monoFamily,
+                  fontSize: 28,
+                  fontWeight: 700,
+                  padding: '6px 18px',
+                  borderRadius: 10,
+                }}
+              >
+                ×{zoomReadout.toFixed(2)}
               </div>
             </div>
-          ) : null}
-        </AbsoluteFill>
-      ) : (
-        <AbsoluteFill>
-          <OmniClipLayer videoSrc={opener.omniVideo} accent={THEME.emerald} dimOpacity={0.56} />
-          <BranchingNodeBg frame={dropLocal} />
 
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              transform: `scale(${okScale})`,
-              transformOrigin: '50% 50%',
-              display: 'grid',
-              gridTemplateColumns: '1.24fr 0.76fr',
-              alignItems: 'center',
-              padding: '70px 96px',
-              gap: 32,
-            }}
-          >
-            <div style={{display: 'flex', flexDirection: 'column', gap: 24}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap'}}>
+            {isInterrupt ? (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: 0,
+                  right: 0,
+                  transform: `translate(${interruptX}px, -50%) rotate(-1.5deg)`,
+                  display: 'flex',
+                  justifyContent: 'center',
+                  pointerEvents: 'none',
+                }}
+              >
                 <div
-                  style={{
-                    width: 88,
-                    height: 88,
-                    borderRadius: 18,
-                    background: THEME.emerald,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 54,
-                    fontWeight: 900,
-                    color: '#121316',
-                  }}
-                >
-                  ✓
-                </div>
-                <span
-                  style={{
-                    background: THEME.emeraldSoft,
-                    border: `2px solid ${THEME.emerald}`,
-                    color: THEME.emeraldText,
-                    fontSize: 34,
-                    fontWeight: 800,
-                    padding: '10px 26px',
-                    borderRadius: 12,
-                  }}
-                >
-                  {opener.okLabel ?? 'OK！結論から'}
-                </span>
-                <span
                   style={{
                     background: THEME.accent,
-                    color: '#121316',
-                    fontSize: 32,
-                    fontWeight: 800,
-                    padding: '10px 24px',
-                    borderRadius: 12,
+                    border: `4px solid ${THEME.textPrimary}`,
+                    borderRadius: 20,
+                    padding: '34px 88px',
+                    boxShadow: '0 28px 80px rgba(0,0,0,0.78)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 10,
                   }}
                 >
-                  {props.meta.toolName}（{props.meta.toolReading}）
-                </span>
+                  <span
+                    style={{
+                      background: '#121316',
+                      color: THEME.accentText,
+                      fontFamily: THEME.monoFamily,
+                      fontSize: 26,
+                      fontWeight: 800,
+                      padding: '4px 20px',
+                      borderRadius: 8,
+                      letterSpacing: '0.1em',
+                    }}
+                  >
+                    {opener.interruptBadge ?? '割り込み'}
+                  </span>
+                  <div
+                    style={{
+                      fontSize: 92,
+                      fontWeight: 900,
+                      color: '#121316',
+                      letterSpacing: '0.02em',
+                    }}
+                  >
+                    {opener.interruptText}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </AbsoluteFill>
+        ) : (
+          <AbsoluteFill>
+            <OmniClipLayer videoSrc={opener.omniVideo} accent={THEME.emerald} dimOpacity={0.56} />
+            <BranchingNodeBg frame={dropLocal} />
+
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                transform: `scale(${okScale})`,
+                transformOrigin: '50% 50%',
+                display: 'grid',
+                gridTemplateColumns: '1.24fr 0.76fr',
+                alignItems: 'center',
+                padding: '70px 96px',
+                gap: 32,
+              }}
+            >
+              <div style={{display: 'flex', flexDirection: 'column', gap: 24}}>
+                <div style={{display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap'}}>
+                  <div
+                    style={{
+                      width: 88,
+                      height: 88,
+                      borderRadius: 18,
+                      background: THEME.emerald,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 54,
+                      fontWeight: 900,
+                      color: '#121316',
+                    }}
+                  >
+                    ✓
+                  </div>
+                  <span
+                    style={{
+                      background: THEME.emeraldSoft,
+                      border: `2px solid ${THEME.emerald}`,
+                      color: THEME.emeraldText,
+                      fontSize: 34,
+                      fontWeight: 800,
+                      padding: '10px 26px',
+                      borderRadius: 12,
+                    }}
+                  >
+                    {opener.okLabel ?? 'OK！結論から'}
+                  </span>
+                  <span
+                    style={{
+                      background: THEME.accent,
+                      color: '#121316',
+                      fontSize: 32,
+                      fontWeight: 800,
+                      padding: '10px 24px',
+                      borderRadius: 12,
+                    }}
+                  >
+                    {props.meta.toolName}（{props.meta.toolReading}）
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    fontSize: 80,
+                    fontWeight: 800,
+                    color: THEME.textPrimary,
+                    lineHeight: 1.18,
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  {opener.okConclusion}
+                </div>
+
+                {opener.okSubtext ? (
+                  <div
+                    style={{
+                      alignSelf: 'flex-start',
+                      background: THEME.bgPanel,
+                      border: `2px solid ${THEME.accent}`,
+                      borderRadius: 14,
+                      padding: '16px 32px',
+                      fontSize: 40,
+                      fontWeight: 800,
+                      color: THEME.accentText,
+                      boxShadow: '0 14px 40px rgba(0,0,0,0.5)',
+                    }}
+                  >
+                    {opener.okSubtext}
+                  </div>
+                ) : null}
               </div>
 
               <div
                 style={{
-                  fontSize: 80,
-                  fontWeight: 800,
-                  color: THEME.textPrimary,
-                  lineHeight: 1.18,
-                  letterSpacing: '-0.02em',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  justifyContent: 'center',
+                  height: '100%',
                 }}
               >
-                {opener.okConclusion}
-              </div>
-
-              {opener.okSubtext ? (
-                <div
+                <Img
+                  src={staticFile(resolveCharacterAvatar(props.characters.lead, 'explain'))}
                   style={{
-                    alignSelf: 'flex-start',
-                    background: THEME.bgPanel,
-                    border: `2px solid ${THEME.accent}`,
-                    borderRadius: 14,
-                    padding: '16px 32px',
-                    fontSize: 40,
-                    fontWeight: 800,
-                    color: THEME.accentText,
-                    boxShadow: '0 14px 40px rgba(0,0,0,0.5)',
+                    height: 790,
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
                   }}
-                >
-                  {opener.okSubtext}
-                </div>
-              ) : null}
+                />
+              </div>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'center',
-                height: '100%',
-              }}
-            >
-              <Img
-                src={staticFile(resolveCharacterAvatar(props.characters.lead, 'explain'))}
+            {flashOpacity > 0 ? (
+              <AbsoluteFill
                 style={{
-                  height: 790,
-                  objectFit: 'contain',
-                  filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
+                  background:
+                    'radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(245,158,11,0.3) 100%)',
+                  opacity: flashOpacity,
+                  pointerEvents: 'none',
                 }}
               />
-            </div>
-          </div>
-
-          {flashOpacity > 0 ? (
-            <AbsoluteFill
-              style={{
-                background:
-                  'radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(245,158,11,0.3) 100%)',
-                opacity: flashOpacity,
-                pointerEvents: 'none',
-              }}
-            />
-          ) : null}
-        </AbsoluteFill>
-      )}
-    </AbsoluteFill>
+            ) : null}
+          </AbsoluteFill>
+        )}
+      </AbsoluteFill>
+    </GlitchEffect>
   );
 };
