@@ -33,6 +33,7 @@ import {
   OpenerHookSlide,
 } from './components/OpenerHookSlide';
 import {SlideChrome} from './components/SlideChrome';
+import {AnimatedFlowDiagram, IllustrationFrame} from './components/VisualDiagrams';
 import {useLoadFonts} from './fonts';
 import {resolveSeSrc, SE_CHIME, SE_WHOOSH} from './se';
 import {THEME} from './theme';
@@ -421,76 +422,163 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
             style={{marginLeft: 10, marginTop: -24}}
           />
         </div>
-        <div
-          style={{
-            fontSize: 42,
-            fontWeight: 700,
-            color: THEME.textSecondary,
-            lineHeight: 1.34,
-            maxWidth: 1680,
-            marginBottom: 32,
-          }}
-        >
-          {scenes.hook.headline}
-        </div>
-        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 22}}>
-          {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {
-            const pop =
-              activeIndex === 1
-                ? spring({
-                    frame: Math.max(0, elapsedInLine - i * 6),
-                    fps,
-                    config: {damping: 14, stiffness: 220},
-                    durationInFrames: 14,
-                  })
-                : highlightsActive
-                  ? 1
-                  : 0;
-            const cardOpacity = highlightsActive ? interpolate(pop, [0, 1], [0.28, 1]) : 0.36;
-            const cardScale = highlightsActive ? interpolate(pop, [0, 1], [0.95, 1]) : 0.97;
-            const cardY = highlightsActive ? interpolate(pop, [0, 1], [16, 0]) : 8;
-
-            return (
+        {scenes.hook.illustration ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1.15fr 0.85fr',
+              gap: 28,
+              alignItems: 'center',
+            }}
+          >
+            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
               <div
-                key={i}
                 style={{
-                  background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
-                  border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
-                  borderTop: `4px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
-                  borderRadius: 16,
-                  padding: '22px 26px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                  opacity: cardOpacity,
-                  transform: `translateY(${cardY}px) scale(${cardScale})`,
+                  fontSize: 38,
+                  fontWeight: 700,
+                  color: THEME.textSecondary,
+                  lineHeight: 1.32,
+                  marginBottom: 4,
                 }}
               >
-                <span
-                  style={{
-                    fontFamily: THEME.monoFamily,
-                    fontSize: 20,
-                    fontWeight: 700,
-                    color: THEME.accentText,
-                    letterSpacing: '0.08em',
-                  }}
-                >
-                  KEY 0{i + 1}
-                </span>
-                <div
-                  style={{
-                    fontSize: 32,
-                    fontWeight: 700,
-                    lineHeight: 1.34,
-                    color: THEME.textPrimary,
-                  }}
-                >
-                  {h}
-                </div>
+                {scenes.hook.headline}
               </div>
-            );
-          })}
-        </div>
+              {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {
+                const pop =
+                  activeIndex === 1
+                    ? spring({
+                        frame: Math.max(0, elapsedInLine - i * 6),
+                        fps,
+                        config: {damping: 14, stiffness: 220},
+                        durationInFrames: 14,
+                      })
+                    : highlightsActive
+                      ? 1
+                      : 0;
+                const cardOpacity = highlightsActive ? interpolate(pop, [0, 1], [0.28, 1]) : 0.36;
+                const cardY = highlightsActive ? interpolate(pop, [0, 1], [14, 0]) : 6;
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 16,
+                      background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
+                      border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
+                      borderLeft: `5px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
+                      borderRadius: 14,
+                      padding: '14px 20px',
+                      opacity: cardOpacity,
+                      transform: `translateY(${cardY}px)`,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 18,
+                        fontWeight: 800,
+                        color: THEME.accentText,
+                        flexShrink: 0,
+                      }}
+                    >
+                      0{i + 1}
+                    </span>
+                    <div
+                      style={{
+                        fontSize: 27,
+                        fontWeight: 700,
+                        lineHeight: 1.3,
+                        color: THEME.textPrimary,
+                      }}
+                    >
+                      {h}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <IllustrationFrame
+              src={scenes.hook.illustration}
+              caption={scenes.hook.illustrationCaption}
+              accentColor={THEME.accentBorder}
+              height={370}
+            />
+          </div>
+        ) : (
+          <>
+            <div
+              style={{
+                fontSize: 42,
+                fontWeight: 700,
+                color: THEME.textSecondary,
+                lineHeight: 1.34,
+                maxWidth: 1680,
+                marginBottom: 32,
+              }}
+            >
+              {scenes.hook.headline}
+            </div>
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 22}}>
+              {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {
+                const pop =
+                  activeIndex === 1
+                    ? spring({
+                        frame: Math.max(0, elapsedInLine - i * 6),
+                        fps,
+                        config: {damping: 14, stiffness: 220},
+                        durationInFrames: 14,
+                      })
+                    : highlightsActive
+                      ? 1
+                      : 0;
+                const cardOpacity = highlightsActive ? interpolate(pop, [0, 1], [0.28, 1]) : 0.36;
+                const cardScale = highlightsActive ? interpolate(pop, [0, 1], [0.95, 1]) : 0.97;
+                const cardY = highlightsActive ? interpolate(pop, [0, 1], [16, 0]) : 8;
+
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
+                      border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
+                      borderTop: `4px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
+                      borderRadius: 16,
+                      padding: '22px 26px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                      opacity: cardOpacity,
+                      transform: `translateY(${cardY}px) scale(${cardScale})`,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 20,
+                        fontWeight: 700,
+                        color: THEME.accentText,
+                        letterSpacing: '0.08em',
+                      }}
+                    >
+                      KEY 0{i + 1}
+                    </span>
+                    <div
+                      style={{
+                        fontSize: 32,
+                        fontWeight: 700,
+                        lineHeight: 1.34,
+                        color: THEME.textPrimary,
+                      }}
+                    >
+                      {h}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </SceneBox>
     </AbsoluteFill>
   );
@@ -659,52 +747,62 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                 OK · {props.meta.toolName} のアプローチ
               </span>
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-              {(problem.solutionSteps ?? []).slice(0, 4).map((s, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    background: 'rgba(13, 14, 18, 0.52)',
-                    border: `1px solid ${THEME.border}`,
-                    borderRadius: 12,
-                    padding: '12px 18px',
-                  }}
-                >
-                  <span
+            {problem.flowDiagram ? (
+              <AnimatedFlowDiagram
+                spec={problem.flowDiagram}
+                direction="vertical"
+                activeLineIndex={activeIndex}
+                startFrame={showSolution ? 4 : 9999}
+                compact
+              />
+            ) : (
+              <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+                {(problem.solutionSteps ?? []).slice(0, 4).map((s, i) => (
+                  <div
+                    key={i}
                     style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 10,
-                      background: THEME.accentSoft,
-                      border: `1.5px solid ${THEME.accentBorder}`,
-                      color: THEME.accentText,
-                      fontFamily: THEME.monoFamily,
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 22,
-                      fontWeight: 800,
-                      flexShrink: 0,
+                      gap: 16,
+                      background: 'rgba(13, 14, 18, 0.52)',
+                      border: `1px solid ${THEME.border}`,
+                      borderRadius: 12,
+                      padding: '12px 18px',
                     }}
                   >
-                    0{i + 1}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 30,
-                      fontWeight: 700,
-                      color: THEME.textPrimary,
-                      lineHeight: 1.3,
-                    }}
-                  >
-                    {s}
-                  </span>
-                </div>
-              ))}
-            </div>
+                    <span
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 10,
+                        background: THEME.accentSoft,
+                        border: `1.5px solid ${THEME.accentBorder}`,
+                        color: THEME.accentText,
+                        fontFamily: THEME.monoFamily,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 22,
+                        fontWeight: 800,
+                        flexShrink: 0,
+                      }}
+                    >
+                      0{i + 1}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 30,
+                        fontWeight: 700,
+                        color: THEME.textPrimary,
+                        lineHeight: 1.3,
+                      }}
+                    >
+                      {s}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </SceneBox>
@@ -756,181 +854,257 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {/* Asymmetric 2-Column Bento Grid (48% Tall Featured Left + 52% Stacked Right) */}
-        <div style={{display: 'grid', gridTemplateColumns: '0.96fr 1.04fr', gap: 24}}>
-          {/* Left Tall Featured Card (Feature 01 + Architecture Note Schematic) */}
-          {first ? (
-            <div
-              style={{
-                position: 'relative',
-                overflow: 'hidden',
-                background: isCardFocused(0) ? THEME.bgCardElevated : THEME.bgCard,
-                border: `2px solid ${isCardFocused(0) ? THEME.accent : THEME.border}`,
-                borderRadius: 18,
-                padding: '26px 30px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: 18,
-                opacity: isCardFocused(0) ? 1 : 0.44,
-                transform: `scale(${isCardFocused(0) ? 1.015 : 0.98})`,
-                boxShadow: isCardFocused(0) ? '0 22px 54px rgba(0, 0, 0, 0.5)' : 'none',
-              }}
-            >
-              <ShineSweep active={isCardFocused(0)} triggerFrame={lineStartFrame} />
-              <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-                <div
-                  style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}
-                >
-                  <span
+        {features.architectureDiagram ? (
+          <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18}}>
+              {items.map((item, i) => {
+                const focused = isCardFocused(i);
+                return (
+                  <div
+                    key={i}
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
+                      position: 'relative',
+                      overflow: 'hidden',
+                      background: focused ? THEME.bgCardElevated : THEME.bgCard,
+                      border: `2px solid ${focused ? THEME.accent : THEME.border}`,
+                      borderRadius: 16,
+                      padding: '18px 22px',
+                      display: 'flex',
+                      flexDirection: 'column',
                       gap: 8,
-                      background: isCardFocused(0) ? THEME.accentSoft : THEME.bgDeep,
-                      border: `1px solid ${isCardFocused(0) ? THEME.accentBorder : THEME.border}`,
-                      color: isCardFocused(0) ? THEME.accentText : THEME.textSecondary,
-                      fontFamily: THEME.monoFamily,
-                      fontSize: 20,
-                      fontWeight: 700,
-                      padding: '5px 14px',
-                      borderRadius: 8,
-                      letterSpacing: '0.06em',
+                      opacity: focused ? 1 : 0.45,
+                      transform: `scale(${focused ? 1.015 : 0.985})`,
+                      boxShadow: focused ? '0 16px 38px rgba(0, 0, 0, 0.46)' : 'none',
                     }}
                   >
-                    {isCardFocused(0) ? '● FEATURE 01 · ACTIVE' : 'FEATURE 01'}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    color: THEME.textPrimary,
-                    fontSize: 40,
-                    fontWeight: 800,
-                    lineHeight: 1.24,
-                  }}
-                >
-                  {first.title}
-                </div>
-                <div
-                  style={{
-                    color: THEME.textSecondary,
-                    fontSize: 30,
-                    fontWeight: 500,
-                    lineHeight: 1.44,
-                  }}
-                >
-                  {first.summary}
-                </div>
-              </div>
-
-              {/* Inset Architecture Note Schematic Box */}
+                    <ShineSweep active={focused} triggerFrame={lineStartFrame} />
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignSelf: 'flex-start',
+                        alignItems: 'center',
+                        gap: 6,
+                        background: focused ? THEME.accentSoft : THEME.bgDeep,
+                        border: `1px solid ${focused ? THEME.accentBorder : THEME.border}`,
+                        color: focused ? THEME.accentText : THEME.textSecondary,
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 16,
+                        fontWeight: 700,
+                        padding: '3px 11px',
+                        borderRadius: 7,
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      {focused ? `● FEATURE 0${i + 1}` : `FEATURE 0${i + 1}`}
+                    </span>
+                    <div
+                      style={{
+                        color: THEME.textPrimary,
+                        fontSize: 28,
+                        fontWeight: 800,
+                        lineHeight: 1.24,
+                      }}
+                    >
+                      {item.title}
+                    </div>
+                    <div
+                      style={{
+                        color: THEME.textSecondary,
+                        fontSize: 21,
+                        fontWeight: 500,
+                        lineHeight: 1.38,
+                      }}
+                    >
+                      {item.summary}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <AnimatedFlowDiagram
+              spec={features.architectureDiagram}
+              direction="horizontal"
+              activeLineIndex={activeIndex}
+              startFrame={6}
+            />
+          </div>
+        ) : (
+          /* Asymmetric 2-Column Bento Grid (48% Tall Featured Left + 52% Stacked Right) */
+          <div style={{display: 'grid', gridTemplateColumns: '0.96fr 1.04fr', gap: 24}}>
+            {/* Left Tall Featured Card (Feature 01 + Architecture Note Schematic) */}
+            {first ? (
               <div
                 style={{
-                  background: THEME.bgDeep,
-                  border: `1px solid ${THEME.border}`,
-                  borderRadius: 12,
-                  padding: '16px 20px',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  background: isCardFocused(0) ? THEME.bgCardElevated : THEME.bgCard,
+                  border: `2px solid ${isCardFocused(0) ? THEME.accent : THEME.border}`,
+                  borderRadius: 18,
+                  padding: '26px 30px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 8,
+                  justifyContent: 'space-between',
+                  gap: 18,
+                  opacity: isCardFocused(0) ? 1 : 0.44,
+                  transform: `scale(${isCardFocused(0) ? 1.015 : 0.98})`,
+                  boxShadow: isCardFocused(0) ? '0 22px 54px rgba(0, 0, 0, 0.5)' : 'none',
                 }}
               >
-                <div
-                  style={{
-                    fontFamily: THEME.monoFamily,
-                    fontSize: 18,
-                    fontWeight: 700,
-                    color: THEME.accentText,
-                    letterSpacing: '0.08em',
-                  }}
-                >
-                  ARCHITECTURE NOTE
-                </div>
-                <div
-                  style={{
-                    fontSize: 25,
-                    fontWeight: 600,
-                    lineHeight: 1.38,
-                    color: THEME.textPrimary,
-                  }}
-                >
-                  {features.architectureNote}
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Right Stacked Cards (Feature 02 & Feature 03) */}
-          <div style={{display: 'flex', flexDirection: 'column', gap: 22}}>
-            {rest.map((item, idx) => {
-              const i = idx + 1;
-              const focused = isCardFocused(i);
-              return (
-                <div
-                  key={i}
-                  style={{
-                    position: 'relative',
-                    overflow: 'hidden',
-                    flex: 1,
-                    background: focused ? THEME.bgCardElevated : THEME.bgCard,
-                    border: `2px solid ${focused ? THEME.accent : THEME.border}`,
-                    borderRadius: 18,
-                    padding: '24px 28px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    gap: 10,
-                    opacity: focused ? 1 : 0.44,
-                    transform: `scale(${focused ? 1.015 : 0.98})`,
-                    boxShadow: focused ? '0 20px 48px rgba(0, 0, 0, 0.48)' : 'none',
-                  }}
-                >
-                  <ShineSweep active={focused} triggerFrame={lineStartFrame} />
-                  <div>
+                <ShineSweep active={isCardFocused(0)} triggerFrame={lineStartFrame} />
+                <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+                  <div
+                    style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}
+                  >
                     <span
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 8,
-                        background: focused ? THEME.accentSoft : THEME.bgDeep,
-                        border: `1px solid ${focused ? THEME.accentBorder : THEME.border}`,
-                        color: focused ? THEME.accentText : THEME.textSecondary,
+                        background: isCardFocused(0) ? THEME.accentSoft : THEME.bgDeep,
+                        border: `1px solid ${isCardFocused(0) ? THEME.accentBorder : THEME.border}`,
+                        color: isCardFocused(0) ? THEME.accentText : THEME.textSecondary,
                         fontFamily: THEME.monoFamily,
-                        fontSize: 19,
+                        fontSize: 20,
                         fontWeight: 700,
-                        padding: '4px 14px',
+                        padding: '5px 14px',
                         borderRadius: 8,
                         letterSpacing: '0.06em',
                       }}
                     >
-                      {focused ? `● FEATURE 0${i + 1} · ACTIVE` : `FEATURE 0${i + 1}`}
+                      {isCardFocused(0) ? '● FEATURE 01 · ACTIVE' : 'FEATURE 01'}
                     </span>
                   </div>
                   <div
                     style={{
                       color: THEME.textPrimary,
-                      fontSize: 36,
+                      fontSize: 40,
                       fontWeight: 800,
                       lineHeight: 1.24,
                     }}
                   >
-                    {item.title}
+                    {first.title}
                   </div>
                   <div
                     style={{
                       color: THEME.textSecondary,
-                      fontSize: 28,
+                      fontSize: 30,
                       fontWeight: 500,
-                      lineHeight: 1.4,
+                      lineHeight: 1.44,
                     }}
                   >
-                    {item.summary}
+                    {first.summary}
                   </div>
                 </div>
-              );
-            })}
+
+                {/* Inset Architecture Note Schematic Box */}
+                <div
+                  style={{
+                    background: THEME.bgDeep,
+                    border: `1px solid ${THEME.border}`,
+                    borderRadius: 12,
+                    padding: '16px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontFamily: THEME.monoFamily,
+                      fontSize: 18,
+                      fontWeight: 700,
+                      color: THEME.accentText,
+                      letterSpacing: '0.08em',
+                    }}
+                  >
+                    ARCHITECTURE NOTE
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 25,
+                      fontWeight: 600,
+                      lineHeight: 1.38,
+                      color: THEME.textPrimary,
+                    }}
+                  >
+                    {features.architectureNote}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Right Stacked Cards (Feature 02 & Feature 03) */}
+            <div style={{display: 'flex', flexDirection: 'column', gap: 22}}>
+              {rest.map((item, idx) => {
+                const i = idx + 1;
+                const focused = isCardFocused(i);
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      position: 'relative',
+                      overflow: 'hidden',
+                      flex: 1,
+                      background: focused ? THEME.bgCardElevated : THEME.bgCard,
+                      border: `2px solid ${focused ? THEME.accent : THEME.border}`,
+                      borderRadius: 18,
+                      padding: '24px 28px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      gap: 10,
+                      opacity: focused ? 1 : 0.44,
+                      transform: `scale(${focused ? 1.015 : 0.98})`,
+                      boxShadow: focused ? '0 20px 48px rgba(0, 0, 0, 0.48)' : 'none',
+                    }}
+                  >
+                    <ShineSweep active={focused} triggerFrame={lineStartFrame} />
+                    <div>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          background: focused ? THEME.accentSoft : THEME.bgDeep,
+                          border: `1px solid ${focused ? THEME.accentBorder : THEME.border}`,
+                          color: focused ? THEME.accentText : THEME.textSecondary,
+                          fontFamily: THEME.monoFamily,
+                          fontSize: 19,
+                          fontWeight: 700,
+                          padding: '4px 14px',
+                          borderRadius: 8,
+                          letterSpacing: '0.06em',
+                        }}
+                      >
+                        {focused ? `● FEATURE 0${i + 1} · ACTIVE` : `FEATURE 0${i + 1}`}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        color: THEME.textPrimary,
+                        fontSize: 36,
+                        fontWeight: 800,
+                        lineHeight: 1.24,
+                      }}
+                    >
+                      {item.title}
+                    </div>
+                    <div
+                      style={{
+                        color: THEME.textSecondary,
+                        fontSize: 28,
+                        fontWeight: 500,
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      {item.summary}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </SceneBox>
     </AbsoluteFill>
   );
@@ -1023,105 +1197,143 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
             </div>
           </div>
 
-          {/* Right: Minimalist Dark Terminal Window matching Stitch Slide 3 */}
-          <div
-            style={{
-              background: THEME.bgDeep,
-              border: `1.5px solid ${focusRight ? THEME.accent : THEME.border}`,
-              borderRadius: 16,
-              overflow: 'hidden',
-              opacity: focusLeft ? 0.46 : 1,
-              filter: focusLeft ? 'blur(1.5px)' : 'none',
-              transform: `scale(${focusRight ? 1.02 : focusLeft ? 0.985 : 1})`,
-              boxShadow: '0 22px 54px rgba(0, 0, 0, 0.55)',
-            }}
-          >
+          {/* Right: Custom Illustration + Quick Steps (for app/hardware tools) OR Terminal Window */}
+          {quickstart.illustration ? (
             <div
               style={{
-                background: THEME.bgCardElevated,
-                padding: '12px 22px',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                borderBottom: `1px solid ${THEME.border}`,
+                flexDirection: 'column',
+                gap: 16,
+                opacity: focusLeft ? 0.52 : 1,
+                transform: `scale(${focusRight ? 1.015 : 0.99})`,
               }}
             >
-              <div style={{display: 'flex', alignItems: 'center', gap: 9}}>
-                <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
-                <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
-                <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
-              </div>
-              <span
-                style={{
-                  color: THEME.textSecondary,
-                  fontSize: 21,
-                  fontFamily: THEME.monoFamily,
-                  fontWeight: 600,
-                }}
-              >
-                bash — quickstart
-              </span>
-              <span style={{width: 56}} />
-            </div>
-            <div style={{padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 14}}>
-              {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
-                <div
-                  key={i}
-                  style={{
-                    background: THEME.bgCard,
-                    border: `1px solid ${THEME.border}`,
-                    borderRadius: 12,
-                    padding: '14px 20px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                  }}
-                >
-                  <div
-                    style={{
-                      fontFamily: THEME.monoFamily,
-                      fontSize: 18,
-                      fontWeight: 700,
-                      color: THEME.accentText,
-                      letterSpacing: '0.06em',
-                    }}
-                  >
-                    STEP 0{i + 1}
-                  </div>
-                  <div
-                    style={{
-                      fontFamily: THEME.monoFamily,
-                      fontSize: 30,
-                      fontWeight: 600,
-                      color: THEME.textPrimary,
-                      lineHeight: 1.28,
-                    }}
-                  >
-                    <span style={{color: THEME.accent, marginRight: 10}}>$</span>
-                    <TypewriterCommand
-                      command={cmd}
-                      startFrame={8 + i * 18}
-                      charsPerFrame={1.5}
-                      fontSize={30}
-                    />
-                  </div>
-                </div>
-              ))}
+              <IllustrationFrame
+                src={quickstart.illustration}
+                caption={quickstart.illustrationCaption}
+                accentColor={focusRight ? THEME.accent : THEME.borderStrong}
+                height={380}
+                fit="contain"
+              />
               {quickstart.note ? (
                 <div
                   style={{
-                    color: THEME.textSecondary,
-                    fontSize: 24,
-                    fontWeight: 600,
-                    marginTop: 4,
+                    background: THEME.bgCardElevated,
+                    border: `1.5px solid ${THEME.accentBorder}`,
+                    borderRadius: 14,
+                    padding: '14px 20px',
+                    fontSize: 23,
+                    fontWeight: 700,
+                    color: THEME.textPrimary,
                     lineHeight: 1.38,
                   }}
                 >
-                  ※ {quickstart.note}
+                  {quickstart.note}
                 </div>
               ) : null}
             </div>
-          </div>
+          ) : (
+            <div
+              style={{
+                background: THEME.bgDeep,
+                border: `1.5px solid ${focusRight ? THEME.accent : THEME.border}`,
+                borderRadius: 16,
+                overflow: 'hidden',
+                opacity: focusLeft ? 0.46 : 1,
+                filter: focusLeft ? 'blur(1.5px)' : 'none',
+                transform: `scale(${focusRight ? 1.02 : focusLeft ? 0.985 : 1})`,
+                boxShadow: '0 22px 54px rgba(0, 0, 0, 0.55)',
+              }}
+            >
+              <div
+                style={{
+                  background: THEME.bgCardElevated,
+                  padding: '12px 22px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  borderBottom: `1px solid ${THEME.border}`,
+                }}
+              >
+                <div style={{display: 'flex', alignItems: 'center', gap: 9}}>
+                  <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
+                  <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
+                  <span style={{width: 13, height: 13, borderRadius: 99, background: '#52525B'}} />
+                </div>
+                <span
+                  style={{
+                    color: THEME.textSecondary,
+                    fontSize: 21,
+                    fontFamily: THEME.monoFamily,
+                    fontWeight: 600,
+                  }}
+                >
+                  bash — quickstart
+                </span>
+                <span style={{width: 56}} />
+              </div>
+              <div
+                style={{padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 14}}
+              >
+                {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      background: THEME.bgCard,
+                      border: `1px solid ${THEME.border}`,
+                      borderRadius: 12,
+                      padding: '14px 20px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 18,
+                        fontWeight: 700,
+                        color: THEME.accentText,
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      STEP 0{i + 1}
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 30,
+                        fontWeight: 600,
+                        color: THEME.textPrimary,
+                        lineHeight: 1.28,
+                      }}
+                    >
+                      <span style={{color: THEME.accent, marginRight: 10}}>$</span>
+                      <TypewriterCommand
+                        command={cmd}
+                        startFrame={8 + i * 18}
+                        charsPerFrame={1.5}
+                        fontSize={30}
+                      />
+                    </div>
+                  </div>
+                ))}
+                {quickstart.note ? (
+                  <div
+                    style={{
+                      color: THEME.textSecondary,
+                      fontSize: 24,
+                      fontWeight: 600,
+                      marginTop: 4,
+                      lineHeight: 1.38,
+                    }}
+                  >
+                    ※ {quickstart.note}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
       </SceneBox>
     </AbsoluteFill>

@@ -67,6 +67,43 @@ export type DialogueLine = {
   cameraZoom?: number;
   bgmDropSec?: number;
   focus?: SlideFocusTarget;
+  /** When true, this line plays in 16:9 landscape only and is omitted from 9:16 Shorts to stay under 175s. */
+  shortsExclude?: boolean;
+};
+
+export type DiagramIconKind =
+  | 'user'
+  | 'shield'
+  | 'brain'
+  | 'vm'
+  | 'browser'
+  | 'card'
+  | 'phone'
+  | 'device'
+  | 'cloud'
+  | 'code'
+  | 'check';
+
+export type DiagramNode = {
+  id: string;
+  label: string;
+  sublabel?: string;
+  icon?: DiagramIconKind;
+  tone?: 'accent' | 'emerald' | 'indigo' | 'sky' | 'rose';
+};
+
+export type DiagramEdge = {
+  from: string;
+  to: string;
+  label?: string;
+  dashed?: boolean;
+};
+
+export type FlowDiagramSpec = {
+  title?: string;
+  nodes: DiagramNode[];
+  edges?: DiagramEdge[];
+  highlightByLine?: number[][];
 };
 
 export type LineTiming = {
@@ -157,6 +194,8 @@ export type ToolVideoProps = {
       headline: string;
       subheadline: string;
       highlights: string[];
+      illustration?: string;
+      illustrationCaption?: string;
       omniVideo?: string;
       dialogue?: DialogueLine[];
     };
@@ -165,12 +204,18 @@ export type ToolVideoProps = {
       ngLabel?: string;
       painPoints: string[];
       solutionSteps: string[];
+      illustration?: string;
+      illustrationCaption?: string;
+      flowDiagram?: FlowDiagramSpec;
       dialogue?: DialogueLine[];
     };
     features: {
       title: string;
       items: FeatureItem[];
       architectureNote: string;
+      architectureDiagram?: FlowDiagramSpec;
+      illustration?: string;
+      illustrationCaption?: string;
       dialogue?: DialogueLine[];
     };
     quickstart: {
@@ -178,6 +223,8 @@ export type ToolVideoProps = {
       prerequisites: string[];
       commands: string[];
       note?: string;
+      illustration?: string;
+      illustrationCaption?: string;
       dialogue?: DialogueLine[];
     };
     evaluation: {
@@ -191,6 +238,8 @@ export type ToolVideoProps = {
       title: string;
       summary: string;
       cta: string;
+      illustration?: string;
+      illustrationCaption?: string;
       omniVideo?: string;
       dialogue?: DialogueLine[];
     };
