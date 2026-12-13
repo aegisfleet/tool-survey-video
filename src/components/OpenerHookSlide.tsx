@@ -394,7 +394,18 @@ export const OpenerHookSlide: React.FC<{
           </AbsoluteFill>
         ) : (
           <AbsoluteFill>
-            <OmniClipLayer videoSrc={opener.omniVideo} accent={THEME.emerald} dimOpacity={0.56} />
+            <Sequence
+              from={dropFrame}
+              durationInFrames={Math.max(1, durationInFrames - dropFrame)}
+              layout="none"
+            >
+              <OmniClipLayer
+                videoSrc={opener.omniVideo}
+                videoDurationSec={opener.omniVideoDurationSec}
+                accent={THEME.emerald}
+                dimOpacity={0.56}
+              />
+            </Sequence>
             <BranchingNodeBg frame={dropLocal} />
 
             <div

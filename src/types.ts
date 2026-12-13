@@ -198,6 +198,7 @@ export type OpenerHookScene = {
   okConclusion: string;
   okSubtext?: string;
   omniVideo?: string;
+  omniVideoDurationSec?: number;
   audioFile?: string;
   audioSwitchRatio?: number;
   durationSec?: number;
@@ -211,6 +212,7 @@ export type EndingOutroScene = {
   reportUrlLabel?: string;
   subscribeLabel?: string;
   omniVideo?: string;
+  omniVideoDurationSec?: number;
   durationSec?: number;
 };
 
@@ -238,6 +240,7 @@ export type ToolVideoProps = {
       title: string;
       subtitle: string;
       omniVideo?: string;
+      omniVideoDurationSec?: number;
       dialogue?: DialogueLine[];
     };
     hook: {
@@ -248,6 +251,7 @@ export type ToolVideoProps = {
       illustration?: string;
       illustrationCaption?: string;
       omniVideo?: string;
+      omniVideoDurationSec?: number;
       dialogue?: DialogueLine[];
     };
     problem: {
@@ -294,6 +298,7 @@ export type ToolVideoProps = {
       illustration?: string;
       illustrationCaption?: string;
       omniVideo?: string;
+      omniVideoDurationSec?: number;
       dialogue?: DialogueLine[];
     };
     ending?: EndingOutroScene;
