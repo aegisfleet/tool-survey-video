@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import http.client
 import json
 import os
@@ -345,8 +346,17 @@ class ColabMCPClient:
         remote_path: str,
         local_path: str | Path,
         *,
-        retries: int = 4,
+        retries: int = 6,
+        expected_size: int | None = None,
+        expected_sha256: str | None = None,
     ) -> Path:
+        """Stream a file from the Colab runtime proxy with Range resume + size/SHA-256 verification.
+
+        NOTE: Python's ``HTTPResponse.read(amt)`` returns ``b""`` silently instead of raising
+        ``IncompleteRead`` when the proxy closes a connection early mid-stream. We therefore
+        always verify ``bytes_written`` against ``expected_size`` / ``Content-Length`` (and
+        optional SHA-256) and resume via HTTP ``Range`` or retry cleanly on any mismatch.
+        """
         conn = runtime_info["connectionInfo"]
         base_url = conn["url"].rstrip("/")
         token = conn["token"]
@@ -354,38 +364,97 @@ class ColabMCPClient:
         out = Path(local_path)
         out.parent.mkdir(parents=True, exist_ok=True)
         tmp = out.with_suffix(out.suffix + ".part")
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
 
         last_err: Exception | None = None
         for attempt in range(1, max(1, retries) + 1):
+            existing = tmp.stat().st_size if tmp.exists() else 0
+            if expected_size is not None and existing > expected_size:
+                tmp.unlink(missing_ok=True)
+                existing = 0
+
+            headers = {
+                "X-Colab-Runtime-Proxy-Token": token,
+                "User-Agent": USER_AGENT,
+            }
+            if existing > 0:
+                headers["Range"] = f"bytes={existing}-"
+
             req = urllib.request.Request(
                 f"{base_url}/files/{clean_remote}",
-                headers={
-                    "X-Colab-Runtime-Proxy-Token": token,
-                    "User-Agent": USER_AGENT,
-                },
+                headers=headers,
                 method="GET",
             )
             try:
-                with urllib.request.urlopen(req, timeout=300) as resp, tmp.open("wb") as fh:
-                    while True:
-                        chunk = resp.read(1024 * 1024)
-                        if not chunk:
-                            break
-                        fh.write(chunk)
+                with urllib.request.urlopen(req, timeout=300) as resp:
+                    status = getattr(resp, "status", 200)
+                    is_partial = status == 206 and existing > 0
+                    mode = "ab" if is_partial else "wb"
+                    start_offset = existing if is_partial else 0
+                    cl_hdr = resp.headers.get("Content-Length")
+                    header_len = int(cl_hdr) if cl_hdr and cl_hdr.isdigit() else None
+                    target_size = expected_size
+                    if target_size is None and header_len is not None:
+                        target_size = start_offset + header_len
+
+                    written_this_req = 0
+                    with tmp.open(mode) as fh:
+                        while True:
+                            chunk = resp.read(1024 * 1024)
+                            if not chunk:
+                                break
+                            fh.write(chunk)
+                            written_this_req += len(chunk)
+
+                total_size = tmp.stat().st_size if tmp.exists() else 0
+                if target_size is not None and total_size < target_size:
+                    raise OSError(
+                        f"Truncated download for {clean_remote}: got {total_size}/{target_size} bytes"
+                    )
+                if expected_size is not None and total_size != expected_size:
+                    tmp.unlink(missing_ok=True)
+                    raise OSError(
+                        f"Size mismatch for {clean_remote}: got {total_size}, expected {expected_size} bytes"
+                    )
+                if expected_sha256 is not None:
+                    h = hashlib.sha256()
+                    with tmp.open("rb") as fh:
+                        while True:
+                            buf = fh.read(1024 * 1024)
+                            if not buf:
+                                break
+                            h.update(buf)
+                    actual_sha = h.hexdigest()
+                    if actual_sha != expected_sha256:
+                        tmp.unlink(missing_ok=True)
+                        raise OSError(
+                            f"SHA-256 mismatch for {clean_remote}: got {actual_sha[:12]}, expected {expected_sha256[:12]}"
+                        )
+
                 tmp.replace(out)
                 return out
-            except (http.client.IncompleteRead, http.client.HTTPException, urllib.error.URLError, TimeoutError, OSError) as exc:
+            except (
+                http.client.IncompleteRead,
+                http.client.HTTPException,
+                urllib.error.URLError,
+                TimeoutError,
+                OSError,
+            ) as exc:
                 last_err = exc
-                if tmp.exists():
+                # Keep partial file for Range resume only when we know expected_size and haven't exceeded it
+                if expected_size is None and tmp.exists():
                     tmp.unlink(missing_ok=True)
                 if attempt < retries:
-                    wait_s = 5 * attempt
+                    wait_s = min(15, 3 * attempt)
                     print(
-                        f"[colab] Download attempt {attempt}/{retries} failed ({exc}); retrying in {wait_s}s...",
+                        f"[colab] Download attempt {attempt}/{retries} incomplete ({exc}); retrying in {wait_s}s...",
                         file=sys.stderr,
                         flush=True,
                     )
                     time.sleep(wait_s)
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
         raise RuntimeError(f"Download failed after {retries} attempts: {last_err}") from last_err
 
 

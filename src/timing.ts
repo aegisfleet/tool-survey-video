@@ -309,7 +309,7 @@ const SHORTS_CHAPTER_DEFS: {
     defaultSeconds: 12,
     minSeconds: 6,
     narrationOffsetFrames: 4,
-    tailPadSeconds: 0.45,
+    tailPadSeconds: 0.75,
   },
 ];
 
