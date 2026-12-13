@@ -66,6 +66,23 @@ export function validateProps(props) {
 
   // Required scene string arrays
   checkStringArray(errors, scenes.hook?.highlights, 'scenes.hook.highlights');
+  if (scenes.hook?.kpis !== undefined) {
+    if (!Array.isArray(scenes.hook.kpis)) {
+      errors.push('scenes.hook.kpis must be an array.');
+    } else {
+      scenes.hook.kpis.forEach((kpi, idx) => {
+        if (!kpi || typeof kpi !== 'object') {
+          errors.push(`scenes.hook.kpis[${idx}] must be an object.`);
+          return;
+        }
+        if (typeof kpi.value !== 'number' || !Number.isFinite(kpi.value)) {
+          errors.push(
+            `scenes.hook.kpis[${idx}].value must be a finite number (use prefix/suffix for units; got ${JSON.stringify(kpi.value)}).`,
+          );
+        }
+      });
+    }
+  }
   checkStringArray(errors, scenes.problem?.painPoints, 'scenes.problem.painPoints');
   checkStringArray(errors, scenes.problem?.solutionSteps, 'scenes.problem.solutionSteps');
   checkStringArray(errors, scenes.quickstart?.prerequisites, 'scenes.quickstart.prerequisites');
@@ -130,6 +147,23 @@ export function validateProps(props) {
           typeof line.stamp.bigText !== 'string'
         ) {
           errors.push(`${p}.stamp must be an object with a string "bigText" property.`);
+        } else if (
+          line.stamp.tone !== undefined &&
+          !['accent', 'ok', 'warning'].includes(line.stamp.tone)
+        ) {
+          errors.push(
+            `${p}.stamp.tone ("${line.stamp.tone}") is invalid. Allowed: accent, ok, warning`,
+          );
+        }
+      }
+      if (line.cutIn !== undefined && line.cutIn && typeof line.cutIn === 'object') {
+        if (
+          line.cutIn.tone !== undefined &&
+          !['accent', 'ok', 'warning', 'surprise'].includes(line.cutIn.tone)
+        ) {
+          errors.push(
+            `${p}.cutIn.tone ("${line.cutIn.tone}") is invalid. Allowed: accent, ok, warning, surprise`,
+          );
         }
       }
       if (line.focus !== undefined && !VALID_FOCUS_TARGETS.has(line.focus)) {
