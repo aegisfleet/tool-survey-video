@@ -1,7 +1,15 @@
 import type React from 'react';
 import {Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {THEME} from '../theme';
-import type {DiagramIconKind, DiagramNode, FlowDiagramSpec} from '../types';
+import type {
+  ComparisonMatrixSpec,
+  ComparisonRating,
+  DiagramIconKind,
+  DiagramNode,
+  FlowDiagramSpec,
+  KpiItem,
+  UiSpotlightSpec,
+} from '../types';
 
 const TONE_PALETTE: Record<
   NonNullable<DiagramNode['tone']>,
@@ -566,6 +574,489 @@ export const IllustrationFrame: React.FC<{
           {caption}
         </div>
       ) : null}
+    </div>
+  );
+};
+
+/**
+ * Impact KPI Strip with animated count-up numbers (e.g. GitHub stars, supported providers, price).
+ */
+export const KpiStrip: React.FC<{
+  items: KpiItem[];
+  startFrame?: number;
+}> = ({items, startFrame = 8}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const list = items.slice(0, 4);
+
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: `repeat(${list.length}, 1fr)`,
+        gap: 16,
+        marginTop: 18,
+      }}
+    >
+      {list.map((item, idx) => {
+        const palette = TONE_PALETTE[item.tone ?? 'accent'];
+        const enter = spring({
+          frame: Math.max(0, frame - (startFrame + idx * 4)),
+          fps,
+          config: {damping: 16, stiffness: 200},
+          durationInFrames: 18,
+        });
+        const countProgress = interpolate(frame - (startFrame + idx * 4), [0, 26], [0, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        const eased = 1 - (1 - countProgress) ** 3;
+        const currentVal = Math.round(item.value * eased);
+        const formatted = currentVal.toLocaleString('en-US');
+
+        return (
+          <div
+            key={item.label}
+            style={{
+              background: THEME.bgCardElevated,
+              border: `1.5px solid ${palette.border}`,
+              borderTop: `4px solid ${palette.icon}`,
+              borderRadius: 14,
+              padding: '12px 18px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 3,
+              opacity: enter,
+              transform: `translateY(${interpolate(enter, [0, 1], [14, 0])}px)`,
+              boxShadow: `0 10px 26px ${palette.glow}`,
+            }}
+          >
+            <div
+              style={{
+                fontFamily: THEME.monoFamily,
+                fontSize: 34,
+                fontWeight: 900,
+                color: palette.icon,
+                letterSpacing: '-0.02em',
+                lineHeight: 1.12,
+              }}
+            >
+              {item.prefix ?? ''}
+              {formatted}
+              {item.suffix ?? ''}
+            </div>
+            <div
+              style={{
+                fontSize: 19,
+                fontWeight: 700,
+                color: THEME.textPrimary,
+                lineHeight: 1.25,
+              }}
+            >
+              {item.label}
+            </div>
+            {item.sublabel ? (
+              <div
+                style={{
+                  fontSize: 15,
+                  fontWeight: 600,
+                  color: THEME.textMuted,
+                  lineHeight: 1.25,
+                }}
+              >
+                {item.sublabel}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+/**
+ * Real UI Screenshot Frame with dialogue-synced smooth spotlight zoom & callout box.
+ */
+export const UiSpotlightFrame: React.FC<{
+  spec: UiSpotlightSpec;
+  activeLineIndex?: number;
+  height?: number;
+  startFrame?: number;
+}> = ({spec, activeLineIndex = 0, height = 470, startFrame = 4}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const enter = spring({
+    frame: Math.max(0, frame - startFrame),
+    fps,
+    config: {damping: 15, stiffness: 180},
+    durationInFrames: 18,
+  });
+  const resolved = spec.src.startsWith('http') ? spec.src : staticFile(spec.src);
+  const spotlights = spec.spotlights ?? [];
+  const activeSpot = spotlights.find((s) => s.lineIndices?.includes(activeLineIndex)) ?? null;
+  const spotPalette = TONE_PALETTE[activeSpot?.tone ?? 'accent'];
+
+  // Subtle breathing pulse on active spotlight border
+  const pulse = 0.78 + 0.22 * Math.sin(frame / 7);
+
+  // Subtle zoom & pan toward active spotlight while keeping overall context legible
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+  if (activeSpot) {
+    scale = 1.12;
+    const cx = activeSpot.x + activeSpot.w / 2;
+    const cy = activeSpot.y + activeSpot.h / 2;
+    tx = Math.max(-5.5, Math.min(5.5, (50 - cx) * 0.14));
+    ty = Math.max(-5.5, Math.min(5.5, (50 - cy) * 0.14));
+  }
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        borderRadius: 18,
+        overflow: 'hidden',
+        height,
+        background: '#0D1017',
+        border: `2px solid ${activeSpot ? spotPalette.border : THEME.borderStrong}`,
+        boxShadow: activeSpot
+          ? `0 22px 54px rgba(0, 0, 0, 0.58), 0 0 30px ${spotPalette.glow}`
+          : '0 22px 54px rgba(0, 0, 0, 0.55)',
+        display: 'flex',
+        flexDirection: 'column',
+        opacity: enter,
+        transform: `translateY(${interpolate(enter, [0, 1], [16, 0])}px)`,
+      }}
+    >
+      {/* Window Chrome Bar */}
+      <div
+        style={{
+          height: 36,
+          background: '#171A22',
+          borderBottom: `1px solid ${THEME.border}`,
+          padding: '0 14px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexShrink: 0,
+        }}
+      >
+        <div style={{display: 'flex', alignItems: 'center', gap: 7}}>
+          <span style={{width: 10, height: 10, borderRadius: 99, background: '#FB7185'}} />
+          <span style={{width: 10, height: 10, borderRadius: 99, background: '#F59E0B'}} />
+          <span style={{width: 10, height: 10, borderRadius: 99, background: '#34D399'}} />
+        </div>
+        <span
+          style={{
+            fontFamily: THEME.monoFamily,
+            fontSize: 15,
+            fontWeight: 700,
+            color: THEME.textMuted,
+          }}
+        >
+          {spec.caption ?? 'REAL UI PREVIEW'}
+        </span>
+        <span
+          style={{
+            fontFamily: THEME.monoFamily,
+            fontSize: 13,
+            fontWeight: 700,
+            color: activeSpot ? spotPalette.icon : THEME.textMuted,
+          }}
+        >
+          {activeSpot ? '● SPOTLIGHT' : 'OVERVIEW'}
+        </span>
+      </div>
+
+      {/* Screenshot viewport */}
+      <div style={{position: 'relative', flex: 1, overflow: 'hidden', background: '#11141C'}}>
+        <div
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: '100%',
+            transform: `scale(${scale}) translate(${tx}%, ${ty}%)`,
+            transformOrigin: 'center center',
+          }}
+        >
+          <Img
+            src={resolved}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'fill',
+              display: 'block',
+            }}
+          />
+          {activeSpot ? (
+            <div
+              style={{
+                position: 'absolute',
+                left: `${activeSpot.x}%`,
+                top: `${activeSpot.y}%`,
+                width: `${activeSpot.w}%`,
+                height: `${activeSpot.h}%`,
+                borderRadius: 10,
+                border: `3.5px solid ${spotPalette.icon}`,
+                background: 'rgba(245, 158, 11, 0.08)',
+                boxShadow: `0 0 0 2000px rgba(8, 10, 16, 0.42), 0 0 24px ${spotPalette.glow}`,
+                opacity: pulse,
+              }}
+            />
+          ) : null}
+        </div>
+
+        {/* Floating high-contrast callout pill */}
+        {activeSpot ? (
+          <div
+            style={{
+              position: 'absolute',
+              left: 16,
+              right: 16,
+              bottom: 14,
+              background: 'rgba(13, 16, 23, 0.92)',
+              border: `1.5px solid ${spotPalette.border}`,
+              borderRadius: 12,
+              padding: '9px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 10,
+              boxShadow: '0 10px 28px rgba(0, 0, 0, 0.55)',
+            }}
+          >
+            <span
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 99,
+                background: spotPalette.icon,
+                flexShrink: 0,
+              }}
+            />
+            <span
+              style={{
+                fontSize: 21,
+                fontWeight: 800,
+                color: THEME.textPrimary,
+              }}
+            >
+              {activeSpot.label}
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+const RatingBadge: React.FC<{rating: ComparisonRating}> = ({rating}) => {
+  if (rating === 'excellent') {
+    return (
+      <svg aria-hidden="true" width={26} height={26} viewBox="0 0 26 26" style={{flexShrink: 0}}>
+        <circle
+          cx="13"
+          cy="13"
+          r="10.5"
+          fill="rgba(52, 211, 153, 0.16)"
+          stroke="#34D399"
+          strokeWidth="2.4"
+        />
+        <circle cx="13" cy="13" r="5.2" fill="none" stroke="#34D399" strokeWidth="2.4" />
+      </svg>
+    );
+  }
+  if (rating === 'good') {
+    return (
+      <svg aria-hidden="true" width={26} height={26} viewBox="0 0 26 26" style={{flexShrink: 0}}>
+        <circle
+          cx="13"
+          cy="13"
+          r="9.5"
+          fill="rgba(56, 189, 248, 0.14)"
+          stroke="#38BDF8"
+          strokeWidth="2.6"
+        />
+      </svg>
+    );
+  }
+  if (rating === 'fair') {
+    return (
+      <svg aria-hidden="true" width={26} height={26} viewBox="0 0 26 26" style={{flexShrink: 0}}>
+        <path
+          d="M13 4.2 L22.2 20.4 L3.8 20.4 Z"
+          fill="rgba(245, 158, 11, 0.14)"
+          stroke="#F59E0B"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg aria-hidden="true" width={26} height={26} viewBox="0 0 26 26" style={{flexShrink: 0}}>
+      <line
+        x1="6.5"
+        y1="6.5"
+        x2="19.5"
+        y2="19.5"
+        stroke="#FB7185"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <line
+        x1="19.5"
+        y1="6.5"
+        x2="6.5"
+        y2="19.5"
+        stroke="#FB7185"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+};
+
+/**
+ * Visual Comparison Matrix (星取表) with font-independent SVG ◎/○/△/× badges
+ * and dialogue-synced row highlighting.
+ */
+export const ComparisonMatrix: React.FC<{
+  spec: ComparisonMatrixSpec;
+  activeLineIndex?: number;
+  startFrame?: number;
+}> = ({spec, activeLineIndex = 0, startFrame = 6}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const cols = spec.columns.slice(0, 4);
+  const rows = spec.rows.slice(0, 5);
+  const highlightedRows = spec.highlightByLine?.[activeLineIndex] ?? null;
+
+  const isRowHighlighted = (idx: number): boolean => {
+    if (!highlightedRows || highlightedRows.length === 0) return true;
+    return highlightedRows.includes(idx);
+  };
+
+  const gridTemplate = `1.15fr ${cols.map(() => '1fr').join(' ')}`;
+
+  return (
+    <div
+      style={{
+        background: 'rgba(13, 15, 22, 0.9)',
+        border: `1.5px solid ${THEME.borderStrong}`,
+        borderRadius: 16,
+        overflow: 'hidden',
+      }}
+    >
+      {/* Header Row */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: gridTemplate,
+          background: '#171A24',
+          borderBottom: `1.5px solid ${THEME.borderStrong}`,
+          padding: '10px 18px',
+          alignItems: 'center',
+          gap: 12,
+        }}
+      >
+        <div
+          style={{
+            fontFamily: THEME.monoFamily,
+            fontSize: 16,
+            fontWeight: 800,
+            color: THEME.textMuted,
+            letterSpacing: '0.06em',
+          }}
+        >
+          {spec.title ?? 'FEATURE COMPARISON'}
+        </div>
+        {cols.map((col, cIdx) => (
+          <div
+            key={col}
+            style={{
+              textAlign: 'center',
+              fontSize: 21,
+              fontWeight: 800,
+              color: cIdx === 0 ? THEME.accentText : THEME.textPrimary,
+              background: cIdx === 0 ? THEME.accentSoft : 'transparent',
+              border: cIdx === 0 ? `1px solid ${THEME.accentBorder}` : '1px solid transparent',
+              borderRadius: 8,
+              padding: '4px 10px',
+            }}
+          >
+            {col}
+          </div>
+        ))}
+      </div>
+
+      {/* Data Rows */}
+      <div style={{display: 'flex', flexDirection: 'column'}}>
+        {rows.map((row, rIdx) => {
+          const enter = spring({
+            frame: Math.max(0, frame - (startFrame + rIdx * 4)),
+            fps,
+            config: {damping: 16, stiffness: 220},
+            durationInFrames: 14,
+          });
+          const active = isRowHighlighted(rIdx);
+          return (
+            <div
+              key={row.label}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: gridTemplate,
+                padding: '9px 18px',
+                alignItems: 'center',
+                gap: 12,
+                borderTop: rIdx === 0 ? 'none' : `1px solid ${THEME.border}`,
+                background: active ? 'rgba(30, 35, 50, 0.72)' : 'transparent',
+                opacity: interpolate(enter, [0, 1], [0, active ? 1 : 0.42]),
+                transform: `translateY(${interpolate(enter, [0, 1], [8, 0])}px)`,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 21,
+                  fontWeight: 800,
+                  color: THEME.textPrimary,
+                }}
+              >
+                {row.label}
+              </div>
+              {row.values.slice(0, cols.length).map((cell, cIdx) => (
+                <div
+                  key={`${row.label}-${cIdx}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    background: cIdx === 0 && active ? 'rgba(245, 158, 11, 0.08)' : 'transparent',
+                    borderRadius: 8,
+                    padding: '4px 6px',
+                  }}
+                >
+                  <RatingBadge rating={cell.rating} />
+                  {cell.note ? (
+                    <span
+                      style={{
+                        fontSize: 17,
+                        fontWeight: 700,
+                        color: cIdx === 0 ? THEME.textPrimary : THEME.textSecondary,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {cell.note}
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

@@ -199,6 +199,9 @@ for (const sceneKey of ['hook', 'problem', 'features', 'quickstart', 'closing'])
   if (props.scenes?.[sceneKey]?.illustration) {
     props.scenes[sceneKey].illustration = stage(props.scenes[sceneKey].illustration);
   }
+  if (props.scenes?.[sceneKey]?.uiSpotlight?.src) {
+    props.scenes[sceneKey].uiSpotlight.src = stage(props.scenes[sceneKey].uiSpotlight.src);
+  }
 }
 if (props.thumbnail?.artwork) {
   props.thumbnail.artwork = stage(props.thumbnail.artwork);

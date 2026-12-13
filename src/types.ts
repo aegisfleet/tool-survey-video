@@ -139,6 +139,56 @@ export type FeatureItem = {
   summary: string;
 };
 
+export type KpiItem = {
+  value: number;
+  prefix?: string;
+  suffix?: string;
+  label: string;
+  sublabel?: string;
+  tone?: 'accent' | 'emerald' | 'sky' | 'indigo' | 'rose';
+};
+
+export type UiSpotlightRegion = {
+  /** Left position as percentage (0-100) of the screenshot */
+  x: number;
+  /** Top position as percentage (0-100) of the screenshot */
+  y: number;
+  /** Width as percentage (0-100) of the screenshot */
+  w: number;
+  /** Height as percentage (0-100) of the screenshot */
+  h: number;
+  label: string;
+  tone?: 'accent' | 'emerald' | 'sky' | 'indigo' | 'rose';
+  /** Dialogue line indices (0-based) during which this spotlight is active */
+  lineIndices?: number[];
+};
+
+export type UiSpotlightSpec = {
+  src: string;
+  caption?: string;
+  spotlights?: UiSpotlightRegion[];
+};
+
+export type ComparisonRating = 'excellent' | 'good' | 'fair' | 'poor';
+
+export type ComparisonCell = {
+  rating: ComparisonRating;
+  note?: string;
+};
+
+export type ComparisonRow = {
+  label: string;
+  values: ComparisonCell[];
+};
+
+export type ComparisonMatrixSpec = {
+  title?: string;
+  columns: string[];
+  rows: ComparisonRow[];
+  /** Dialogue line index -> row indices (0-based) to highlight */
+  highlightByLine?: number[][];
+};
+
 export type OpenerHookScene = {
   ngLabel?: string;
   ngQuestion: string;
@@ -194,6 +244,7 @@ export type ToolVideoProps = {
       headline: string;
       subheadline: string;
       highlights: string[];
+      kpis?: KpiItem[];
       illustration?: string;
       illustrationCaption?: string;
       omniVideo?: string;
@@ -214,6 +265,7 @@ export type ToolVideoProps = {
       items: FeatureItem[];
       architectureNote: string;
       architectureDiagram?: FlowDiagramSpec;
+      uiSpotlight?: UiSpotlightSpec;
       illustration?: string;
       illustrationCaption?: string;
       dialogue?: DialogueLine[];
@@ -232,6 +284,7 @@ export type ToolVideoProps = {
       pros: string[];
       cons: string[];
       relatedTools: string[];
+      comparison?: ComparisonMatrixSpec;
       dialogue?: DialogueLine[];
     };
     closing: {

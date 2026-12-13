@@ -33,7 +33,13 @@ import {
   OpenerHookSlide,
 } from './components/OpenerHookSlide';
 import {SlideChrome} from './components/SlideChrome';
-import {AnimatedFlowDiagram, IllustrationFrame} from './components/VisualDiagrams';
+import {
+  AnimatedFlowDiagram,
+  ComparisonMatrix,
+  IllustrationFrame,
+  KpiStrip,
+  UiSpotlightFrame,
+} from './components/VisualDiagrams';
 import {useLoadFonts} from './fonts';
 import {resolveSeSrc, SE_CHIME, SE_WHOOSH} from './se';
 import {THEME} from './theme';
@@ -423,88 +429,93 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
           />
         </div>
         {scenes.hook.illustration ? (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1.15fr 0.85fr',
-              gap: 28,
-              alignItems: 'center',
-            }}
-          >
-            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-              <div
-                style={{
-                  fontSize: 38,
-                  fontWeight: 700,
-                  color: THEME.textSecondary,
-                  lineHeight: 1.32,
-                  marginBottom: 4,
-                }}
-              >
-                {scenes.hook.headline}
-              </div>
-              {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {
-                const pop =
-                  activeIndex === 1
-                    ? spring({
-                        frame: Math.max(0, elapsedInLine - i * 6),
-                        fps,
-                        config: {damping: 14, stiffness: 220},
-                        durationInFrames: 14,
-                      })
-                    : highlightsActive
-                      ? 1
-                      : 0;
-                const cardOpacity = highlightsActive ? interpolate(pop, [0, 1], [0.28, 1]) : 0.36;
-                const cardY = highlightsActive ? interpolate(pop, [0, 1], [14, 0]) : 6;
-                return (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 16,
-                      background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
-                      border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
-                      borderLeft: `5px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
-                      borderRadius: 14,
-                      padding: '14px 20px',
-                      opacity: cardOpacity,
-                      transform: `translateY(${cardY}px)`,
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontFamily: THEME.monoFamily,
-                        fontSize: 18,
-                        fontWeight: 800,
-                        color: THEME.accentText,
-                        flexShrink: 0,
-                      }}
-                    >
-                      0{i + 1}
-                    </span>
+          <>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1.15fr 0.85fr',
+                gap: 28,
+                alignItems: 'center',
+              }}
+            >
+              <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+                <div
+                  style={{
+                    fontSize: 38,
+                    fontWeight: 700,
+                    color: THEME.textSecondary,
+                    lineHeight: 1.32,
+                    marginBottom: 4,
+                  }}
+                >
+                  {scenes.hook.headline}
+                </div>
+                {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {
+                  const pop =
+                    activeIndex === 1
+                      ? spring({
+                          frame: Math.max(0, elapsedInLine - i * 6),
+                          fps,
+                          config: {damping: 14, stiffness: 220},
+                          durationInFrames: 14,
+                        })
+                      : highlightsActive
+                        ? 1
+                        : 0;
+                  const cardOpacity = highlightsActive ? interpolate(pop, [0, 1], [0.28, 1]) : 0.36;
+                  const cardY = highlightsActive ? interpolate(pop, [0, 1], [14, 0]) : 6;
+                  return (
                     <div
+                      key={i}
                       style={{
-                        fontSize: 27,
-                        fontWeight: 700,
-                        lineHeight: 1.3,
-                        color: THEME.textPrimary,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 16,
+                        background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
+                        border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
+                        borderLeft: `5px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
+                        borderRadius: 14,
+                        padding: '14px 20px',
+                        opacity: cardOpacity,
+                        transform: `translateY(${cardY}px)`,
                       }}
                     >
-                      {h}
+                      <span
+                        style={{
+                          fontFamily: THEME.monoFamily,
+                          fontSize: 18,
+                          fontWeight: 800,
+                          color: THEME.accentText,
+                          flexShrink: 0,
+                        }}
+                      >
+                        0{i + 1}
+                      </span>
+                      <div
+                        style={{
+                          fontSize: 27,
+                          fontWeight: 700,
+                          lineHeight: 1.3,
+                          color: THEME.textPrimary,
+                        }}
+                      >
+                        {h}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+              <IllustrationFrame
+                src={scenes.hook.illustration}
+                caption={scenes.hook.illustrationCaption}
+                accentColor={THEME.accentBorder}
+                height={scenes.hook.kpis && scenes.hook.kpis.length > 0 ? 310 : 370}
+              />
             </div>
-            <IllustrationFrame
-              src={scenes.hook.illustration}
-              caption={scenes.hook.illustrationCaption}
-              accentColor={THEME.accentBorder}
-              height={370}
-            />
-          </div>
+            {scenes.hook.kpis && scenes.hook.kpis.length > 0 ? (
+              <KpiStrip items={scenes.hook.kpis} startFrame={10} />
+            ) : null}
+          </>
         ) : (
           <>
             <div
@@ -854,7 +865,94 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {features.architectureDiagram ? (
+        {features.uiSpotlight ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '0.82fr 1.18fr',
+              gap: 24,
+              alignItems: 'stretch',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+                justifyContent: 'space-between',
+              }}
+            >
+              {items.slice(0, 3).map((item, i) => {
+                const focused = isCardFocused(i);
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      position: 'relative',
+                      overflow: 'hidden',
+                      flex: 1,
+                      background: focused ? THEME.bgCardElevated : THEME.bgCard,
+                      border: `2px solid ${focused ? THEME.accent : THEME.border}`,
+                      borderRadius: 16,
+                      padding: '16px 20px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      gap: 6,
+                      opacity: focused ? 1 : 0.42,
+                      transform: `scale(${focused ? 1.015 : 0.985})`,
+                      boxShadow: focused ? '0 16px 38px rgba(0, 0, 0, 0.48)' : 'none',
+                    }}
+                  >
+                    <ShineSweep active={focused} triggerFrame={lineStartFrame} />
+                    <span
+                      style={{
+                        alignSelf: 'flex-start',
+                        background: focused ? THEME.accentSoft : THEME.bgDeep,
+                        border: `1px solid ${focused ? THEME.accentBorder : THEME.border}`,
+                        color: focused ? THEME.accentText : THEME.textSecondary,
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 15,
+                        fontWeight: 700,
+                        padding: '2px 10px',
+                        borderRadius: 7,
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      {focused ? `● FEATURE 0${i + 1}` : `FEATURE 0${i + 1}`}
+                    </span>
+                    <div
+                      style={{
+                        color: THEME.textPrimary,
+                        fontSize: 27,
+                        fontWeight: 800,
+                        lineHeight: 1.24,
+                      }}
+                    >
+                      {item.title}
+                    </div>
+                    <div
+                      style={{
+                        color: THEME.textSecondary,
+                        fontSize: 20,
+                        fontWeight: 500,
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {item.summary}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <UiSpotlightFrame
+              spec={features.uiSpotlight}
+              activeLineIndex={activeIndex}
+              height={468}
+              startFrame={4}
+            />
+          </div>
+        ) : features.architectureDiagram ? (
           <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18}}>
               {items.map((item, i) => {
@@ -1397,154 +1495,230 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
           {evaluation.title}
         </div>
 
-        <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
-          {/* Left: Pros Card (Emerald Top Bar) */}
-          <div
-            style={{
-              position: 'relative',
-              overflow: 'hidden',
-              background: focusPros ? THEME.bgCardElevated : THEME.bgCard,
-              border: `1.5px solid ${focusPros ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
-              borderTop: `5px solid ${THEME.emerald}`,
-              borderRadius: 16,
-              padding: '26px 30px',
-              opacity: focusCons ? 0.42 : 1,
-              filter: focusCons ? 'blur(2px)' : 'none',
-              transform: `scale(${focusPros ? 1.02 : focusCons ? 0.98 : 1})`,
-              boxShadow: focusPros ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
-            }}
-          >
-            <ShineSweep active={focusPros} triggerFrame={lineStartFrame} />
-            <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
-              <span
+        {evaluation.comparison ? (
+          <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+            <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20}}>
+              <div
                 style={{
-                  background: THEME.emeraldSoft,
-                  border: `1px solid rgba(52, 211, 153, 0.45)`,
-                  color: THEME.emeraldText,
-                  fontFamily: THEME.monoFamily,
-                  fontSize: 20,
-                  fontWeight: 700,
-                  padding: '4px 14px',
-                  borderRadius: 8,
+                  background: focusPros ? THEME.bgCardElevated : THEME.bgCard,
+                  border: `1.5px solid ${focusPros ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
+                  borderTop: `4px solid ${THEME.emerald}`,
+                  borderRadius: 14,
+                  padding: '12px 20px',
+                  opacity: focusCons ? 0.52 : 1,
                 }}
               >
-                PROS
-              </span>
-              <div style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary}}>
-                強み・向いている用途
-              </div>
-            </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
-              {(evaluation.pros ?? []).slice(0, 3).map((reason, i) => (
                 <div
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 14,
-                    fontSize: 30,
-                    fontWeight: 700,
-                    color: THEME.textPrimary,
-                    lineHeight: 1.38,
-                  }}
+                  style={{fontSize: 17, fontWeight: 800, color: THEME.emeraldText, marginBottom: 6}}
                 >
-                  <span style={{color: THEME.emerald, fontWeight: 800, flexShrink: 0}}>●</span>
-                  <span>{reason}</span>
+                  PROS · 強み
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right: Caveats Card (Coral Top Bar) */}
-          <div
-            style={{
-              position: 'relative',
-              overflow: 'hidden',
-              background: focusCons ? THEME.bgCardElevated : THEME.bgCard,
-              border: `1.5px solid ${focusCons ? 'rgba(251, 113, 133, 0.55)' : THEME.border}`,
-              borderTop: `5px solid ${THEME.rose}`,
-              borderRadius: 16,
-              padding: '26px 30px',
-              opacity: focusPros ? 0.54 : 1,
-              transform: `scale(${focusCons ? 1.02 : focusPros ? 0.985 : 1})`,
-              boxShadow: focusCons ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
-            }}
-          >
-            <ShineSweep active={focusCons} triggerFrame={lineStartFrame} />
-            <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
-              <span
-                style={{
-                  background: THEME.roseSoft,
-                  border: `1px solid rgba(251, 113, 133, 0.45)`,
-                  color: THEME.roseText,
-                  fontFamily: THEME.monoFamily,
-                  fontSize: 20,
-                  fontWeight: 700,
-                  padding: '4px 14px',
-                  borderRadius: 8,
-                }}
-              >
-                CAVEATS
-              </span>
-              <div style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary}}>
-                導入時の注意点
-              </div>
-            </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
-              {(evaluation.cons ?? []).slice(0, 2).map((reason, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 14,
-                    fontSize: 30,
-                    fontWeight: 700,
-                    color: THEME.textPrimary,
-                    lineHeight: 1.38,
-                  }}
-                >
-                  <span style={{color: THEME.rose, fontWeight: 800, flexShrink: 0}}>●</span>
-                  <span>{reason}</span>
-                </div>
-              ))}
-            </div>
-            {(evaluation.relatedTools?.length ?? 0) > 0 ? (
-              <div style={{marginTop: 24, paddingTop: 18, borderTop: `1px solid ${THEME.border}`}}>
-                <div
-                  style={{
-                    fontFamily: THEME.monoFamily,
-                    fontSize: 19,
-                    fontWeight: 700,
-                    color: THEME.textSecondary,
-                    marginBottom: 10,
-                    letterSpacing: '0.06em',
-                  }}
-                >
-                  RELATED TOOLS · 関連・比較対象
-                </div>
-                <div style={{display: 'flex', flexWrap: 'wrap', gap: 10}}>
-                  {(evaluation.relatedTools ?? []).slice(0, 5).map((t, i) => (
-                    <span
+                <div style={{display: 'flex', flexDirection: 'column', gap: 5}}>
+                  {(evaluation.pros ?? []).slice(0, 2).map((item, i) => (
+                    <div
                       key={i}
                       style={{
-                        background: THEME.bgDeep,
-                        border: `1px solid ${THEME.border}`,
-                        color: THEME.textSecondary,
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: 700,
-                        padding: '6px 16px',
-                        borderRadius: 8,
+                        color: THEME.textPrimary,
+                        lineHeight: 1.28,
                       }}
                     >
-                      {t}
-                    </span>
+                      • {item}
+                    </div>
                   ))}
                 </div>
               </div>
-            ) : null}
+              <div
+                style={{
+                  background: focusCons ? THEME.bgCardElevated : THEME.bgCard,
+                  border: `1.5px solid ${focusCons ? 'rgba(251, 113, 133, 0.55)' : THEME.border}`,
+                  borderTop: `4px solid ${THEME.rose}`,
+                  borderRadius: 14,
+                  padding: '12px 20px',
+                  opacity: focusPros ? 0.52 : 1,
+                }}
+              >
+                <div
+                  style={{fontSize: 17, fontWeight: 800, color: THEME.roseText, marginBottom: 6}}
+                >
+                  CAVEATS · 注意点
+                </div>
+                <div style={{display: 'flex', flexDirection: 'column', gap: 5}}>
+                  {(evaluation.cons ?? []).slice(0, 2).map((item, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        fontSize: 20,
+                        fontWeight: 700,
+                        color: THEME.textPrimary,
+                        lineHeight: 1.28,
+                      }}
+                    >
+                      • {item}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <ComparisonMatrix
+              spec={evaluation.comparison}
+              activeLineIndex={activeIndex}
+              startFrame={6}
+            />
           </div>
-        </div>
+        ) : (
+          <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
+            {/* Left: Pros Card (Emerald Top Bar) */}
+            <div
+              style={{
+                position: 'relative',
+                overflow: 'hidden',
+                background: focusPros ? THEME.bgCardElevated : THEME.bgCard,
+                border: `1.5px solid ${focusPros ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
+                borderTop: `5px solid ${THEME.emerald}`,
+                borderRadius: 16,
+                padding: '26px 30px',
+                opacity: focusCons ? 0.42 : 1,
+                filter: focusCons ? 'blur(2px)' : 'none',
+                transform: `scale(${focusPros ? 1.02 : focusCons ? 0.98 : 1})`,
+                boxShadow: focusPros ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
+              }}
+            >
+              <ShineSweep active={focusPros} triggerFrame={lineStartFrame} />
+              <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
+                <span
+                  style={{
+                    background: THEME.emeraldSoft,
+                    border: `1px solid rgba(52, 211, 153, 0.45)`,
+                    color: THEME.emeraldText,
+                    fontFamily: THEME.monoFamily,
+                    fontSize: 20,
+                    fontWeight: 700,
+                    padding: '4px 14px',
+                    borderRadius: 8,
+                  }}
+                >
+                  PROS
+                </span>
+                <div style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary}}>
+                  強み・向いている用途
+                </div>
+              </div>
+              <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
+                {(evaluation.pros ?? []).slice(0, 3).map((reason, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 14,
+                      fontSize: 30,
+                      fontWeight: 700,
+                      color: THEME.textPrimary,
+                      lineHeight: 1.38,
+                    }}
+                  >
+                    <span style={{color: THEME.emerald, fontWeight: 800, flexShrink: 0}}>●</span>
+                    <span>{reason}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Caveats Card (Coral Top Bar) */}
+            <div
+              style={{
+                position: 'relative',
+                overflow: 'hidden',
+                background: focusCons ? THEME.bgCardElevated : THEME.bgCard,
+                border: `1.5px solid ${focusCons ? 'rgba(251, 113, 133, 0.55)' : THEME.border}`,
+                borderTop: `5px solid ${THEME.rose}`,
+                borderRadius: 16,
+                padding: '26px 30px',
+                opacity: focusPros ? 0.54 : 1,
+                transform: `scale(${focusCons ? 1.02 : focusPros ? 0.985 : 1})`,
+                boxShadow: focusCons ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
+              }}
+            >
+              <ShineSweep active={focusCons} triggerFrame={lineStartFrame} />
+              <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
+                <span
+                  style={{
+                    background: THEME.roseSoft,
+                    border: `1px solid rgba(251, 113, 133, 0.45)`,
+                    color: THEME.roseText,
+                    fontFamily: THEME.monoFamily,
+                    fontSize: 20,
+                    fontWeight: 700,
+                    padding: '4px 14px',
+                    borderRadius: 8,
+                  }}
+                >
+                  CAVEATS
+                </span>
+                <div style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary}}>
+                  導入時の注意点
+                </div>
+              </div>
+              <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
+                {(evaluation.cons ?? []).slice(0, 2).map((reason, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 14,
+                      fontSize: 30,
+                      fontWeight: 700,
+                      color: THEME.textPrimary,
+                      lineHeight: 1.38,
+                    }}
+                  >
+                    <span style={{color: THEME.rose, fontWeight: 800, flexShrink: 0}}>●</span>
+                    <span>{reason}</span>
+                  </div>
+                ))}
+              </div>
+              {(evaluation.relatedTools?.length ?? 0) > 0 ? (
+                <div
+                  style={{marginTop: 24, paddingTop: 18, borderTop: `1px solid ${THEME.border}`}}
+                >
+                  <div
+                    style={{
+                      fontFamily: THEME.monoFamily,
+                      fontSize: 19,
+                      fontWeight: 700,
+                      color: THEME.textSecondary,
+                      marginBottom: 10,
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    RELATED TOOLS · 関連・比較対象
+                  </div>
+                  <div style={{display: 'flex', flexWrap: 'wrap', gap: 10}}>
+                    {(evaluation.relatedTools ?? []).slice(0, 5).map((t, i) => (
+                      <span
+                        key={i}
+                        style={{
+                          background: THEME.bgDeep,
+                          border: `1px solid ${THEME.border}`,
+                          color: THEME.textSecondary,
+                          fontSize: 22,
+                          fontWeight: 700,
+                          padding: '6px 16px',
+                          borderRadius: 8,
+                        }}
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        )}
       </SceneBox>
     </AbsoluteFill>
   );
