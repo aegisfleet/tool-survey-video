@@ -11,7 +11,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {reviewBgmAsset, reviewRenderedVideo} from './review-audio.mjs';
+import {reviewBgmAsset, reviewRenderedVideo, reviewVoiceAsset} from './review-audio.mjs';
 import {validateProps} from './validate-props.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -122,6 +122,16 @@ const stageNormalizedSpeech = (value, tempo = 1.0) => {
   const tempoSuffix = hasTempo ? `-t${Math.round(tempo * 100)}` : '';
   const name = `${hash}-${base}-norm${tempoSuffix}.wav`;
   const dest = path.join(stagedDir, name);
+
+  if (!skipAudioReview) {
+    const voiceCheck = reviewVoiceAsset(found);
+    if (!voiceCheck.ok) {
+      throw new Error(
+        `Input voice audio QA failed for ${path.basename(found)}:\n` +
+          voiceCheck.errors.map((e) => `  - ${e}`).join('\n'),
+      );
+    }
+  }
 
   const before = detectVolume(found);
   if (before.meanDb == null || before.meanDb < -55) {
