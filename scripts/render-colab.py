@@ -258,7 +258,7 @@ lines = []
 if os.path.exists(log_path):
     with open(log_path, "r", encoding="utf-8", errors="replace") as f:
         lines = [ln.strip() for ln in f.read().splitlines() if ln.strip()]
-tail = lines[-6:] if lines else []
+tail = lines[-35:] if lines else []
 print("DONE=" + ("1" if done else "0"))
 if rc_text:
     print("RC=" + rc_text)
@@ -460,7 +460,7 @@ def main() -> int:
                 break
             except RuntimeError as exc:
                 if s_attempt == 4 or not any(
-                    tok in str(exc) for tok in ("unavailable", "Unavailable", "429", "503", "500")
+                    tok in str(exc) for tok in ("unavailable", "Unavailable", "429", "503", "500", "not found", "Not found", "NOT_FOUND", "timeout", "timed out")
                 ):
                     raise
                 print(f"[2/6] create_session transient error (attempt {s_attempt}/4), retrying in 8s...", flush=True)

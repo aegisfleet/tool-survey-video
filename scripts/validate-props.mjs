@@ -29,6 +29,8 @@ export const VALID_FOCUS_TARGETS = new Set([
   'code',
 ]);
 
+export const VALID_DIAGRAM_TONES = new Set(['accent', 'emerald', 'sky', 'indigo', 'rose']);
+
 const PROS_CUE_RE = /強み|メリット|良い点|おすすめ|魅力|強固|抜群/;
 const CONS_CUE_RE =
   /注意点|弱み|デメリット|制限|制約|限定的|良いことばかりじゃない|気をつけ|未実装|重くなりがち/;
@@ -84,6 +86,11 @@ export function validateProps(props) {
         if (typeof kpi.value !== 'number' || !Number.isFinite(kpi.value)) {
           errors.push(
             `scenes.hook.kpis[${idx}].value must be a finite number (use prefix/suffix for units; got ${JSON.stringify(kpi.value)}).`,
+          );
+        }
+        if (kpi.tone !== undefined && !VALID_DIAGRAM_TONES.has(kpi.tone)) {
+          errors.push(
+            `scenes.hook.kpis[${idx}].tone ("${kpi.tone}") is invalid. Allowed: ${[...VALID_DIAGRAM_TONES].join(', ')}`,
           );
         }
       });
@@ -307,6 +314,22 @@ export function validateProps(props) {
       seenKeptInScene = true;
       prevWasExcluded = false;
     });
+  }
+
+  // Diagram node tone guard (prevents undefined TONE_PALETTE runtime crashes)
+  for (const [diagPath, diag] of [
+    ['scenes.problem.flowDiagram', scenes.problem?.flowDiagram],
+    ['scenes.features.architectureDiagram', scenes.features?.architectureDiagram],
+  ]) {
+    if (diag && Array.isArray(diag.nodes)) {
+      diag.nodes.forEach((node, idx) => {
+        if (node?.tone !== undefined && !VALID_DIAGRAM_TONES.has(node.tone)) {
+          errors.push(
+            `${diagPath}.nodes[${idx}].tone ("${node.tone}") is invalid. Allowed: ${[...VALID_DIAGRAM_TONES].join(', ')}`,
+          );
+        }
+      });
+    }
   }
 
   // Thumbnail wrapping guard

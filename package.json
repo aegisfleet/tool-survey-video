@@ -11,6 +11,7 @@
     "upload": "node scripts/upload-youtube.mjs",
     "validate": "node scripts/validate-props.mjs",
     "render:colab": "python3 scripts/render-colab.py",
+    "render:resilient": "python3 scripts/render-resilient.py",
     "review:audio": "node scripts/review-audio.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
