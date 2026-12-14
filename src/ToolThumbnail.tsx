@@ -211,6 +211,7 @@ export const ToolThumbnail: React.FC<ToolVideoProps> = (props) => {
                 color: '#FBBF24',
                 lineHeight: 1.12,
                 letterSpacing: '-0.02em',
+                whiteSpace: 'pre-line',
                 textWrap: 'balance',
                 ...STROKE_STYLE,
               }}
