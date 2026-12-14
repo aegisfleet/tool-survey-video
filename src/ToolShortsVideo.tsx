@@ -12,6 +12,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {Bgm} from './components/Bgm';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {
   BurstAccent,
@@ -1733,7 +1734,6 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const totalFrames = totalVideoFrames(chapters);
   const progressPct = Math.min(100, Math.max(0, (frame / Math.max(1, totalFrames - 1)) * 100));
 
-  const bgmSrc = assetSrc(props.audio?.bgm);
   const whooshSrc = resolveSe(props.audio?.se, 'whoosh', 'media/se/whoosh.mp3');
   const impactSrc = resolveSe(props.audio?.se, 'impact', 'media/se/impact.mp3');
   const alertSrc = resolveSe(props.audio?.se, 'alert', 'media/se/alert.mp3');
@@ -1743,20 +1743,7 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
 
   return (
     <AbsoluteFill style={{backgroundColor: S.bg, fontFamily: FONT}}>
-      {bgmSrc && (
-        <Audio
-          src={bgmSrc}
-          volume={(f) => {
-            const openerEnd = chapters[0]?.id === 'opener' ? chapters[0].durationInFrames : 0;
-            if (openerEnd <= 0) return 0.1;
-            return interpolate(f, [Math.max(0, openerEnd - 6), openerEnd + 12], [0.14, 0.1], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            });
-          }}
-          loop
-        />
-      )}
+      {props.audio?.bgm && <Bgm src={props.audio.bgm} volume={0.11} />}
 
       {chapters.map((ch) => {
         if (ch.id === 'opener') {
