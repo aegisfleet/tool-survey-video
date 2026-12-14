@@ -70,6 +70,10 @@ export type DialogueLine = {
   focus?: SlideFocusTarget;
   /** When true, this line plays in 16:9 landscape only and is omitted from 9:16 Shorts to stay under 175s. */
   shortsExclude?: boolean;
+  /** Optional Shorts-only replacement subtitle text so transitions stay natural when intro or prior lines are skipped. */
+  shortsText?: string;
+  /** Optional Shorts-only replacement voice WAV matching shortsText (automatically staged at --shorts-tempo). */
+  shortsAudioFile?: string;
 };
 
 export type DiagramIconKind =

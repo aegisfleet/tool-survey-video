@@ -1718,7 +1718,15 @@ const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({
 export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const frame = useCurrentFrame();
   const keepForShorts = (lines?: DialogueLine[]) =>
-    lines ? lines.filter((l) => !l.shortsExclude) : undefined;
+    lines
+      ? lines
+          .filter((l) => !l.shortsExclude)
+          .map((l) => ({
+            ...l,
+            text: l.shortsText ?? l.text,
+            audioFile: l.shortsAudioFile ?? l.audioFile,
+          }))
+      : undefined;
   const dialoguesById = {
     hook: keepForShorts(props.scenes?.hook?.dialogue),
     problem: keepForShorts(props.scenes?.problem?.dialogue),

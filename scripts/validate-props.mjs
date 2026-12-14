@@ -32,6 +32,11 @@ const PROS_CUE_RE = /強み|メリット|良い点|おすすめ|魅力|強固|�
 const CONS_CUE_RE =
   /注意点|弱み|デメリット|制限|制約|限定的|良いことばかりじゃない|気をつけ|未実装|重くなりがち/;
 
+// Leading Japanese backchannels / direct replies that sound abrupt if the preceding line was skipped in Shorts
+const SHORTS_ORPHAN_REPLY_RE =
+  /^(?:はい[。、！!]|ええ[。、！!]|そうなんです|その通り|まさに[。、]|もちろん[。、]|いいえ[。、]|たしかに[。、]|なるほど[。、]|とても簡単)/;
+const SHORTS_BOUNDARY_AGREE_RE = /^(?:たしかに[。、]|その通り)/;
+
 const checkStringArray = (errors, arr, fieldPath, {required = true, minLen = 0} = {}) => {
   if (arr === undefined || arr === null) {
     if (required) errors.push(`${fieldPath} is required and must be an array of strings.`);
@@ -207,6 +212,113 @@ export function validateProps(props) {
     if (missingFocusCount > 0 && evalDialogue.length >= 2) {
       warnings.push(
         `scenes.evaluation.dialogue has ${missingFocusCount} line(s) without explicit "focus" ("pros" | "cons" | "both"). Explicit focus is recommended to guarantee left/right card alignment.`,
+      );
+    }
+  }
+
+  // Opener momentum & timing guard (prevents slow hooks or late 「ちょっと待って！」 interrupts)
+  const opener = scenes.opener;
+  if (opener && typeof opener === 'object') {
+    if (typeof opener.ngQuestion === 'string' && opener.ngQuestion.length > 34) {
+      warnings.push(
+        `scenes.opener.ngQuestion is ${opener.ngQuestion.length} chars (recommended <= 34 chars so it fits cleanly in 2 lines and reads briskly).`,
+      );
+    }
+    if (opener.audioFile) {
+      if (opener.audioSwitchRatio === undefined) {
+        warnings.push(
+          'scenes.opener sets audioFile without explicit audioSwitchRatio. Set audioSwitchRatio to the exact moment Misaki interrupts with 「ちょっと待って！」.',
+        );
+      }
+      if (typeof opener.durationSec === 'number' && Number.isFinite(opener.durationSec)) {
+        if (opener.durationSec > 16) {
+          errors.push(
+            `scenes.opener.durationSec is ${opener.durationSec}s (max 16s; target 9–13s so the opening hook keeps high momentum).`,
+          );
+        }
+        const switchRatio =
+          typeof opener.audioSwitchRatio === 'number' ? opener.audioSwitchRatio : 0.46;
+        const switchSec = opener.durationSec * switchRatio;
+        if (switchSec > 6.5) {
+          errors.push(
+            `scenes.opener switches to 「ちょっと待って！」 at ${switchSec.toFixed(1)}s (max 6.5s; keep Shota's NG line around 2.5–5.5s for punchy pacing).`,
+          );
+        }
+      }
+    }
+  }
+
+  // Shorts conversational coherence guard (intro is skipped and shortsExclude lines are dropped)
+  const shortsScenes = ['hook', 'problem', 'features', 'quickstart', 'evaluation', 'closing'];
+  for (const sceneKey of shortsScenes) {
+    const dialogue = scenes[sceneKey]?.dialogue;
+    if (!Array.isArray(dialogue)) continue;
+
+    let seenKeptInScene = false;
+    let prevWasExcluded = false;
+
+    dialogue.forEach((line, idx) => {
+      if (!line || typeof line !== 'object') return;
+      const p = `scenes.${sceneKey}.dialogue[${idx}]`;
+
+      if (
+        line.shortsText !== undefined &&
+        (typeof line.shortsText !== 'string' || !line.shortsText.trim())
+      ) {
+        errors.push(`${p}.shortsText must be a non-empty string when specified.`);
+      }
+      if (
+        line.audioFile &&
+        Boolean(line.shortsText) !== Boolean(line.shortsAudioFile) &&
+        !line.shortsExclude
+      ) {
+        errors.push(
+          `${p} must specify both shortsText and shortsAudioFile together when overriding Shorts dialogue.`,
+        );
+      }
+
+      if (line.shortsExclude) {
+        prevWasExcluded = true;
+        return;
+      }
+
+      const shortsText = (line.shortsText ?? line.text ?? '').trim();
+
+      if (sceneKey === 'hook' && !seenKeptInScene && SHORTS_ORPHAN_REPLY_RE.test(shortsText)) {
+        errors.push(
+          `${p} starts Shorts hook with a reply cue ("${shortsText.slice(0, 18)}...") even though scenes.intro is skipped in Shorts. Remove the leading backchannel or set shortsText + shortsAudioFile.`,
+        );
+      } else if (prevWasExcluded && SHORTS_ORPHAN_REPLY_RE.test(shortsText)) {
+        errors.push(
+          `${p} starts with a reply cue ("${shortsText.slice(0, 18)}...") right after a shortsExclude line. Keep the preceding question in Shorts or set shortsText + shortsAudioFile for a clean transition.`,
+        );
+      } else if (
+        !seenKeptInScene &&
+        sceneKey !== 'hook' &&
+        sceneKey !== 'closing' &&
+        SHORTS_BOUNDARY_AGREE_RE.test(shortsText)
+      ) {
+        errors.push(
+          `${p} starts Shorts scene "${sceneKey}" with an abrupt agreement ("${shortsText.slice(0, 18)}..."). Use a natural topic bridge or set shortsText + shortsAudioFile.`,
+        );
+      }
+
+      seenKeptInScene = true;
+      prevWasExcluded = false;
+    });
+  }
+
+  // Thumbnail wrapping guard
+  const thumb = props.thumbnail;
+  if (thumb && typeof thumb === 'object') {
+    if (typeof thumb.headline === 'string' && thumb.headline.length > 14) {
+      warnings.push(
+        `thumbnail.headline is ${thumb.headline.length} chars (recommended <= 14 chars to avoid awkward line wrapping).`,
+      );
+    }
+    if (typeof thumb.kicker === 'string' && thumb.kicker.length > 18) {
+      warnings.push(
+        `thumbnail.kicker is ${thumb.kicker.length} chars (recommended <= 18 chars to avoid awkward wrapping).`,
       );
     }
   }
