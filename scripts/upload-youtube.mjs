@@ -414,7 +414,7 @@ function validateTitleGuideline(title, isShorts) {
     }
     if (!t.includes('｜')) {
       errors.push(
-        "Shorts title must use full-width pipe '｜' (format: '<ツール名>｜<一言フック> #Shorts').",
+        "Shorts title must use full-width pipe '｜' (format: '<一言フック>｜<ツール名> #Shorts').",
       );
     }
     if (!t.endsWith(' #Shorts')) {
@@ -424,13 +424,15 @@ function validateTitleGuideline(title, isShorts) {
       errors.push(`Shorts title is too long (${[...t].length} chars; max 50 chars).`);
     }
   } else {
-    if (!t.startsWith('【ツール解説】')) {
+    if (t.startsWith('【ツール解説】')) {
       errors.push(
-        "Landscape video title must start with '【ツール解説】' (format: '【ツール解説】<ツール名>｜<一言メリット・特徴>').",
+        "Landscape video title should lead with a concrete benefit instead of '【ツール解説】' (format: '<具体的なベネフィット>｜<ツール名>解説').",
       );
     }
     if (!t.includes('｜')) {
-      errors.push("Landscape video title must use full-width pipe '｜'.");
+      errors.push(
+        "Landscape video title must use full-width pipe '｜' (format: '<具体的なベネフィット>｜<ツール名>解説').",
+      );
     }
     if (/#shorts/i.test(t)) {
       errors.push("Landscape video title must not include '#Shorts'.");
@@ -460,13 +462,16 @@ function buildMetadataFromProps(args) {
 
   let title = args.title;
   if (!title && meta.toolName) {
-    const reading = meta.toolReading ? `（${meta.toolReading}）` : '';
     if (args.shorts) {
       const hook = headline || meta.category || '注目ツール紹介';
-      title = `${meta.toolName}｜${hook} #Shorts`.slice(0, 50);
+      const suffix = `｜${meta.toolName} #Shorts`;
+      const maxHookLen = Math.max(8, 50 - [...suffix].length);
+      title = `${[...hook].slice(0, maxHookLen).join('')}${suffix}`;
     } else {
       const hook = headline || meta.category || 'ITツール紹介';
-      title = `【ツール解説】${meta.toolName}${reading}｜${hook}`.slice(0, 60);
+      const suffix = `｜${meta.toolName}解説`;
+      const maxHookLen = Math.max(10, 60 - [...suffix].length);
+      title = `${[...hook].slice(0, maxHookLen).join('')}${suffix}`;
     }
   }
   if (!title && args.video) {

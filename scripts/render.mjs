@@ -217,6 +217,15 @@ for (const sceneKey of ['hook', 'problem', 'features', 'quickstart', 'closing'])
 if (props.thumbnail?.artwork) {
   props.thumbnail.artwork = stage(props.thumbnail.artwork);
 }
+if (props.thumbnail?.visual) {
+  props.thumbnail.visual = stage(props.thumbnail.visual);
+}
+if (props.thumbnail?.logo) {
+  props.thumbnail.logo = stage(props.thumbnail.logo);
+}
+if (props.thumbnail?.character && props.thumbnail.character !== 'none') {
+  props.thumbnail.character = stage(props.thumbnail.character);
+}
 if (props.audio?.bgm) {
   props.audio.bgm = stage(props.audio.bgm);
   if (!skipAudioReview) {
