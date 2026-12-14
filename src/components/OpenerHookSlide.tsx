@@ -108,10 +108,6 @@ export const OpenerHookSlide: React.FC<{
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const zoomReadout = interpolate(frame, [0, silenceStart], [1.0, 1.45], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
 
   const interruptSpring = spring({
     frame: Math.max(0, frame - silenceStart),
@@ -319,23 +315,6 @@ export const OpenerHookSlide: React.FC<{
                 REC
               </div>
 
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: 18,
-                  right: 28,
-                  background: THEME.bgPanel,
-                  border: `1.5px solid ${THEME.borderStrong}`,
-                  color: THEME.textPrimary,
-                  fontFamily: THEME.monoFamily,
-                  fontSize: 28,
-                  fontWeight: 700,
-                  padding: '6px 18px',
-                  borderRadius: 10,
-                }}
-              >
-                ×{zoomReadout.toFixed(2)}
-              </div>
             </div>
 
             {isInterrupt ? (
