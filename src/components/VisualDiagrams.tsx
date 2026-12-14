@@ -366,7 +366,7 @@ export const AnimatedFlowDiagram: React.FC<{
         }}
       >
         {nodes.map((node, idx) => {
-          const palette = TONE_PALETTE[node.tone ?? 'accent'];
+          const palette = TONE_PALETTE[node.tone ?? 'accent'] ?? TONE_PALETTE.accent;
           const enter = spring({
             frame: Math.max(0, frame - (startFrame + idx * 5)),
             fps,
@@ -600,7 +600,7 @@ export const KpiStrip: React.FC<{
       }}
     >
       {list.map((item, idx) => {
-        const palette = TONE_PALETTE[item.tone ?? 'accent'];
+        const palette = TONE_PALETTE[item.tone ?? 'accent'] ?? TONE_PALETTE.accent;
         const enter = spring({
           frame: Math.max(0, frame - (startFrame + idx * 4)),
           fps,
