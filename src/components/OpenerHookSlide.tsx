@@ -314,7 +314,6 @@ export const OpenerHookSlide: React.FC<{
                 <span style={{width: 16, height: 16, borderRadius: 99, background: THEME.rose}} />
                 REC
               </div>
-
             </div>
 
             {isInterrupt ? (
