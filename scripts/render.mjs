@@ -316,7 +316,10 @@ if (!isStill || isSafeZoneStill) {
       if (!Array.isArray(dialogue)) continue;
       originalBodyAudio.set(
         def.id,
-        dialogue.map((l) => l.audioFile ?? null),
+        dialogue.map((l) => ({
+          audioFile: l.audioFile ?? null,
+          shortsAudioFile: l.shortsAudioFile ?? null,
+        })),
       );
     }
   }
@@ -422,26 +425,32 @@ if (!isStill || isSafeZoneStill) {
   if (hasShorts) {
     shortsProps = structuredClone(props);
     delete shortsProps.durationInFrames;
-    if (Math.abs(shortsTempo - 1.0) >= 0.005) {
+    const useTempo = Math.abs(shortsTempo - 1.0) >= 0.005;
+    if (useTempo) {
       console.log(
         `[shorts-tempo] Preparing ${shortsTempo.toFixed(2)}x pitch-preserved body audio for ToolShortsVideo...`,
       );
-      for (const [sceneId, origFiles] of originalBodyAudio.entries()) {
-        const rawDialogue = shortsProps.scenes?.[sceneId]?.dialogue;
-        if (!Array.isArray(rawDialogue)) continue;
-        const kept = [];
-        for (let i = 0; i < rawDialogue.length; i++) {
-          if (rawDialogue[i]?.shortsExclude) continue;
-          const origFile = origFiles[i];
-          if (origFile) {
-            rawDialogue[i].audioFile = stageNormalizedSpeech(origFile, shortsTempo);
-            const probed = probeSeconds(rawDialogue[i].audioFile);
-            if (probed != null) rawDialogue[i].durationSec = probed;
-          }
-          kept.push(rawDialogue[i]);
+    }
+    for (const [sceneId, origEntries] of originalBodyAudio.entries()) {
+      const rawDialogue = shortsProps.scenes?.[sceneId]?.dialogue;
+      if (!Array.isArray(rawDialogue)) continue;
+      const kept = [];
+      for (let i = 0; i < rawDialogue.length; i++) {
+        const line = rawDialogue[i];
+        if (!line || line.shortsExclude) continue;
+        if (line.shortsText) line.text = line.shortsText;
+        const orig = origEntries[i] ?? {audioFile: null, shortsAudioFile: null};
+        const sourceAudio = orig.shortsAudioFile ?? orig.audioFile;
+        if (sourceAudio && (useTempo || orig.shortsAudioFile)) {
+          line.audioFile = stageNormalizedSpeech(sourceAudio, shortsTempo);
+          const probed = probeSeconds(line.audioFile);
+          if (probed != null) line.durationSec = probed;
         }
-        shortsProps.scenes[sceneId].dialogue = kept;
+        delete line.shortsText;
+        delete line.shortsAudioFile;
+        kept.push(line);
       }
+      shortsProps.scenes[sceneId].dialogue = kept;
     }
   }
 }

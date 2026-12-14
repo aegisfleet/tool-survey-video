@@ -11,7 +11,18 @@
 - 概要欄に記載する公式リポジトリ URL は、必ず `aegisfleet/tool-survey-report` 側の `_reports/<slug>.md` に記載された実 URL と一致させること。
 - チャンネルバナー（`ChannelBanner`）を更新する場合は、モバイル対応セーフエリア（`1546 × 423 px`）内に主要テキスト・キャラクターが収まることを目視確認してから反映すること。
 
-## 2. 音声・BGM・視覚品質レビュー（必須）
+## 2. シナリオ作成・冒頭フック・Shorts 一貫性ルール（必須）
+
+- **冒頭フック（`scenes.opener`）は必ず 2 話者掛け合い＆ハイテンポ**:
+  - 必ず **高橋（NG 課題提起）→ 白石（「ちょっと待って！」割り込み＋結論）** の 2 話者音声で生成すること（単一話者生成は禁止）。
+  - 全体の尺は **9〜13 秒（上限 16 秒）**、白石の割り込み切替は **3〜5 秒（上限 6.5 秒）** を目安にし、`audioSwitchRatio` を割り込み直前の実時刻へ正確に合わせる。
+  - `ngQuestion` は 2 行に収まる **34 文字以内** を目安にする。
+- **Shorts の会話一貫性を壊さない（`intro` 省略・`shortsExclude` 対策）**:
+  - `ToolShortsVideo` は `scenes.intro` を省略し、`shortsExclude: true` の行を除外して再生する。このため、直前の質問が省略された状態で「はい。」「たしかに、」「とても簡単です。」などの相槌・返答だけが残ると不自然な会話になる。
+  - 質問と回答は原則 **ペアで残す** か、Shorts だけ言い回しを変える行に **`DialogueLine.shortsText` と `DialogueLine.shortsAudioFile` をセットで指定**すること（`scripts/validate-props.mjs` がレンダリング前に自動検証する）。
+  - **Shorts の尺方針**: テンポ（`1.10x`）が良ければ 3 分以内（目安 **2:30〜2:55**）で内容の濃さを優先し、無理に間引いて会話の流れを壊さないこと。
+
+## 3. 音声・BGM・視覚品質レビュー（必須）
 
 - レンダリング前・レンダリング後・アップロード前の 3 段階で `scripts/review-audio.mjs` が自動実行される。`--skip-audio-review` は原則使用しないこと。
 - BGM 素材を差し替える場合は事前に `npm run review:audio -- --bgm <file>` で先頭・内部・末尾の無音がないことを確認すること。
@@ -20,7 +31,7 @@
 - 背景動画（`<OffthreadVideo>` / `OmniClipLayer` / `ShortsBackdrop`）は必ず `<Loop durationInFrames={...}>` でラップし、途中表示シーンでは `<Sequence from={...}>` 内に配置して 0 秒目から再生・ループさせること（`render.mjs` が `ffprobe` で `omniVideoDurationSec` を自動計測・注入する）。
 - Shorts 動画は `SafeZoneShorts` 静止画で上部 `108px`・右端 `92px`・下部 `330px` の UI 被りがないことを確認し、サムネイルは JPEG 2 MB 未満かつ文字切れ・不自然な改行がないことを目視確認すること。
 
-## 3. コード品質・セキュリティ・公開設定
+## 4. コード品質・セキュリティ・公開設定
 
 - コード変更時は `npm run lint`（Biome）および `npm run typecheck` の通過を確認し、PR 経由（squash merge）で `main` に反映すること。
 - YouTube チャンネル ID、OAuth クライアントシークレット、リフレッシュトークンは絶対にリポジトリや PR・チャット履歴へコミット／出力しないこと（公開ハンドル `https://youtube.com/@pochitools` は可。チャンネル ID は `--channel-id` または `YOUTUBE_CHANNEL_ID` で実行時のみ渡す）。
