@@ -843,6 +843,21 @@ async function runUpdate(args) {
       `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
     );
   }
+  let existingSnippet = null;
+  if (!args.description || !args.tags) {
+    const getRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(args.update)}`,
+      {headers: {Authorization: `Bearer ${token.access_token}`}},
+    );
+    const getData = await getRes.json();
+    if (getRes.ok && getData.items?.[0]?.snippet) {
+      existingSnippet = getData.items[0].snippet;
+    }
+  }
+  const finalTitle = meta.title || existingSnippet?.title || '';
+  const finalDescription =
+    args.description || (args.props ? meta.description : existingSnippet?.description || '');
+  const finalTags = args.tags || args.props ? meta.tags : existingSnippet?.tags || meta.tags || [];
   const res = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet', {
     method: 'PUT',
     headers: {
@@ -852,12 +867,12 @@ async function runUpdate(args) {
     body: JSON.stringify({
       id: args.update,
       snippet: {
-        title: meta.title,
-        description: meta.description,
-        tags: meta.tags,
-        categoryId: args.categoryId,
-        defaultLanguage: args.language,
-        defaultAudioLanguage: args.language,
+        title: finalTitle,
+        description: finalDescription,
+        tags: finalTags,
+        categoryId: existingSnippet?.categoryId || args.categoryId,
+        defaultLanguage: existingSnippet?.defaultLanguage || args.language,
+        defaultAudioLanguage: existingSnippet?.defaultAudioLanguage || args.language,
       },
     }),
   });
