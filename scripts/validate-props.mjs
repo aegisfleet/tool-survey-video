@@ -26,6 +26,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'feature-2',
   'features-0-1',
   'architecture',
+  'code',
 ]);
 
 const PROS_CUE_RE = /強み|メリット|良い点|おすすめ|魅力|強固|抜群/;

@@ -35,6 +35,7 @@ import {
 import {SlideChrome} from './components/SlideChrome';
 import {
   AnimatedFlowDiagram,
+  CodePreviewCard,
   ComparisonMatrix,
   IllustrationFrame,
   KpiStrip,
@@ -876,7 +877,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {features.uiSpotlight ? (
+        {features.uiSpotlight || features.codePreview ? (
           <div
             style={{
               display: 'grid',
@@ -966,14 +967,16 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                   compact
                 />
               </div>
-            ) : (
+            ) : features.codePreview ? (
+              <CodePreviewCard spec={features.codePreview} height={468} startFrame={4} />
+            ) : features.uiSpotlight ? (
               <UiSpotlightFrame
                 spec={features.uiSpotlight}
                 activeLineIndex={activeIndex}
                 height={468}
                 startFrame={4}
               />
-            )}
+            ) : null}
           </div>
         ) : features.architectureDiagram ? (
           <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
