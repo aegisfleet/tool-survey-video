@@ -335,18 +335,10 @@ export type ToolVideoProps = {
     segmentDurations?: (number | null)[];
   };
   thumbnail?: {
-    variant?: 'showcase' | 'duo-split' | 'duo-desk';
+    variant?: 'duo-split' | 'duo-desk';
     kicker?: string;
     headline?: string;
     artwork?: string;
-    /** Real UI screenshot, CLI capture, or tool-specific visual for the 'showcase' variant */
-    visual?: string;
-    /** Optional tool logo/icon image for the 'showcase' variant */
-    logo?: string;
-    /** Optional short 1-tag label (e.g. "無料OSS" / "Docker不要") for 'showcase' */
-    accentTag?: string;
-    /** Small corner character reaction image for 'showcase' (set to 'none' to hide) */
-    character?: string;
     badge?: string;
   };
   durationInFrames?: number;

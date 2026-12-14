@@ -84,7 +84,7 @@ https://aegisfleet.github.io/tool-survey-report/reports/<slug>/
 - **サムネイル**:
   - 横動画（16:9 / `1920×1080` JPEG 推奨・2MB 未満）:
     - **第一推奨（AI 画像生成サムネイル）**: 高コントラストな立体グラフィック＋二重フチ・グラデーションの日本語インパクト文字で **大文字 3 要素上限**（①結果・ベネフィット 1〜2 行、②ツール名＋短い条件タグ、③コマンド／コード／UIから結果が生まれる視覚的ストーリー）を直接生成し、誤字・文字潰れを目視確認してから `1920×1080` JPEG へ変換する。
-    - **フォールバック（`ToolThumbnail` の `showcase` バリアント）**: テンプレートで高速生成したい場合に使用し、毎回同じキャラ構図（既視感）にならないようツール固有ビジュアルを主役にする。
+    - **フォールバック（`ToolThumbnail`）**: テンプレートで暫定生成したい場合のみ `--include-16x9-thumb` 等で使用する。
   - ショート動画: 9:16 `ToolShortsThumbnail`（JPEG / 2MB 未満）
   - **429 レート制限対策**: `scripts/upload-youtube.mjs` は新規アップロード時に動画処理完了（`waitForVideoProcessed`）を待ってから 1 回だけ `thumbnails.set` を実行し、`429 uploadRateLimitExceeded` 発生時はリトライせず即停止します。試作・テスト用の仮アップロードでは `--no-thumbnail` を付けて日次サムネイル枠を温存してください。
 - **公開設定**: スクリプトからのアップロードは常に `--privacy private`（非公開）で行い、YouTube Studio で最終確認してから公開する。
