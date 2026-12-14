@@ -90,8 +90,10 @@ def build_jobs(args: argparse.Namespace) -> list[tuple[str, Path]]:
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     if not args.videos_only:
-        jobs.append(("ToolThumbnail", out_dir / f"{args.slug}_thumbnail.jpg"))
-        jobs.append(("ToolShortsThumbnail", out_dir / f"{args.slug}_shorts_thumbnail.jpg"))
+        if args.include_16x9_thumb and not args.shorts_only:
+            jobs.append(("ToolThumbnail", out_dir / f"{args.slug}_thumbnail.jpg"))
+        if not args.landscape_only:
+            jobs.append(("ToolShortsThumbnail", out_dir / f"{args.slug}_shorts_thumbnail.jpg"))
     if not args.shorts_only:
         jobs.append(("ToolOverviewVideo", out_dir / f"{args.slug}.mp4"))
     if not args.landscape_only:
@@ -106,6 +108,7 @@ def main() -> int:
     parser.add_argument("--out-dir", help="Output directory when using --slug")
     parser.add_argument("--job", action="append", help="Explicit 'CompName:OutputPath' (repeatable)")
     parser.add_argument("--videos-only", action="store_true", help="Skip thumbnail stills")
+    parser.add_argument("--include-16x9-thumb", action="store_true", help="Also render legacy 16:9 ToolThumbnail still (skipped by default; 16:9 thumbnails are AI-generated)")
     parser.add_argument("--shorts-only", action="store_true", help="Render Shorts only")
     parser.add_argument("--landscape-only", action="store_true", help="Render 16:9 only")
     parser.add_argument("--no-resume", action="store_true", help="Do not skip valid existing outputs")
