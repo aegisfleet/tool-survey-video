@@ -27,6 +27,7 @@ import {
   SparkleOverlay,
   TypewriterCommand,
 } from './components/MotionEffects';
+import {CodePreviewCard} from './components/VisualDiagrams';
 import {
   computeLineTimings,
   computeShortsChapterTimings,
@@ -1256,43 +1257,48 @@ const ShortsFeaturesSlide: React.FC<{
         {features.title}
       </div>
 
-      {(features.items ?? []).slice(0, 3).map((item, i) => {
-        const lit = isActive(i);
-        return (
-          <div
-            key={i}
-            style={{
-              position: 'relative',
-              overflow: 'hidden',
-              backgroundColor: lit ? S.surfaceHigh : S.surface,
-              border: `2px solid ${lit ? S.accent : S.border}`,
-              borderRadius: 18,
-              padding: '20px 24px',
-              opacity: lit ? 1 : 0.42,
-            }}
-          >
-            <ShineSweep active={lit} triggerFrame={lineStartFrame} />
-            <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8}}>
-              <span
-                style={{
-                  backgroundColor: lit ? S.accent : S.border,
-                  color: lit ? '#111216' : S.textSub,
-                  fontSize: 20,
-                  fontWeight: 900,
-                  padding: '2px 12px',
-                  borderRadius: 8,
-                }}
-              >
-                0{i + 1}
-              </span>
-              <span style={{fontSize: 29, fontWeight: 800, color: S.text}}>{item.title}</span>
+      {features.codePreview && focus === 'code' ? (
+        <CodePreviewCard spec={features.codePreview} compact startFrame={lineStartFrame} />
+      ) : null}
+
+      {!(features.codePreview && focus === 'code') &&
+        (features.items ?? []).slice(0, 3).map((item, i) => {
+          const lit = isActive(i);
+          return (
+            <div
+              key={i}
+              style={{
+                position: 'relative',
+                overflow: 'hidden',
+                backgroundColor: lit ? S.surfaceHigh : S.surface,
+                border: `2px solid ${lit ? S.accent : S.border}`,
+                borderRadius: 18,
+                padding: '20px 24px',
+                opacity: lit ? 1 : 0.42,
+              }}
+            >
+              <ShineSweep active={lit} triggerFrame={lineStartFrame} />
+              <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8}}>
+                <span
+                  style={{
+                    backgroundColor: lit ? S.accent : S.border,
+                    color: lit ? '#111216' : S.textSub,
+                    fontSize: 20,
+                    fontWeight: 900,
+                    padding: '2px 12px',
+                    borderRadius: 8,
+                  }}
+                >
+                  0{i + 1}
+                </span>
+                <span style={{fontSize: 29, fontWeight: 800, color: S.text}}>{item.title}</span>
+              </div>
+              <div style={{fontSize: 24, fontWeight: 600, color: S.textSub, lineHeight: 1.4}}>
+                {item.summary}
+              </div>
             </div>
-            <div style={{fontSize: 24, fontWeight: 600, color: S.textSub, lineHeight: 1.4}}>
-              {item.summary}
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
     </div>
   );
 };

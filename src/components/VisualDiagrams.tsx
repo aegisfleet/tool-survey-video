@@ -2,6 +2,7 @@ import type React from 'react';
 import {Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {THEME} from '../theme';
 import type {
+  CodePreviewSpec,
   ComparisonMatrixSpec,
   ComparisonRating,
   DiagramIconKind,
@@ -1056,6 +1057,393 @@ export const ComparisonMatrix: React.FC<{
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Reusable Code -> Live Frame-Synced Preview Card
+ * Left (or top in compact Shorts): syntax-colored monospace code with active-line glow
+ * Right (or bottom in compact Shorts): live frame counter, spring kinetic headline, Studio audio meter & mini timeline
+ */
+const colorizeCodeToken = (line: string): React.ReactNode => {
+  const trimmed = line.trim();
+  if (trimmed.startsWith('//') || trimmed.startsWith('#')) {
+    return <span style={{color: '#71717A'}}>{line}</span>;
+  }
+  const parts = line.split(/(\b(?:import|from|export|const|return|function)\b|'[^']*'|"[^"]*")/g);
+  return parts.map((part, idx) => {
+    if (/^(?:import|from|export|const|return|function)$/.test(part)) {
+      return (
+        <span key={idx} style={{color: '#F59E0B', fontWeight: 700}}>
+          {part}
+        </span>
+      );
+    }
+    if (
+      (part.startsWith("'") && part.endsWith("'")) ||
+      (part.startsWith('"') && part.endsWith('"'))
+    ) {
+      return (
+        <span key={idx} style={{color: '#34D399'}}>
+          {part}
+        </span>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+};
+
+export const CodePreviewCard: React.FC<{
+  spec: CodePreviewSpec;
+  height?: number;
+  compact?: boolean;
+  startFrame?: number;
+}> = ({spec, height = 468, compact = false, startFrame = 4}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const localFrame = Math.max(0, frame - startFrame);
+  const accent = spec.accent ?? THEME.accent;
+
+  const entry = spring({
+    frame: localFrame,
+    fps,
+    config: {damping: 16, stiffness: 190},
+    durationInFrames: 18,
+  });
+
+  const cycleFrame = localFrame % 120;
+  const playheadPct = (cycleFrame / 120) * 100;
+  const pulseSpring = spring({
+    frame: cycleFrame % 60,
+    fps,
+    config: {damping: 12, stiffness: 180},
+    durationInFrames: 24,
+  });
+  const headlineScale = interpolate(pulseSpring, [0, 1], [0.92, 1.0]);
+  const activeCodeLine =
+    spec.codeLines.length > 0 ? Math.floor(localFrame / 22) % spec.codeLines.length : 0;
+
+  const meterBars = [0, 1, 2, 3, 4, 5].map((i) => {
+    const wave = 0.28 + 0.65 * Math.abs(Math.sin(localFrame * 0.22 + i * 0.95));
+    return Math.round(wave * 100);
+  });
+
+  return (
+    <div
+      style={{
+        height: compact ? undefined : height,
+        background: THEME.bgPanel,
+        border: `2px solid ${accent}`,
+        borderRadius: 20,
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
+        opacity: interpolate(entry, [0, 1], [0.3, 1]),
+        transform: `translateY(${interpolate(entry, [0, 1], [14, 0]).toFixed(1)}px)`,
+      }}
+    >
+      {/* Top IDE / Studio Header Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: compact ? '10px 16px' : '12px 20px',
+          background: '#16181F',
+          borderBottom: `1px solid ${THEME.border}`,
+        }}
+      >
+        <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+          <div style={{display: 'flex', gap: 6}}>
+            <span style={{width: 11, height: 11, borderRadius: 99, background: '#FB7185'}} />
+            <span style={{width: 11, height: 11, borderRadius: 99, background: '#FBBF24'}} />
+            <span style={{width: 11, height: 11, borderRadius: 99, background: '#34D399'}} />
+          </div>
+          <span
+            style={{
+              fontFamily: THEME.monoFamily,
+              fontSize: compact ? 18 : 19,
+              fontWeight: 700,
+              color: THEME.textPrimary,
+              background: THEME.bgCard,
+              border: `1px solid ${THEME.borderStrong}`,
+              padding: '3px 12px',
+              borderRadius: 8,
+            }}
+          >
+            {spec.filename}
+          </span>
+        </div>
+        <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+          {spec.badge ? (
+            <span
+              style={{
+                fontFamily: THEME.monoFamily,
+                fontSize: compact ? 15 : 16,
+                fontWeight: 700,
+                color: THEME.textSecondary,
+              }}
+            >
+              {spec.badge}
+            </span>
+          ) : null}
+          <span
+            style={{
+              fontFamily: THEME.monoFamily,
+              fontSize: compact ? 16 : 17,
+              fontWeight: 800,
+              color: '#121316',
+              background: accent,
+              padding: '3px 11px',
+              borderRadius: 7,
+              letterSpacing: '0.04em',
+            }}
+          >
+            FRAME {String(localFrame).padStart(4, '0')}
+          </span>
+        </div>
+      </div>
+
+      {/* Main Split Body */}
+      <div
+        style={{
+          flex: 1,
+          display: 'grid',
+          gridTemplateColumns: compact ? '1fr' : '1.08fr 0.92fr',
+          minHeight: 0,
+        }}
+      >
+        {/* Code Pane */}
+        <div
+          style={{
+            padding: compact ? '14px 18px' : '18px 20px',
+            background: '#0F1117',
+            borderRight: compact ? 'none' : `1px solid ${THEME.border}`,
+            borderBottom: compact ? `1px solid ${THEME.border}` : 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: compact ? 6 : 8,
+            fontFamily: THEME.monoFamily,
+            fontSize: compact ? 18 : 19,
+            lineHeight: 1.42,
+            color: THEME.textPrimary,
+          }}
+        >
+          {spec.codeLines.slice(0, compact ? 6 : 8).map((line, i) => {
+            const isLit = i === activeCodeLine;
+            return (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  gap: 12,
+                  padding: '3px 8px',
+                  borderRadius: 6,
+                  background: isLit ? 'rgba(245, 158, 11, 0.14)' : 'transparent',
+                  borderLeft: `3px solid ${isLit ? accent : 'transparent'}`,
+                  whiteSpace: 'pre',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                <span style={{color: '#52525B', width: 22, textAlign: 'right', flexShrink: 0}}>
+                  {i + 1}
+                </span>
+                <span>{colorizeCodeToken(line)}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Live Preview Pane */}
+        <div
+          style={{
+            padding: compact ? '16px 20px' : '18px 22px',
+            background: 'radial-gradient(circle at 60% 30%, rgba(245,158,11,0.16) 0%, #14161D 70%)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}
+        >
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+            <span
+              style={{
+                fontFamily: THEME.monoFamily,
+                fontSize: compact ? 15 : 16,
+                fontWeight: 700,
+                color: THEME.textSecondary,
+                letterSpacing: '0.04em',
+              }}
+            >
+              {spec.previewTitle}
+            </span>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontFamily: THEME.monoFamily,
+                fontSize: 15,
+                fontWeight: 800,
+                color: THEME.emeraldText,
+              }}
+            >
+              <span
+                style={{
+                  width: 9,
+                  height: 9,
+                  borderRadius: 99,
+                  background: THEME.emerald,
+                }}
+              />
+              LIVE
+            </span>
+          </div>
+
+          {/* Kinetic Preview Stage */}
+          <div
+            style={{
+              flex: 1,
+              background: '#0D0E12',
+              border: `1.5px solid ${THEME.borderStrong}`,
+              borderRadius: 14,
+              padding: compact ? '18px 18px' : '20px 22px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                transform: `scale(${headlineScale.toFixed(3)})`,
+                transformOrigin: 'left center',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: compact ? 30 : 32,
+                  fontWeight: 900,
+                  color: THEME.textPrimary,
+                  lineHeight: 1.2,
+                }}
+              >
+                {spec.previewHeadline}
+              </div>
+              {spec.previewSubtext ? (
+                <div
+                  style={{
+                    fontSize: compact ? 19 : 20,
+                    fontWeight: 700,
+                    color: THEME.accentText,
+                  }}
+                >
+                  {spec.previewSubtext}
+                </div>
+              ) : null}
+            </div>
+
+            {/* Studio Audio Level Meter */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-end',
+                gap: 5,
+                height: compact ? 58 : 74,
+                padding: '6px 8px',
+                background: '#16181F',
+                borderRadius: 8,
+                border: `1px solid ${THEME.border}`,
+                flexShrink: 0,
+              }}
+            >
+              {meterBars.map((pct, i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: 7,
+                    height: `${pct}%`,
+                    borderRadius: 3,
+                    background: pct > 78 ? THEME.rose : pct > 52 ? accent : THEME.emerald,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Mini 3-track Timeline with Live Playhead */}
+          <div
+            style={{
+              position: 'relative',
+              background: '#121318',
+              border: `1px solid ${THEME.border}`,
+              borderRadius: 10,
+              padding: '8px 10px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 5,
+            }}
+          >
+            {[
+              {label: 'TSX', color: accent, w: '82%'},
+              {label: 'GPU', color: '#38BDF8', w: '66%'},
+              {label: 'BGM', color: THEME.emerald, w: '94%'},
+            ].map((track) => (
+              <div key={track.label} style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                <span
+                  style={{
+                    fontFamily: THEME.monoFamily,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: THEME.textSecondary,
+                    width: 30,
+                  }}
+                >
+                  {track.label}
+                </span>
+                <div
+                  style={{
+                    flex: 1,
+                    height: 8,
+                    borderRadius: 4,
+                    background: '#1E2028',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: track.w,
+                      height: '100%',
+                      borderRadius: 4,
+                      background: track.color,
+                      opacity: 0.85,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+            <div
+              style={{
+                position: 'absolute',
+                top: 4,
+                bottom: 4,
+                left: `calc(46px + ${(playheadPct * 0.82).toFixed(1)}%)`,
+                width: 2.5,
+                background: '#FFFFFF',
+                boxShadow: `0 0 8px ${accent}`,
+                borderRadius: 2,
+              }}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

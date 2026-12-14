@@ -53,7 +53,8 @@ export type SlideFocusTarget =
   | 'feature-1'
   | 'feature-2'
   | 'features-0-1'
-  | 'architecture';
+  | 'architecture'
+  | 'code';
 
 export type DialogueLine = {
   speaker: SpeakerRole;
@@ -168,6 +169,23 @@ export type UiSpotlightRegion = {
   lineIndices?: number[];
 };
 
+export type CodePreviewSpec = {
+  /** Top file tab label, e.g. "MyVideo.tsx" */
+  filename: string;
+  /** Optional metadata badge on top-right, e.g. "30fps · WebGPU" */
+  badge?: string;
+  /** Short code lines (4–8 lines) shown in the left/top code pane */
+  codeLines: string[];
+  /** Live preview panel title, e.g. "Remotion Studio Live Preview" */
+  previewTitle: string;
+  /** Main kinetic headline rendered inside the live preview */
+  previewHeadline: string;
+  /** Optional subtitle below previewHeadline */
+  previewSubtext?: string;
+  /** Optional accent color (defaults to THEME.accent) */
+  accent?: string;
+};
+
 export type UiSpotlightSpec = {
   src: string;
   caption?: string;
@@ -275,6 +293,7 @@ export type ToolVideoProps = {
       architectureNote: string;
       architectureDiagram?: FlowDiagramSpec;
       uiSpotlight?: UiSpotlightSpec;
+      codePreview?: CodePreviewSpec;
       illustration?: string;
       illustrationCaption?: string;
       dialogue?: DialogueLine[];
