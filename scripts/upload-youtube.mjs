@@ -191,7 +191,8 @@ function printHelp() {
   node scripts/upload-youtube.mjs --video <file.mp4> [--props <props.json>] [--chapters <file.chapters.txt>]
                                   [--thumbnail <img.png|jpg> | --no-thumbnail] [--shorts] [--title <str>] [--description <str>] [--tags <a,b,c>]
                                   [--privacy private|unlisted|public] [--channel-id <id>] [--dry-run]
-  node scripts/upload-youtube.mjs --add-to-playlist <videoId> [--shorts] [--playlist-id <id>] [--channel-id <id>]
+  node scripts/upload-youtube.mjs --add-to-playlist <videoId> [--shorts] [--playlist-id <id>] [--channel-id <id>]  # inserts at position 0 (newest-first) by default
+  node scripts/upload-youtube.mjs --sort-playlists [--playlist-id <id>] [--dry-run] [--channel-id <id>]           # sorts playlists newest-first by videoPublishedAt
   node scripts/upload-youtube.mjs --prune-playlists [--playlist-id <id>] [--dry-run] [--channel-id <id>]
   node scripts/upload-youtube.mjs --move-playlist-item <videoId> --position <0-based-idx> [--shorts] [--playlist-id <id>] [--channel-id <id>]
 
