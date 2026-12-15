@@ -114,27 +114,45 @@ if need_node:
 has_ja = bool(shutil.which("fc-list")) and bool(subprocess.run(["fc-list", ":lang=ja"], capture_output=True, text=True).stdout.strip())
 if not has_ja:
     print("Installing fonts-noto-cjk for Japanese text rendering...")
-    subprocess.run(
-        "apt-get update -qq && apt-get install -y -qq fonts-noto-cjk fontconfig && fc-cache -f",
-        shell=True,
-        check=True,
-    )
+    apt_rc = 1
+    for _apt_attempt in range(3):
+        apt_res = subprocess.run(
+            "apt-get update -qq && apt-get install -y -qq fonts-noto-cjk fontconfig && fc-cache -f",
+            shell=True,
+        )
+        apt_rc = apt_res.returncode
+        if apt_rc == 0:
+            break
+        time.sleep(3)
+    if apt_rc != 0:
+        raise RuntimeError("Failed to install fonts-noto-cjk after 3 attempts")
     ja_after = subprocess.run(["fc-list", ":lang=ja"], capture_output=True, text=True)
     print(f"INSTALLED_JA_FONTS count={{len(ja_after.stdout.strip().splitlines())}}")
 
 runner_dir = "/content/remotion-runner"
 os.makedirs(runner_dir, exist_ok=True)
-if not os.path.exists(os.path.join(runner_dir, "package.json")):
-    subprocess.run(["npm", "init", "-y"], cwd=runner_dir, check=True, stdout=subprocess.DEVNULL)
-
 remotion_bin = os.path.join(runner_dir, "node_modules", ".bin", "remotion")
 if not os.path.exists(remotion_bin):
-    print("Installing @remotion/cli@{remotion_version}...")
-    subprocess.run(
-        ["npm", "install", "--no-audit", "--no-fund", "@remotion/cli@{remotion_version}"],
-        cwd=runner_dir,
-        check=True,
-    )
+    lock_src = "/content/job/runner_package-lock.json"
+    pkg_src = "/content/job/runner_package.json"
+    if os.path.exists(lock_src) and os.path.exists(pkg_src):
+        print("Installing pinned Remotion runner via npm ci...")
+        shutil.copy(pkg_src, os.path.join(runner_dir, "package.json"))
+        shutil.copy(lock_src, os.path.join(runner_dir, "package-lock.json"))
+        subprocess.run(
+            ["npm", "ci", "--omit=dev", "--no-audit", "--no-fund"],
+            cwd=runner_dir,
+            check=True,
+        )
+    else:
+        if not os.path.exists(os.path.join(runner_dir, "package.json")):
+            subprocess.run(["npm", "init", "-y"], cwd=runner_dir, check=True, stdout=subprocess.DEVNULL)
+        print("Installing @remotion/cli@{remotion_version}...")
+        subprocess.run(
+            ["npm", "install", "--no-audit", "--no-fund", "@remotion/cli@{remotion_version}"],
+            cwd=runner_dir,
+            check=True,
+        )
 
 subprocess.run([remotion_bin, "browser", "ensure"], cwd=runner_dir, check=True)
 print(f"SETUP_DONE elapsed={{time.time() - t0:.1f}}s")
@@ -420,6 +438,9 @@ def main() -> int:
             tf.add(prep_dir / "props.json", arcname="props.json")
             for fname in set(props_by_comp.values()):
                 tf.add(prep_dir / fname, arcname=fname)
+            if (REPO_ROOT / "package.json").exists() and (REPO_ROOT / "package-lock.json").exists():
+                tf.add(REPO_ROOT / "package.json", arcname="runner_package.json")
+                tf.add(REPO_ROOT / "package-lock.json", arcname="runner_package-lock.json")
         archive_mb = archive_path.stat().st_size / (1024 * 1024)
         timings["bundle_pack"] = time.time() - t0
         print(f"[1/6] Bundle packed: {archive_mb:.1f} MB ({timings['bundle_pack']:.1f}s)", flush=True)
