@@ -88,7 +88,12 @@ export type DiagramIconKind =
   | 'device'
   | 'cloud'
   | 'code'
-  | 'check';
+  | 'check'
+  | 'cpu'
+  | 'gpu'
+  | 'layers'
+  | 'memory'
+  | 'terminal';
 
 export type DiagramNode = {
   id: string;
@@ -110,6 +115,59 @@ export type FlowDiagramSpec = {
   nodes: DiagramNode[];
   edges?: DiagramEdge[];
   highlightByLine?: number[][];
+};
+
+export type ArchitectureLayerNode = {
+  id: string;
+  label: string;
+  sublabel?: string;
+  icon?: DiagramIconKind;
+  tone?: 'accent' | 'emerald' | 'indigo' | 'sky' | 'rose';
+  /** Relative horizontal width weight within its layer (default 1) */
+  span?: number;
+};
+
+export type ArchitectureLayer = {
+  id: string;
+  label: string;
+  tone?: 'accent' | 'emerald' | 'indigo' | 'sky' | 'rose';
+  /** If true, this layer is enclosed inside the optional groupBox boundary */
+  inGroupBox?: boolean;
+  nodes: ArchitectureLayerNode[];
+};
+
+export type ArchitectureEdge = {
+  id?: string;
+  from: string;
+  to: string;
+  /** Short label rendered on the edge/packet (e.g. "svc #0x80", "Metal→Vulkan") */
+  label?: string;
+  tone?: 'accent' | 'emerald' | 'indigo' | 'sky' | 'rose';
+  dashed?: boolean;
+  bidirectional?: boolean;
+};
+
+export type ArchitectureStepHighlight = {
+  /** Node IDs to highlight for this dialogue line (empty/omitted = highlight all) */
+  nodes?: string[];
+  /** Edge IDs or "from->to" keys to animate packets on */
+  edges?: string[];
+  /** Emphasize the outer groupBox boundary on this step */
+  highlightGroupBox?: boolean;
+  /** Short status callout pill displayed in the diagram header */
+  callout?: string;
+};
+
+export type ArchitectureDiagramSpec = {
+  title?: string;
+  groupBox?: {
+    label: string;
+    tone?: 'accent' | 'emerald' | 'indigo' | 'sky' | 'rose';
+  };
+  layers: ArchitectureLayer[];
+  edges: ArchitectureEdge[];
+  /** Indexed by dialogue line index in the scene */
+  stepsByLine?: ArchitectureStepHighlight[];
 };
 
 export type LineTiming = {
@@ -292,6 +350,8 @@ export type ToolVideoProps = {
       items: FeatureItem[];
       architectureNote: string;
       architectureDiagram?: FlowDiagramSpec;
+      /** Layered 2D SVG system architecture diagram with dialogue-synced packet animations */
+      layeredArchitecture?: ArchitectureDiagramSpec;
       uiSpotlight?: UiSpotlightSpec;
       codePreview?: CodePreviewSpec;
       illustration?: string;

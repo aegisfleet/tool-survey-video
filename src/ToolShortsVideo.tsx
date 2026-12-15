@@ -27,7 +27,7 @@ import {
   SparkleOverlay,
   TypewriterCommand,
 } from './components/MotionEffects';
-import {CodePreviewCard} from './components/VisualDiagrams';
+import {AnimatedArchitectureDiagram, CodePreviewCard} from './components/VisualDiagrams';
 import {
   computeLineTimings,
   computeShortsChapterTimings,
@@ -1259,9 +1259,17 @@ const ShortsFeaturesSlide: React.FC<{
 
       {features.codePreview && focus === 'code' ? (
         <CodePreviewCard spec={features.codePreview} compact startFrame={lineStartFrame} />
+      ) : features.layeredArchitecture ? (
+        <AnimatedArchitectureDiagram
+          spec={features.layeredArchitecture}
+          activeLineIndex={activeIndex}
+          startFrame={4}
+          compact
+        />
       ) : null}
 
       {!(features.codePreview && focus === 'code') &&
+        !features.layeredArchitecture &&
         (features.items ?? []).slice(0, 3).map((item, i) => {
           const lit = isActive(i);
           return (

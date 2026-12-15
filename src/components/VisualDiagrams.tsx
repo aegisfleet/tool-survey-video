@@ -2,6 +2,7 @@ import type React from 'react';
 import {Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {THEME} from '../theme';
 import type {
+  ArchitectureDiagramSpec,
   CodePreviewSpec,
   ComparisonMatrixSpec,
   ComparisonRating,
@@ -135,6 +136,45 @@ export const DiagramIcon: React.FC<{
       return (
         <svg aria-hidden="true" {...common}>
           <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" />
+        </svg>
+      );
+    case 'cpu':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+          <rect x="9.5" y="9.5" width="5" height="5" rx="0.8" />
+          <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+        </svg>
+      );
+    case 'gpu':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <rect x="3" y="6" width="18" height="12" rx="2.5" />
+          <circle cx="9" cy="12" r="2.8" />
+          <circle cx="16" cy="12" r="2.2" />
+          <path d="M7 18v2.5M12 18v2.5M17 18v2.5" />
+        </svg>
+      );
+    case 'layers':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z" />
+          <path d="M3 12l9 4.5 9-4.5" />
+          <path d="M3 16.5L12 21l9-4.5" />
+        </svg>
+      );
+    case 'memory':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <rect x="3" y="7" width="18" height="10" rx="2" />
+          <path d="M7 10v4M10.5 10v4M14 10v4M17.5 10v4M6 17v2.5M10 17v2.5M14 17v2.5M18 17v2.5" />
+        </svg>
+      );
+    case 'terminal':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+          <path d="M7 10l3 2.5-3 2.5M12 15h5" />
         </svg>
       );
     default:
@@ -1445,6 +1485,596 @@ export const CodePreviewCard: React.FC<{
           </div>
         </div>
       </div>
+    </div>
+  );
+};
+
+type RectBox = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  layerIdx: number;
+  tone: NonNullable<DiagramNode['tone']>;
+  label: string;
+  sublabel?: string;
+  icon?: DiagramIconKind;
+};
+
+function cubicPoint(
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  p3: [number, number],
+  t: number,
+): [number, number] {
+  const mt = 1 - t;
+  const x =
+    mt * mt * mt * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t * t * t * p3[0];
+  const y =
+    mt * mt * mt * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t * t * t * p3[1];
+  return [x, y];
+}
+
+function polylinePoint(pts: Array<[number, number]>, t: number): [number, number] {
+  if (pts.length === 0) return [0, 0];
+  if (pts.length === 1) return pts[0];
+  let total = 0;
+  const segLens: number[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    segLens.push(len);
+    total += len;
+  }
+  if (total <= 0) return pts[0];
+  let dist = Math.max(0, Math.min(1, t)) * total;
+  for (let i = 0; i < segLens.length; i++) {
+    if (dist <= segLens[i] || i === segLens.length - 1) {
+      const localT = segLens[i] > 0 ? dist / segLens[i] : 0;
+      return [
+        pts[i][0] + (pts[i + 1][0] - pts[i][0]) * localT,
+        pts[i][1] + (pts[i + 1][1] - pts[i][1]) * localT,
+      ];
+    }
+    dist -= segLens[i];
+  }
+  return pts[pts.length - 1];
+}
+
+/**
+ * Reusable 2D Layered SVG System Architecture Diagram.
+ * Renders multi-layer nodes, optional sandbox/boundary groupBox, dialogue-synced
+ * step highlights, glowing orthogonal/curved SVG paths, and animated traveling
+ * data packets with pill labels. Supports both 16:9 landscape and 9:16 compact Shorts.
+ */
+export const AnimatedArchitectureDiagram: React.FC<{
+  spec: ArchitectureDiagramSpec;
+  activeLineIndex?: number;
+  startFrame?: number;
+  compact?: boolean;
+}> = ({spec, activeLineIndex = 0, startFrame = 4, compact = false}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+
+  const W = compact ? 920 : 1680;
+  const H = compact ? 756 : 488;
+  const layers = spec.layers.slice(0, 5);
+  const step = spec.stepsByLine?.[activeLineIndex] ?? null;
+
+  const hasNodeFilter = Boolean(step?.nodes && step.nodes.length > 0);
+  const hasEdgeFilter = Boolean(step?.edges && step.edges.length > 0);
+  const isNodeActive = (id: string) => (!hasNodeFilter ? true : Boolean(step?.nodes?.includes(id)));
+  const isEdgeActive = (edgeId: string, from: string, to: string) => {
+    if (!hasEdgeFilter) return true;
+    return Boolean(step?.edges?.includes(edgeId) || step?.edges?.includes(`${from}->${to}`));
+  };
+
+  // Layout geometry
+  const headerH = compact ? 50 : 42;
+  const padX = compact ? 16 : 20;
+  const groupIndices = layers.map((l, i) => (l.inGroupBox ? i : -1)).filter((i) => i >= 0);
+  const hasGroupBox = Boolean(spec.groupBox && groupIndices.length > 0);
+  const gStart = hasGroupBox ? Math.min(...groupIndices) : -1;
+  const gEnd = hasGroupBox ? Math.max(...groupIndices) : -1;
+
+  const groupTopExtra = hasGroupBox ? (compact ? 30 : 28) : 0;
+  const groupBottomExtra = hasGroupBox ? (compact ? 14 : 12) : 0;
+  const gapY = compact ? 42 : 30;
+  const topY = headerH + 8;
+  const usableH =
+    H - topY - 12 - groupTopExtra - groupBottomExtra - gapY * Math.max(0, layers.length - 1);
+  const rowH = Math.max(compact ? 94 : 74, Math.floor(usableH / Math.max(1, layers.length)));
+
+  const leftChannelW = compact ? 26 : 36;
+  const layerLabelW = compact ? 0 : 186;
+  const nodeAreaX = padX + (hasGroupBox ? 16 : 0) + leftChannelW + layerLabelW;
+  const nodeAreaRight = W - padX - (hasGroupBox ? 16 : 0) - 10;
+  const nodeAreaW = nodeAreaRight - nodeAreaX;
+
+  const layerYs: number[] = [];
+  let curY = topY;
+  for (let i = 0; i < layers.length; i++) {
+    if (hasGroupBox && i === gStart) {
+      curY += groupTopExtra;
+    }
+    layerYs.push(curY);
+    curY += rowH;
+    if (hasGroupBox && i === gEnd) {
+      curY += groupBottomExtra;
+    }
+    curY += gapY;
+  }
+
+  const nodeBoxes = new Map<string, RectBox>();
+  layers.forEach((layer, li) => {
+    const y = layerYs[li];
+    const totalSpan = layer.nodes.reduce((sum, n) => sum + (n.span ?? 1), 0);
+    const nodeGap = compact ? 22 : 36;
+    const availW = nodeAreaW - nodeGap * Math.max(0, layer.nodes.length - 1);
+    let nx = nodeAreaX;
+    const cardTopOffset = compact ? 20 : 0;
+    const cardH = compact ? rowH - 20 : rowH;
+
+    layer.nodes.forEach((node) => {
+      const w = Math.floor((availW * (node.span ?? 1)) / Math.max(1, totalSpan));
+      nodeBoxes.set(node.id, {
+        x: nx,
+        y: y + cardTopOffset,
+        w,
+        h: cardH,
+        layerIdx: li,
+        tone: node.tone ?? layer.tone ?? 'sky',
+        label: node.label,
+        sublabel: node.sublabel,
+        icon: node.icon,
+      });
+      nx += w + nodeGap;
+    });
+  });
+
+  // Pre-count outgoing/incoming vertical ports per node to avoid edge overlap
+  const outCounts = new Map<string, number>();
+  const inCounts = new Map<string, number>();
+  const outSeen = new Map<string, number>();
+  const inSeen = new Map<string, number>();
+  for (const edge of spec.edges) {
+    const a = nodeBoxes.get(edge.from);
+    const b = nodeBoxes.get(edge.to);
+    if (!a || !b || a.layerIdx === b.layerIdx) continue;
+    outCounts.set(edge.from, (outCounts.get(edge.from) ?? 0) + 1);
+    inCounts.set(edge.to, (inCounts.get(edge.to) ?? 0) + 1);
+  }
+
+  const packetPhase = (Math.max(0, frame - startFrame) % 48) / 48;
+  const reversePhase = 1 - packetPhase;
+  const calloutPop = spring({
+    frame: Math.max(0, frame - startFrame),
+    fps,
+    config: {damping: 16, stiffness: 220},
+    durationInFrames: 16,
+  });
+
+  const groupPalette = TONE_PALETTE[spec.groupBox?.tone ?? 'emerald'];
+  const groupLit = Boolean(step?.highlightGroupBox);
+  const groupBoxY = hasGroupBox ? layerYs[gStart] - groupTopExtra : 0;
+  const groupBoxH = hasGroupBox ? layerYs[gEnd] + rowH + groupBottomExtra - groupBoxY : 0;
+  const groupBoxX = padX;
+  const groupBoxW = W - padX * 2;
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: H,
+        background: 'rgba(13, 16, 24, 0.90)',
+        border: `1.5px solid ${THEME.border}`,
+        borderRadius: 18,
+        overflow: 'hidden',
+      }}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height="100%"
+        style={{display: 'block'}}
+      >
+        <defs>
+          <pattern id="arch-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+            <path
+              d="M 32 0 L 0 0 0 32"
+              fill="none"
+              stroke="rgba(148, 163, 184, 0.06)"
+              strokeWidth="1"
+            />
+          </pattern>
+          {Object.entries(TONE_PALETTE).map(([toneKey, pal]) => (
+            <marker
+              key={toneKey}
+              id={`arch-arrow-${toneKey}`}
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill={pal.icon} />
+            </marker>
+          ))}
+        </defs>
+
+        {/* Subtle technical grid */}
+        <rect x="0" y="0" width={W} height={H} fill="url(#arch-grid)" />
+
+        {/* Header bar: Title + Active Step Callout */}
+        {spec.title ? (
+          <text
+            x={padX + 4}
+            y={compact ? 30 : 28}
+            fill={THEME.emeraldText}
+            fontFamily={THEME.monoFamily}
+            fontSize={compact ? 17 : 18}
+            fontWeight={800}
+            letterSpacing="0.06em"
+          >
+            {spec.title}
+          </text>
+        ) : null}
+
+        {step?.callout ? (
+          <g opacity={calloutPop} transform={`translate(${W - padX}, ${compact ? 10 : 8})`}>
+            <rect
+              x={-Math.min(compact ? 430 : 580, step.callout.length * (compact ? 16 : 17) + 34)}
+              y="0"
+              width={Math.min(compact ? 430 : 580, step.callout.length * (compact ? 16 : 17) + 34)}
+              height={compact ? 30 : 28}
+              rx="14"
+              fill="rgba(245, 158, 11, 0.18)"
+              stroke="rgba(251, 191, 36, 0.85)"
+              strokeWidth="1.5"
+            />
+            <text
+              x={-16}
+              y={compact ? 20 : 19}
+              textAnchor="end"
+              fill="#FDE68A"
+              fontFamily={THEME.fontFamily}
+              fontSize={compact ? 15 : 16}
+              fontWeight={800}
+            >
+              {step.callout}
+            </text>
+          </g>
+        ) : null}
+
+        {/* Optional GroupBox (e.g. Android App Sandbox boundary) */}
+        {hasGroupBox && spec.groupBox ? (
+          <g>
+            <rect
+              x={groupBoxX}
+              y={groupBoxY}
+              width={groupBoxW}
+              height={groupBoxH}
+              rx="16"
+              fill={groupLit ? 'rgba(52, 211, 153, 0.08)' : 'rgba(15, 23, 42, 0.35)'}
+              stroke={groupLit ? groupPalette.icon : groupPalette.border}
+              strokeWidth={groupLit ? 3 : 1.8}
+              strokeDasharray="10 6"
+            />
+            <rect
+              x={groupBoxX + 14}
+              y={groupBoxY - 11}
+              width={Math.min(groupBoxW - 28, spec.groupBox.label.length * 14 + 28)}
+              height="24"
+              rx="8"
+              fill="#0E131D"
+              stroke={groupLit ? groupPalette.icon : groupPalette.border}
+              strokeWidth="1.5"
+            />
+            <text
+              x={groupBoxX + 26}
+              y={groupBoxY + 5}
+              fill={groupLit ? '#A7F3D0' : groupPalette.icon}
+              fontFamily={THEME.fontFamily}
+              fontSize="14"
+              fontWeight={800}
+            >
+              {spec.groupBox.label}
+            </text>
+          </g>
+        ) : null}
+
+        {/* Layer labels */}
+        {layers.map((layer, li) => {
+          const y = layerYs[li];
+          const pal = TONE_PALETTE[layer.tone ?? 'sky'];
+          if (compact) {
+            return (
+              <g key={layer.id}>
+                <text
+                  x={nodeAreaX}
+                  y={y + 13}
+                  fill={pal.icon}
+                  fontFamily={THEME.fontFamily}
+                  fontSize="14"
+                  fontWeight={800}
+                  opacity={0.92}
+                >
+                  {layer.label}
+                </text>
+              </g>
+            );
+          }
+          return (
+            <g key={layer.id}>
+              <rect
+                x={padX + (hasGroupBox ? 14 : 0) + leftChannelW}
+                y={y}
+                width={layerLabelW - 14}
+                height={rowH}
+                rx="12"
+                fill="rgba(22, 27, 39, 0.78)"
+                stroke={pal.border}
+                strokeWidth="1.2"
+                opacity={0.92}
+              />
+              <text
+                x={padX + (hasGroupBox ? 14 : 0) + leftChannelW + (layerLabelW - 14) / 2}
+                y={y + rowH / 2 + 6}
+                textAnchor="middle"
+                fill={pal.icon}
+                fontFamily={THEME.fontFamily}
+                fontSize="16"
+                fontWeight={800}
+              >
+                {layer.label}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Edges (drawn below nodes or with clear gap routing + animated packets) */}
+        {spec.edges.map((edge, ei) => {
+          const fromBox = nodeBoxes.get(edge.from);
+          const toBox = nodeBoxes.get(edge.to);
+          if (!fromBox || !toBox) return null;
+
+          const edgeKey = edge.id ?? `${edge.from}->${edge.to}`;
+          const active = isEdgeActive(edgeKey, edge.from, edge.to);
+          const toneKey = edge.tone ?? fromBox.tone;
+          const pal = TONE_PALETTE[toneKey];
+
+          const sameLayer = fromBox.layerIdx === toBox.layerIdx;
+          const layerDelta = Math.abs(toBox.layerIdx - fromBox.layerIdx);
+
+          let d = '';
+          let labelPos: [number, number] = [0, 0];
+          let packetPos: [number, number] = [0, 0];
+          let reversePos: [number, number] = [0, 0];
+
+          if (sameLayer) {
+            const leftToRight = fromBox.x < toBox.x;
+            const x1 = leftToRight ? fromBox.x + fromBox.w : fromBox.x;
+            const x2 = leftToRight ? toBox.x : toBox.x + toBox.w;
+            const y = fromBox.y + fromBox.h / 2;
+            d = `M ${x1} ${y} L ${x2} ${y}`;
+            labelPos = [(x1 + x2) / 2, y - 14];
+            packetPos = polylinePoint(
+              [
+                [x1, y],
+                [x2, y],
+              ],
+              packetPhase,
+            );
+            reversePos = polylinePoint(
+              [
+                [x1, y],
+                [x2, y],
+              ],
+              reversePhase,
+            );
+          } else if (layerDelta > 1) {
+            // Skip-layer routing along dedicated left channel so it never crosses middle nodes
+            const chX = padX + (hasGroupBox ? 10 : 4) + 12 + (ei % 2) * 8;
+            const y1 = fromBox.y + fromBox.h / 2;
+            const y2 = toBox.y + toBox.h / 2;
+            const pts: Array<[number, number]> = [
+              [fromBox.x, y1],
+              [chX, y1],
+              [chX, y2],
+              [toBox.x, y2],
+            ];
+            d = `M ${pts[0][0]} ${pts[0][1]} L ${pts[1][0]} ${pts[1][1]} L ${pts[2][0]} ${pts[2][1]} L ${pts[3][0]} ${pts[3][1]}`;
+            labelPos = [chX + 76, (y1 + y2) / 2];
+            packetPos = polylinePoint(pts, packetPhase);
+            reversePos = polylinePoint(pts, reversePhase);
+          } else {
+            // Adjacent layer vertical/curved connector with port spread
+            const outIdx = outSeen.get(edge.from) ?? 0;
+            outSeen.set(edge.from, outIdx + 1);
+            const outTot = outCounts.get(edge.from) ?? 1;
+            const outFrac = (outIdx + 1) / (outTot + 1);
+
+            const inIdx = inSeen.get(edge.to) ?? 0;
+            inSeen.set(edge.to, inIdx + 1);
+            const inTot = inCounts.get(edge.to) ?? 1;
+            const inFrac = (inIdx + 1) / (inTot + 1);
+
+            const x1 = fromBox.x + fromBox.w * outFrac;
+            const y1 = fromBox.y + fromBox.h;
+            const x2 = toBox.x + toBox.w * inFrac;
+            const y2 = toBox.y;
+            const midY = (y1 + y2) / 2;
+            const p0: [number, number] = [x1, y1];
+            const p1: [number, number] = [x1, midY];
+            const p2: [number, number] = [x2, midY];
+            const p3: [number, number] = [x2, y2];
+            d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+            labelPos = cubicPoint(p0, p1, p2, p3, 0.5);
+            packetPos = cubicPoint(p0, p1, p2, p3, packetPhase);
+            reversePos = cubicPoint(p0, p1, p2, p3, reversePhase);
+          }
+
+          return (
+            <g key={edgeKey} opacity={active ? 1 : 0.22}>
+              {/* Outer glow stroke on active edges */}
+              {active ? (
+                <path d={d} fill="none" stroke={pal.glow} strokeWidth={7} strokeLinecap="round" />
+              ) : null}
+              <path
+                d={d}
+                fill="none"
+                stroke={pal.icon}
+                strokeWidth={active ? 3 : 2}
+                strokeDasharray={edge.dashed ? '7 5' : undefined}
+                markerEnd={`url(#arch-arrow-${toneKey})`}
+                markerStart={edge.bidirectional ? `url(#arch-arrow-${toneKey})` : undefined}
+              />
+
+              {/* Animated traveling data packet */}
+              {active ? (
+                <>
+                  <circle cx={packetPos[0]} cy={packetPos[1]} r={11} fill={pal.glow} />
+                  <circle cx={packetPos[0]} cy={packetPos[1]} r={5} fill="#FFFFFF" />
+                  {edge.bidirectional ? (
+                    <>
+                      <circle cx={reversePos[0]} cy={reversePos[1]} r={10} fill={pal.glow} />
+                      <circle cx={reversePos[0]} cy={reversePos[1]} r={4.5} fill="#FFFFFF" />
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+
+              {/* Edge label pill */}
+              {edge.label ? (
+                <g transform={`translate(${labelPos[0]}, ${labelPos[1]})`}>
+                  <rect
+                    x={-(edge.label.length * (compact ? 6.4 : 6.8) + 14)}
+                    y={-11}
+                    width={edge.label.length * (compact ? 12.8 : 13.6) + 28}
+                    height={22}
+                    rx={11}
+                    fill="#0D111A"
+                    stroke={active ? pal.icon : THEME.border}
+                    strokeWidth={active ? 1.4 : 1}
+                  />
+                  <text
+                    x="0"
+                    y="4.5"
+                    textAnchor="middle"
+                    fill={active ? '#F8FAFC' : THEME.textSecondary}
+                    fontFamily={THEME.monoFamily}
+                    fontSize={compact ? 12 : 13}
+                    fontWeight={700}
+                  >
+                    {edge.label}
+                  </text>
+                </g>
+              ) : null}
+            </g>
+          );
+        })}
+
+        {/* Layer Nodes */}
+        {layers.map((layer, li) =>
+          layer.nodes.map((node, ni) => {
+            const box = nodeBoxes.get(node.id);
+            if (!box) return null;
+            const pal = TONE_PALETTE[box.tone];
+            const active = isNodeActive(node.id);
+            const enter = spring({
+              frame: Math.max(0, frame - (startFrame + li * 4 + ni * 2)),
+              fps,
+              config: {damping: 16, stiffness: 220},
+              durationInFrames: 14,
+            });
+            const iconBoxSize = compact ? 38 : 42;
+            const iconX = box.x + 12;
+            const iconY = box.y + (box.h - iconBoxSize) / 2;
+            const textX = iconX + iconBoxSize + 12;
+
+            return (
+              <g
+                key={node.id}
+                opacity={interpolate(enter, [0, 1], [0, active ? 1 : 0.34])}
+                transform={`translate(0, ${interpolate(enter, [0, 1], [10, 0])})`}
+              >
+                {active ? (
+                  <rect
+                    x={box.x - 2}
+                    y={box.y - 2}
+                    width={box.w + 4}
+                    height={box.h + 4}
+                    rx="15"
+                    fill="none"
+                    stroke={pal.glow}
+                    strokeWidth="5"
+                  />
+                ) : null}
+                <rect
+                  x={box.x}
+                  y={box.y}
+                  width={box.w}
+                  height={box.h}
+                  rx="13"
+                  fill={active ? '#161C29' : '#0E121B'}
+                  stroke={active ? pal.icon : THEME.border}
+                  strokeWidth={active ? 2 : 1.2}
+                />
+                {/* Icon chip */}
+                <rect
+                  x={iconX}
+                  y={iconY}
+                  width={iconBoxSize}
+                  height={iconBoxSize}
+                  rx="10"
+                  fill={pal.bg}
+                  stroke={pal.border}
+                  strokeWidth="1.2"
+                />
+                <foreignObject x={iconX} y={iconY} width={iconBoxSize} height={iconBoxSize}>
+                  <div
+                    style={{
+                      width: iconBoxSize,
+                      height: iconBoxSize,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <DiagramIcon kind={box.icon} size={compact ? 21 : 23} color={pal.icon} />
+                  </div>
+                </foreignObject>
+                {/* Node title & sublabel */}
+                <text
+                  x={textX}
+                  y={box.sublabel ? box.y + box.h / 2 - 4 : box.y + box.h / 2 + 7}
+                  fill={THEME.textPrimary}
+                  fontFamily={THEME.fontFamily}
+                  fontSize={compact ? 18 : 20}
+                  fontWeight={800}
+                >
+                  {box.label}
+                </text>
+                {box.sublabel ? (
+                  <text
+                    x={textX}
+                    y={box.y + box.h / 2 + 18}
+                    fill={THEME.textSecondary}
+                    fontFamily={THEME.fontFamily}
+                    fontSize={compact ? 13.5 : 14.5}
+                    fontWeight={600}
+                  >
+                    {box.sublabel}
+                  </text>
+                ) : null}
+              </g>
+            );
+          }),
+        )}
+      </svg>
     </div>
   );
 };
