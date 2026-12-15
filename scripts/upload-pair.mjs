@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * One-shot YouTube pair uploader & playlist sync runner for tool-survey-video.
+ * One-shot YouTube pair uploader, playlist sync, and post-publish report PR runner
+ * for tool-survey-video.
  *
  * Collapses thumbnail JPEG compression (< 2 MB), 16:9 overview upload,
- * 9:16 Shorts upload, and post-publish playlist sync into a single command
- * so manual tool approvals are minimized.
+ * 9:16 Shorts upload, post-publish playlist sync, and tool-survey-report PR
+ * creation + CI-gated auto-merge into single commands to minimize approvals.
  *
  * Usage:
  *   # 1) Upload both 16:9 overview & 9:16 Shorts as private (default)
@@ -15,15 +16,23 @@
  *     --title "Docker Desktop不要！compose.yamlがそのまま動く｜wslc-compose-go解説" \
  *     --shorts-title "Docker不要でcompose.yamlが動く！｜wslc-compose-go #Shorts"
  *
- *   # 2) Post-publish playlist sync for both videos in one command
+ *   # 2) Post-publish playlist sync only
  *   node scripts/upload-pair.mjs \
  *     --sync-playlists \
+ *     --overview-id X4a0T3JpnAA \
+ *     --shorts-id G-V3nNZgJq4
+ *
+ *   # 3) Full post-publish: playlist sync + tool-survey-report PR + CI-gated auto-merge
+ *   node scripts/upload-pair.mjs \
+ *     --post-publish \
+ *     --slug wslc-compose-go \
  *     --overview-id X4a0T3JpnAA \
  *     --shorts-id G-V3nNZgJq4
  */
 
 import {spawn, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -31,7 +40,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const UPLOAD_SCRIPT = path.join(__dirname, 'upload-youtube.mjs');
+const PR_AUTO_MERGE_SCRIPT = path.join(__dirname, 'pr-auto-merge.mjs');
 const MAX_THUMB_BYTES = 1950 * 1024; // Safety margin below YouTube's 2 MB cap
+const DEFAULT_REPORT_REPO = 'aegisfleet/tool-survey-report';
 
 function parseArgs(argv) {
   const args = {
@@ -53,6 +64,10 @@ function parseArgs(argv) {
     skipAudioReview: false,
     dryRun: false,
     syncPlaylists: false,
+    postPublish: false,
+    reportRepo: DEFAULT_REPORT_REPO,
+    reportRepoDir: '',
+    noMerge: false,
     overviewId: '',
     shortsId: '',
     help: false,
@@ -121,6 +136,18 @@ function parseArgs(argv) {
       case '--sync-playlists':
         args.syncPlaylists = true;
         break;
+      case '--post-publish':
+        args.postPublish = true;
+        break;
+      case '--report-repo':
+        args.reportRepo = next();
+        break;
+      case '--report-repo-dir':
+        args.reportRepoDir = next();
+        break;
+      case '--no-merge':
+        args.noMerge = true;
+        break;
       case '--overview-id':
         args.overviewId = next();
         break;
@@ -152,7 +179,12 @@ function printUsage() {
 
   # Sync both published videos to their official playlists in one invocation
   node scripts/upload-pair.mjs \\
-    --sync-playlists [--overview-id <videoId>] [--shorts-id <videoId>] [--channel-id <id>]`);
+    --sync-playlists [--overview-id <videoId>] [--shorts-id <videoId>] [--channel-id <id>]
+
+  # Full post-publish: playlist sync + tool-survey-report PR + CI-gated auto-merge
+  node scripts/upload-pair.mjs \\
+    --post-publish --slug <slug> [--overview-id <videoId>] [--shorts-id <videoId>] \\
+    [--report-repo aegisfleet/tool-survey-report] [--report-repo-dir <dir>] [--no-merge] [--channel-id <id>] [--dry-run]`);
 }
 
 function firstExisting(candidates) {
@@ -172,7 +204,6 @@ function ensureYoutubeJpeg(srcPath, {targetWidth, targetHeight, dryRun}) {
   const stat = fs.statSync(srcPath);
   const isJpeg = ext === '.jpg' || ext === '.jpeg';
 
-  // Probe dimensions when a target size is requested (e.g. 1920x1080 for 16:9)
   let needsResize = false;
   if (targetWidth && targetHeight) {
     const probe = spawnSync(
@@ -239,10 +270,10 @@ function ensureYoutubeJpeg(srcPath, {targetWidth, targetHeight, dryRun}) {
   throw new Error(`Could not compress thumbnail below 2 MB: ${srcPath}`);
 }
 
-function runUploadScript(cliArgs) {
+function runNodeScript(scriptPath, cliArgs, cwd = ROOT) {
   return new Promise((resolve, reject) => {
-    const proc = spawn(process.execPath, [UPLOAD_SCRIPT, ...cliArgs], {
-      cwd: ROOT,
+    const proc = spawn(process.execPath, [scriptPath, ...cliArgs], {
+      cwd,
       stdio: ['inherit', 'pipe', 'pipe'],
     });
     let combined = '';
@@ -263,6 +294,20 @@ function runUploadScript(cliArgs) {
   });
 }
 
+function runCmd(cmd, cliArgs, cwd) {
+  const res = spawnSync(cmd, cliArgs, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  if (res.status !== 0) {
+    throw new Error(
+      `${cmd} ${cliArgs.join(' ')} failed (exit ${res.status}): ${(res.stderr || res.stdout || '').trim()}`,
+    );
+  }
+  return (res.stdout || '').trim();
+}
+
 function extractResultMeta(output) {
   const videoId = output.match(/Video ID:\s+(\S+)/)?.[1] || '';
   const watchUrl = output.match(/Watch URL:\s+(\S+)/)?.[1] || '';
@@ -272,7 +317,7 @@ function extractResultMeta(output) {
 
 async function runSyncPlaylists(args) {
   if (!args.overviewId && !args.shortsId) {
-    throw new Error('--sync-playlists requires at least one of --overview-id or --shorts-id.');
+    throw new Error('Playlist sync requires at least one of --overview-id or --shorts-id.');
   }
   const tasks = [];
   if (args.overviewId) {
@@ -287,14 +332,174 @@ async function runSyncPlaylists(args) {
   }
 
   console.log(`[upload-pair] Syncing ${tasks.length} video(s) to official playlists...`);
+  if (args.dryRun) {
+    for (const task of tasks) {
+      console.log(`[upload-pair] (dry-run) Would run upload-youtube.mjs ${task.cli.join(' ')}`);
+    }
+    return;
+  }
   for (const task of tasks) {
     console.log(`\n--- Playlist sync: ${task.label} ---`);
-    const {code} = await runUploadScript(task.cli);
+    const {code} = await runNodeScript(UPLOAD_SCRIPT, task.cli);
     if (code !== 0) {
       throw new Error(`Playlist sync failed for ${task.label} (exit ${code}).`);
     }
   }
   console.log('\n[upload-pair] Playlist sync complete!');
+}
+
+function injectVideosFrontmatter(markdown, {overviewId, shortsId}) {
+  const match = markdown.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!match) {
+    throw new Error('Report file is missing YAML frontmatter.');
+  }
+  let fm = match[1];
+  const rest = markdown.slice(match[0].length);
+
+  const lines = [];
+  lines.push('videos:');
+  if (overviewId) {
+    lines.push(`  youtube: https://youtu.be/${overviewId}`);
+  }
+  if (shortsId) {
+    lines.push(`  youtube_shorts: https://youtu.be/${shortsId}`);
+  }
+  const videosBlock = `${lines.join('\n')}\n`;
+
+  if (/^videos:\n(?:[ \t]+.*\n)*/m.test(fm)) {
+    fm = fm.replace(/^videos:\n(?:[ \t]+.*\n)*/m, videosBlock);
+  } else if (/^relationships:/m.test(fm)) {
+    fm = fm.replace(/^relationships:/m, `${videosBlock}relationships:`);
+  } else {
+    fm = `${fm.trimEnd()}\n${videosBlock.trimEnd()}`;
+  }
+
+  return `---\n${fm.trimEnd()}\n---\n${rest}`;
+}
+
+async function runPostPublish(args) {
+  if (!args.slug) {
+    throw new Error('--post-publish requires --slug <tool-slug>.');
+  }
+  if (!args.overviewId && !args.shortsId) {
+    throw new Error('--post-publish requires at least one of --overview-id or --shorts-id.');
+  }
+
+  // 1. Official playlist sync
+  await runSyncPlaylists(args);
+
+  // 2. Update tool-survey-report _reports/<slug>.md and open PR
+  console.log(`\n[upload-pair] Updating ${args.reportRepo} (_reports/${args.slug}.md)...`);
+  let tempDir = '';
+  const repoDir = args.reportRepoDir
+    ? path.resolve(args.reportRepoDir)
+    : (() => {
+        tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tool-survey-report-'));
+        return path.join(tempDir, 'repo');
+      })();
+
+  try {
+    if (!fs.existsSync(repoDir)) {
+      runCmd('gh', ['repo', 'clone', args.reportRepo, repoDir, '--', '--depth=1'], ROOT);
+    } else {
+      runCmd('git', ['checkout', 'main'], repoDir);
+      runCmd('git', ['pull', '--ff-only'], repoDir);
+    }
+
+    const reportPath = path.join(repoDir, '_reports', `${args.slug}.md`);
+    if (!fs.existsSync(reportPath)) {
+      throw new Error(`Report not found: ${reportPath}`);
+    }
+
+    const original = fs.readFileSync(reportPath, 'utf8');
+    const updated = injectVideosFrontmatter(original, {
+      overviewId: args.overviewId,
+      shortsId: args.shortsId,
+    });
+
+    if (original === updated) {
+      console.log(
+        `[upload-pair] _reports/${args.slug}.md already contains these video URLs; skipping PR.`,
+      );
+      return;
+    }
+
+    if (args.dryRun) {
+      console.log(
+        `[upload-pair] (dry-run) Would update _reports/${args.slug}.md and open PR on ${args.reportRepo}.`,
+      );
+      return;
+    }
+
+    const branch = `docs/${args.slug}-youtube-videos`;
+    runCmd('git', ['checkout', '-B', branch], repoDir);
+    fs.writeFileSync(reportPath, updated, 'utf8');
+    runCmd('git', ['add', `_reports/${args.slug}.md`], repoDir);
+
+    const prTitle = `docs(${args.slug}): add YouTube explainer and Shorts video links`;
+    const bodyLines = [
+      '## Summary',
+      `- \`_reports/${args.slug}.md\` のフロントマターに公開済みの YouTube 動画リンクを追加しました。`,
+    ];
+    if (args.overviewId) {
+      bodyLines.push(`  - 解説動画 (16:9): https://youtu.be/${args.overviewId}`);
+    }
+    if (args.shortsId) {
+      bodyLines.push(`  - Shorts (9:16): https://youtu.be/${args.shortsId}`);
+    }
+    const prBody = bodyLines.join('\n');
+
+    runCmd('git', ['commit', '-m', prTitle], repoDir);
+    runCmd('git', ['push', '-u', 'origin', branch, '--force-with-lease'], repoDir);
+
+    if (args.noMerge) {
+      const prUrl = runCmd(
+        'gh',
+        [
+          'pr',
+          'create',
+          '--repo',
+          args.reportRepo,
+          '--base',
+          'main',
+          '--head',
+          branch,
+          '--title',
+          prTitle,
+          '--body',
+          prBody,
+        ],
+        repoDir,
+      );
+      console.log(`[upload-pair] Created report PR (--no-merge): ${prUrl}`);
+      return;
+    }
+
+    const {code} = await runNodeScript(
+      PR_AUTO_MERGE_SCRIPT,
+      [
+        '--create',
+        '--repo',
+        args.reportRepo,
+        '--base',
+        'main',
+        '--head',
+        branch,
+        '--title',
+        prTitle,
+        '--body',
+        prBody,
+      ],
+      repoDir,
+    );
+    if (code !== 0) {
+      throw new Error(`Report PR auto-merge failed (exit ${code}).`);
+    }
+  } finally {
+    if (tempDir && fs.existsSync(tempDir)) {
+      fs.rmSync(tempDir, {recursive: true, force: true});
+    }
+  }
 }
 
 async function runPairUpload(args) {
@@ -381,7 +586,6 @@ async function runPairUpload(args) {
     });
   }
 
-  // Pre-flight thumbnail optimization before starting any upload
   for (const job of jobs) {
     if (job.rawThumb) {
       job.thumbnail = ensureYoutubeJpeg(job.rawThumb, {
@@ -414,7 +618,7 @@ async function runPairUpload(args) {
     if (args.channelId) cli.push('--channel-id', args.channelId);
     if (args.dryRun) cli.push('--dry-run');
 
-    const {code, output} = await runUploadScript(cli);
+    const {code, output} = await runNodeScript(UPLOAD_SCRIPT, cli);
     if (code !== 0) {
       throw new Error(`Upload failed for ${job.kind} (exit ${code}).`);
     }
@@ -435,6 +639,10 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     printUsage();
+    return;
+  }
+  if (args.postPublish) {
+    await runPostPublish(args);
     return;
   }
   if (args.syncPlaylists) {
