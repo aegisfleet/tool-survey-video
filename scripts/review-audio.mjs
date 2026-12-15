@@ -462,6 +462,8 @@ export const reviewRenderedVideo = (
     };
   }
   const {durationSec, gaps} = detectSilences(videoPath, {noiseDb, minSilenceSec});
+  const hardDropoutDb = Math.min(noiseDb - 7, -42);
+  const hardSilence = detectSilences(videoPath, {noiseDb: hardDropoutDb, minSilenceSec});
   const volume = detectVolume(videoPath);
   const stats = detectAudioStats(videoPath);
   const clicks = detectDigitalClicks(videoPath);
@@ -470,14 +472,31 @@ export const reviewRenderedVideo = (
   errors.push(...checkMediaContainerIntegrity(videoPath));
 
   const unexpectedGaps = [];
-  for (const g of gaps) {
+  for (const g of hardSilence.gaps) {
     const inStartFade = g.end <= startMarginSec;
     const inEndFade = g.start >= Math.max(0, durationSec - endMarginSec);
     if (inStartFade || inEndFade) continue;
     unexpectedGaps.push(g);
     errors.push(
-      `BGM dropout / silence at ${formatTimestamp(g.start)}-${formatTimestamp(g.end)} (${g.duration.toFixed(2)}s <= ${noiseDb}dB)`,
+      `BGM dropout / hard silence at ${formatTimestamp(g.start)}-${formatTimestamp(g.end)} (${g.duration.toFixed(2)}s <= ${hardDropoutDb}dB)`,
     );
+  }
+  for (const g of gaps) {
+    const inStartFade = g.end <= startMarginSec;
+    const inEndFade = g.start >= Math.max(0, durationSec - endMarginSec);
+    if (inStartFade || inEndFade) continue;
+    const overlapsHard = unexpectedGaps.some((h) => g.start < h.end && h.start < g.end);
+    if (overlapsHard) continue;
+    if (g.duration >= 0.6) {
+      unexpectedGaps.push(g);
+      errors.push(
+        `Extended quiet window at ${formatTimestamp(g.start)}-${formatTimestamp(g.end)} (${g.duration.toFixed(2)}s <= ${noiseDb}dB)`,
+      );
+    } else {
+      warnings.push(
+        `Brief BGM dip at ${formatTimestamp(g.start)}-${formatTimestamp(g.end)} (${g.duration.toFixed(2)}s <= ${noiseDb}dB)`,
+      );
+    }
   }
 
   if (volume.meanDb == null) {
@@ -509,6 +528,182 @@ export const reviewRenderedVideo = (
   };
 };
 
+const median = (nums) => {
+  if (nums.length === 0) return null;
+  const sorted = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+
+/**
+ * Cross-clip consistency review for all TTS voice clips referenced in a props JSON.
+ * Catches:
+ *   - Per-clip signal defects (clipping, DC offset, digital clicks, missing files)
+ *   - Duration mismatch between props.durationSec and actual WAV duration (> 0.20s)
+ *   - Per-speaker loudness outliers (> 3.0 dB from speaker median) & inter-speaker imbalance (> 3.0 dB)
+ *   - Speaking-pace anomalies (chars/sec too slow = low energy/silence; too fast = skipped text/wrong file)
+ *   - Excessive leading (> 0.60s) or trailing (> 0.80s) silence inside a clip
+ */
+export const reviewPropsVoices = (
+  propsPath,
+  {
+    maxDurationDriftSec = 0.2,
+    maxSpeakerSpreadDb = 3.0,
+    warnSpeakerSpreadDb = 2.2,
+    maxInterSpeakerGapDb = 3.0,
+    minCharsPerSec = 3.8,
+    maxCharsPerSec = 11.5,
+    maxLeadingSilenceSec = 0.6,
+    maxTrailingSilenceSec = 0.8,
+  } = {},
+) => {
+  const propsAbs = path.resolve(propsPath);
+  const propsDir = path.dirname(propsAbs);
+  const props = JSON.parse(fs.readFileSync(propsAbs, 'utf8'));
+  const resolveAudio = (p) => (path.isAbsolute(p) ? p : path.resolve(propsDir, p));
+
+  const entries = [];
+  if (props.scenes?.opener?.audioFile) {
+    entries.push({
+      id: 'opener',
+      speaker: 'opener',
+      text: `${props.scenes.opener.ngQuestion ?? ''} ${props.scenes.opener.okConclusion ?? ''}`.trim(),
+      declaredDur: props.scenes.opener.durationSec,
+      audioPath: resolveAudio(props.scenes.opener.audioFile),
+      skipPaceCheck: true,
+    });
+  }
+  const sceneKeys = ['intro', 'hook', 'problem', 'features', 'quickstart', 'evaluation', 'closing'];
+  for (const sk of sceneKeys) {
+    const dialogue = props.scenes?.[sk]?.dialogue;
+    if (!Array.isArray(dialogue)) continue;
+    dialogue.forEach((line, idx) => {
+      if (line?.audioFile) {
+        entries.push({
+          id: `${sk}[${idx}]`,
+          speaker: line.speaker ?? 'unknown',
+          text: line.text ?? '',
+          declaredDur: line.durationSec,
+          audioPath: resolveAudio(line.audioFile),
+          skipPaceCheck: false,
+        });
+      }
+      if (line?.shortsAudioFile) {
+        entries.push({
+          id: `${sk}[${idx}].shorts`,
+          speaker: line.speaker ?? 'unknown',
+          text: line.shortsText ?? line.text ?? '',
+          declaredDur: line.shortsDurationSec ?? line.durationSec,
+          audioPath: resolveAudio(line.shortsAudioFile),
+          skipPaceCheck: false,
+        });
+      }
+    });
+  }
+
+  const errors = [];
+  const warnings = [];
+  const rows = [];
+
+  for (const entry of entries) {
+    const res = reviewVoiceAsset(entry.audioPath);
+    const clipErrors = [...res.errors];
+    const clipWarnings = [...res.warnings];
+
+    if (res.durationSec > 0 && typeof entry.declaredDur === 'number') {
+      const drift = Math.abs(res.durationSec - entry.declaredDur);
+      if (drift > maxDurationDriftSec) {
+        clipErrors.push(
+          `${entry.id} durationSec mismatch: props=${entry.declaredDur}s vs actual=${res.durationSec.toFixed(2)}s (drift ${drift.toFixed(2)}s > ${maxDurationDriftSec}s)`,
+        );
+      }
+    }
+
+    const cleanChars = entry.text.replace(/[\s、。！？!?「」『』（）()・—…,.]/g, '').length;
+    const charsPerSec =
+      !entry.skipPaceCheck && res.durationSec > 0 && cleanChars >= 8
+        ? cleanChars / res.durationSec
+        : null;
+    if (charsPerSec != null) {
+      if (charsPerSec < minCharsPerSec) {
+        clipWarnings.push(
+          `${entry.id} unusually slow speaking pace (${charsPerSec.toFixed(1)} chars/s < ${minCharsPerSec}; check for low vocal energy or long internal pause)`,
+        );
+      } else if (charsPerSec > maxCharsPerSec) {
+        clipErrors.push(
+          `${entry.id} unusually fast speaking pace (${charsPerSec.toFixed(1)} chars/s > ${maxCharsPerSec}; check for skipped text or mismatched audio file)`,
+        );
+      }
+    }
+
+    if (fs.existsSync(entry.audioPath) && res.durationSec > 0) {
+      const {gaps} = detectSilences(entry.audioPath, {noiseDb: -45, minSilenceSec: 0.25});
+      for (const g of gaps) {
+        if (g.start < 0.08 && g.duration > maxLeadingSilenceSec) {
+          clipWarnings.push(
+            `${entry.id} has ${g.duration.toFixed(2)}s leading silence (> ${maxLeadingSilenceSec}s; run npm run audio:normalize)`,
+          );
+        } else if (g.end > res.durationSec - 0.08 && g.duration > maxTrailingSilenceSec) {
+          clipWarnings.push(
+            `${entry.id} has ${g.duration.toFixed(2)}s trailing silence (> ${maxTrailingSilenceSec}s; run npm run audio:normalize)`,
+          );
+        }
+      }
+    }
+
+    rows.push({
+      id: entry.id,
+      speaker: entry.speaker,
+      file: path.basename(entry.audioPath),
+      durationSec: res.durationSec,
+      charsPerSec,
+      meanDb: res.volume.meanDb,
+      peakDb: res.stats.peakDb,
+      errors: clipErrors,
+      warnings: clipWarnings,
+    });
+  }
+
+  // Per-speaker loudness consistency & inter-speaker balance
+  const speakerMedians = {};
+  for (const sp of ['lead', 'junior']) {
+    const vals = rows.filter((r) => r.speaker === sp && r.meanDb != null).map((r) => r.meanDb);
+    const med = median(vals);
+    if (med != null) {
+      speakerMedians[sp] = med;
+      for (const r of rows) {
+        if (r.speaker !== sp || r.meanDb == null) continue;
+        const delta = r.meanDb - med;
+        if (Math.abs(delta) > maxSpeakerSpreadDb) {
+          r.errors.push(
+            `${r.id} (${sp}) loudness outlier: mean=${r.meanDb.toFixed(1)} dB vs ${sp} median ${med.toFixed(1)} dB (${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB, max ±${maxSpeakerSpreadDb} dB)`,
+          );
+        } else if (Math.abs(delta) > warnSpeakerSpreadDb) {
+          r.warnings.push(
+            `${r.id} (${sp}) loudness drift: mean=${r.meanDb.toFixed(1)} dB vs ${sp} median ${med.toFixed(1)} dB (${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB)`,
+          );
+        }
+      }
+    }
+  }
+
+  if (speakerMedians.lead != null && speakerMedians.junior != null) {
+    const gap = Math.abs(speakerMedians.lead - speakerMedians.junior);
+    if (gap > maxInterSpeakerGapDb) {
+      errors.push(
+        `Inter-speaker volume imbalance: lead median=${speakerMedians.lead.toFixed(1)} dB vs junior median=${speakerMedians.junior.toFixed(1)} dB (gap ${gap.toFixed(1)} dB > ${maxInterSpeakerGapDb} dB). Run "npm run audio:normalize -- --props ${path.basename(propsAbs)} --update-props" or regenerate low-energy clips.`,
+      );
+    }
+  }
+
+  for (const r of rows) {
+    errors.push(...r.errors);
+    warnings.push(...r.warnings);
+  }
+
+  return {ok: errors.length === 0, errors, warnings, rows, speakerMedians};
+};
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const args = process.argv.slice(2);
@@ -518,15 +713,17 @@ if (isMain) {
   };
   const bgmArg = getArg('bgm');
   const voiceArg = getArg('voice');
+  const propsArg = getArg('props');
   const videoArg = getArg('video');
   const noiseDbArg = getArg('noise-db');
   const minSilenceArg = getArg('min-silence-sec');
 
-  if (!bgmArg && !voiceArg && !videoArg) {
+  if (!bgmArg && !voiceArg && !propsArg && !videoArg) {
     console.error(
       'Usage:\n' +
         '  node scripts/review-audio.mjs --bgm <path/to/bgm.mp3> [--noise-db -45] [--min-silence-sec 0.35]\n' +
         '  node scripts/review-audio.mjs --voice <path/to/clip.wav | dir>\n' +
+        '  node scripts/review-audio.mjs --props <path/to/props.json>\n' +
         '  node scripts/review-audio.mjs --video <path/to/video.mp4> [--noise-db -35] [--min-silence-sec 0.35]',
     );
     process.exit(1);
@@ -583,12 +780,50 @@ if (isMain) {
     }
   }
 
+  if (propsArg) {
+    const propsAbs = path.resolve(propsArg);
+    const res = reviewPropsVoices(propsAbs);
+    console.log(
+      `\n[audio-review] Voice Consistency Matrix for ${path.basename(propsAbs)} (${res.rows.length} clips):`,
+    );
+    console.log('  Clip                 Speaker  Dur     Pace      Mean dB   Peak dB   Status');
+    for (const r of res.rows) {
+      const pace = r.charsPerSec != null ? `${r.charsPerSec.toFixed(1)} c/s` : '   -    ';
+      const mean = r.meanDb != null ? `${r.meanDb.toFixed(1)} dB` : '   ?   ';
+      const peak = r.peakDb != null ? `${r.peakDb.toFixed(1)} dB` : '   ?   ';
+      const status = r.errors.length > 0 ? 'FAIL' : r.warnings.length > 0 ? 'WARN' : 'OK';
+      console.log(
+        `  ${r.id.padEnd(20)} ${r.speaker.padEnd(8)} ${`${r.durationSec.toFixed(2)}s`.padEnd(7)} ${pace.padEnd(9)} ${mean.padEnd(9)} ${peak.padEnd(9)} ${status}`,
+      );
+    }
+    if (res.speakerMedians.lead != null || res.speakerMedians.junior != null) {
+      console.log(
+        `  Speaker medians: lead=${res.speakerMedians.lead?.toFixed(1) ?? '?'} dB | junior=${res.speakerMedians.junior?.toFixed(1) ?? '?'} dB`,
+      );
+    }
+    for (const w of res.warnings) {
+      console.warn(`[audio-review WARN] ${w}`);
+    }
+    if (res.ok) {
+      console.log(
+        `[audio-review PASS] Props ${path.basename(propsAbs)} (${res.rows.length} clips passed loudness, pace, duration, and signal checks)`,
+      );
+    } else {
+      failed = true;
+      console.error(`[audio-review FAIL] Props ${path.basename(propsAbs)}:`);
+      for (const e of res.errors) console.error(`  - ${e}`);
+    }
+  }
+
   if (videoArg) {
     const vidAbs = path.resolve(videoArg);
     const res = reviewRenderedVideo(vidAbs, {
       ...(noiseDbArg ? {noiseDb: Number(noiseDbArg)} : {}),
       ...(minSilenceArg ? {minSilenceSec: Number(minSilenceArg)} : {}),
     });
+    for (const w of res.warnings) {
+      console.warn(`[audio-review WARN] ${w}`);
+    }
     if (res.ok) {
       console.log(
         `[audio-review PASS] Video ${path.basename(vidAbs)} (${formatTimestamp(res.durationSec)}, mean=${res.volume.meanDb?.toFixed(1) ?? '?'} dB, peak=${res.stats.peakDb?.toFixed(1) ?? '?'} dB, 0 BGM dropouts / clipping / clicks)`,

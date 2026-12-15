@@ -114,6 +114,7 @@ def main() -> int:
     parser.add_argument("--no-resume", action="store_true", help="Do not skip valid existing outputs")
     parser.add_argument("--cpu-only", action="store_true", help="Skip GPU tier and use CPU High-RAM directly")
     parser.add_argument("--max-attempts", type=int, default=2, help="Max attempts per compute tier (default: 2)")
+    parser.add_argument("--skip-voice-review", action="store_true", help="Skip pre-render cross-clip voice consistency check")
     args = parser.parse_args()
 
     props_path = Path(args.props).resolve()
@@ -123,12 +124,21 @@ def main() -> int:
 
     all_jobs = build_jobs(args)
 
-    # 1. Pre-flight props validation
-    print(f"[resilient 1/4] Validating {props_path.name}...", flush=True)
+    # 1. Pre-flight props & voice consistency validation (before Colab GPU allocation)
+    print(f"[resilient 1/4] Validating {props_path.name} & voice consistency...", flush=True)
     rc, _ = run_step(["node", "scripts/validate-props.mjs", str(props_path)])
     if rc != 0:
         print("[resilient] Aborting before Colab allocation due to props validation error.", file=sys.stderr)
         return rc
+    if not args.skip_voice_review:
+        rc, _ = run_step(["node", "scripts/review-audio.mjs", "--props", str(props_path)])
+        if rc != 0:
+            print(
+                "[resilient] Aborting before Colab allocation due to pre-render voice consistency failure. "
+                "Run `npm run audio:normalize -- --props <props.json> --update-props` or regenerate flagged clips.",
+                file=sys.stderr,
+            )
+            return rc
 
     tiers: list[tuple[str, list[str]]] = []
     if not args.cpu_only:
