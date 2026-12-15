@@ -9,7 +9,9 @@ import type {
   DiagramIconKind,
   DiagramNode,
   FlowDiagramSpec,
+  FrameSeekDiagramSpec,
   KpiItem,
+  SplitPipelineSpec,
   UiSpotlightSpec,
 } from '../types';
 
@@ -175,6 +177,42 @@ export const DiagramIcon: React.FC<{
         <svg aria-hidden="true" {...common}>
           <rect x="3" y="4" width="18" height="16" rx="2.5" />
           <path d="M7 10l3 2.5-3 2.5M12 15h5" />
+        </svg>
+      );
+    case 'bot':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <rect x="4" y="7" width="16" height="12" rx="3" />
+          <path d="M12 3v4M9 13h.01M15 13h.01M9 16.5h6" />
+        </svg>
+      );
+    case 'film':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" />
+        </svg>
+      );
+    case 'html':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <path d="M4 7l-2.5 5L4 17M20 7l2.5 5L20 17" />
+          <path d="M9 16l6-8" />
+        </svg>
+      );
+    case 'git-pr':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <circle cx="6" cy="6" r="2.5" />
+          <circle cx="6" cy="18" r="2.5" />
+          <circle cx="18" cy="18" r="2.5" />
+          <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3.5" />
+        </svg>
+      );
+    case 'play':
+      return (
+        <svg aria-hidden="true" {...common}>
+          <polygon points="7,5 19,12 7,19" fill={color} stroke="none" />
         </svg>
       );
     default:
@@ -1661,6 +1699,40 @@ export const AnimatedArchitectureDiagram: React.FC<{
   const groupBoxX = padX;
   const groupBoxW = W - padX * 2;
 
+  // Optional subtle pan/zoom toward active highlighted nodes
+  let bodyTransform: string | undefined;
+  const enableZoom = spec.zoomToActive !== false;
+  if (enableZoom && hasNodeFilter && step?.nodes && step.nodes.length < nodeBoxes.size) {
+    let sumX = 0;
+    let sumY = 0;
+    let count = 0;
+    for (const nid of step.nodes) {
+      const b = nodeBoxes.get(nid);
+      if (b) {
+        sumX += b.x + b.w / 2;
+        sumY += b.y + b.h / 2;
+        count += 1;
+      }
+    }
+    if (count > 0) {
+      const cx = sumX / count;
+      const cy = sumY / count;
+      const zoomProg = spring({
+        frame: Math.max(0, frame - startFrame),
+        fps,
+        config: {damping: 20, stiffness: 140},
+        durationInFrames: 18,
+      });
+      const targetScale = compact ? 1.045 : 1.035;
+      const s = interpolate(zoomProg, [0, 1], [1, targetScale]);
+      const rawTx = (W / 2 - cx) * (s - 1) * 0.7;
+      const rawTy = (H / 2 - cy) * (s - 1) * 0.7;
+      const tx = Math.max(-22, Math.min(22, rawTx));
+      const ty = Math.max(-14, Math.min(14, rawTy));
+      bodyTransform = `translate(${(W / 2 + tx).toFixed(1)}, ${(H / 2 + ty).toFixed(1)}) scale(${s.toFixed(4)}) translate(${(-W / 2).toFixed(1)}, ${(-H / 2).toFixed(1)})`;
+    }
+  }
+
   return (
     <div
       style={{
@@ -1749,331 +1821,1102 @@ export const AnimatedArchitectureDiagram: React.FC<{
           </g>
         ) : null}
 
-        {/* Optional GroupBox (e.g. Android App Sandbox boundary) */}
-        {hasGroupBox && spec.groupBox ? (
-          <g>
-            <rect
-              x={groupBoxX}
-              y={groupBoxY}
-              width={groupBoxW}
-              height={groupBoxH}
-              rx="16"
-              fill={groupLit ? 'rgba(52, 211, 153, 0.08)' : 'rgba(15, 23, 42, 0.35)'}
-              stroke={groupLit ? groupPalette.icon : groupPalette.border}
-              strokeWidth={groupLit ? 3 : 1.8}
-              strokeDasharray="10 6"
-            />
-            <rect
-              x={groupBoxX + 14}
-              y={groupBoxY - 11}
-              width={Math.min(groupBoxW - 28, spec.groupBox.label.length * 14 + 28)}
-              height="24"
-              rx="8"
-              fill="#0E131D"
-              stroke={groupLit ? groupPalette.icon : groupPalette.border}
-              strokeWidth="1.5"
-            />
-            <text
-              x={groupBoxX + 26}
-              y={groupBoxY + 5}
-              fill={groupLit ? '#A7F3D0' : groupPalette.icon}
-              fontFamily={THEME.fontFamily}
-              fontSize="14"
-              fontWeight={800}
-            >
-              {spec.groupBox.label}
-            </text>
-          </g>
-        ) : null}
+        <g transform={bodyTransform}>
+          {/* Optional GroupBox (e.g. Android App Sandbox boundary) */}
+          {hasGroupBox && spec.groupBox ? (
+            <g>
+              <rect
+                x={groupBoxX}
+                y={groupBoxY}
+                width={groupBoxW}
+                height={groupBoxH}
+                rx="16"
+                fill={groupLit ? 'rgba(52, 211, 153, 0.08)' : 'rgba(15, 23, 42, 0.35)'}
+                stroke={groupLit ? groupPalette.icon : groupPalette.border}
+                strokeWidth={groupLit ? 3 : 1.8}
+                strokeDasharray="10 6"
+              />
+              <rect
+                x={groupBoxX + 14}
+                y={groupBoxY - 11}
+                width={Math.min(groupBoxW - 28, spec.groupBox.label.length * 14 + 28)}
+                height="24"
+                rx="8"
+                fill="#0E131D"
+                stroke={groupLit ? groupPalette.icon : groupPalette.border}
+                strokeWidth="1.5"
+              />
+              <text
+                x={groupBoxX + 26}
+                y={groupBoxY + 5}
+                fill={groupLit ? '#A7F3D0' : groupPalette.icon}
+                fontFamily={THEME.fontFamily}
+                fontSize="14"
+                fontWeight={800}
+              >
+                {spec.groupBox.label}
+              </text>
+            </g>
+          ) : null}
 
-        {/* Layer labels */}
-        {layers.map((layer, li) => {
-          const y = layerYs[li];
-          const pal = TONE_PALETTE[layer.tone ?? 'sky'];
-          if (compact) {
+          {/* Layer labels */}
+          {layers.map((layer, li) => {
+            const y = layerYs[li];
+            const pal = TONE_PALETTE[layer.tone ?? 'sky'];
+            if (compact) {
+              return (
+                <g key={layer.id}>
+                  <text
+                    x={nodeAreaX}
+                    y={y + 13}
+                    fill={pal.icon}
+                    fontFamily={THEME.fontFamily}
+                    fontSize="14"
+                    fontWeight={800}
+                    opacity={0.92}
+                  >
+                    {layer.label}
+                  </text>
+                </g>
+              );
+            }
             return (
               <g key={layer.id}>
+                <rect
+                  x={padX + (hasGroupBox ? 14 : 0) + leftChannelW}
+                  y={y}
+                  width={layerLabelW - 14}
+                  height={rowH}
+                  rx="12"
+                  fill="rgba(22, 27, 39, 0.78)"
+                  stroke={pal.border}
+                  strokeWidth="1.2"
+                  opacity={0.92}
+                />
                 <text
-                  x={nodeAreaX}
-                  y={y + 13}
+                  x={padX + (hasGroupBox ? 14 : 0) + leftChannelW + (layerLabelW - 14) / 2}
+                  y={y + rowH / 2 + 6}
+                  textAnchor="middle"
                   fill={pal.icon}
                   fontFamily={THEME.fontFamily}
-                  fontSize="14"
+                  fontSize="16"
                   fontWeight={800}
-                  opacity={0.92}
                 >
                   {layer.label}
                 </text>
               </g>
             );
-          }
-          return (
-            <g key={layer.id}>
-              <rect
-                x={padX + (hasGroupBox ? 14 : 0) + leftChannelW}
-                y={y}
-                width={layerLabelW - 14}
-                height={rowH}
-                rx="12"
-                fill="rgba(22, 27, 39, 0.78)"
-                stroke={pal.border}
-                strokeWidth="1.2"
-                opacity={0.92}
-              />
-              <text
-                x={padX + (hasGroupBox ? 14 : 0) + leftChannelW + (layerLabelW - 14) / 2}
-                y={y + rowH / 2 + 6}
-                textAnchor="middle"
-                fill={pal.icon}
-                fontFamily={THEME.fontFamily}
-                fontSize="16"
-                fontWeight={800}
-              >
-                {layer.label}
-              </text>
-            </g>
-          );
-        })}
+          })}
 
-        {/* Edges (drawn below nodes or with clear gap routing + animated packets) */}
-        {spec.edges.map((edge, ei) => {
-          const fromBox = nodeBoxes.get(edge.from);
-          const toBox = nodeBoxes.get(edge.to);
-          if (!fromBox || !toBox) return null;
+          {/* Edges (drawn below nodes or with clear gap routing + animated packets) */}
+          {spec.edges.map((edge, ei) => {
+            const fromBox = nodeBoxes.get(edge.from);
+            const toBox = nodeBoxes.get(edge.to);
+            if (!fromBox || !toBox) return null;
 
-          const edgeKey = edge.id ?? `${edge.from}->${edge.to}`;
-          const active = isEdgeActive(edgeKey, edge.from, edge.to);
-          const toneKey = edge.tone ?? fromBox.tone;
-          const pal = TONE_PALETTE[toneKey];
+            const edgeKey = edge.id ?? `${edge.from}->${edge.to}`;
+            const active = isEdgeActive(edgeKey, edge.from, edge.to);
+            const toneKey = edge.tone ?? fromBox.tone;
+            const pal = TONE_PALETTE[toneKey];
 
-          const sameLayer = fromBox.layerIdx === toBox.layerIdx;
-          const layerDelta = Math.abs(toBox.layerIdx - fromBox.layerIdx);
+            const sameLayer = fromBox.layerIdx === toBox.layerIdx;
+            const layerDelta = Math.abs(toBox.layerIdx - fromBox.layerIdx);
 
-          let d = '';
-          let labelPos: [number, number] = [0, 0];
-          let packetPos: [number, number] = [0, 0];
-          let reversePos: [number, number] = [0, 0];
+            let d = '';
+            let labelPos: [number, number] = [0, 0];
+            let packetPos: [number, number] = [0, 0];
+            let reversePos: [number, number] = [0, 0];
 
-          if (sameLayer) {
-            const leftToRight = fromBox.x < toBox.x;
-            const x1 = leftToRight ? fromBox.x + fromBox.w : fromBox.x;
-            const x2 = leftToRight ? toBox.x : toBox.x + toBox.w;
-            const y = fromBox.y + fromBox.h / 2;
-            d = `M ${x1} ${y} L ${x2} ${y}`;
-            labelPos = [(x1 + x2) / 2, y - 14];
-            packetPos = polylinePoint(
-              [
-                [x1, y],
-                [x2, y],
-              ],
-              packetPhase,
-            );
-            reversePos = polylinePoint(
-              [
-                [x1, y],
-                [x2, y],
-              ],
-              reversePhase,
-            );
-          } else if (layerDelta > 1) {
-            // Skip-layer routing along dedicated left channel so it never crosses middle nodes
-            const chX = padX + (hasGroupBox ? 10 : 4) + 12 + (ei % 2) * 8;
-            const y1 = fromBox.y + fromBox.h / 2;
-            const y2 = toBox.y + toBox.h / 2;
-            const pts: Array<[number, number]> = [
-              [fromBox.x, y1],
-              [chX, y1],
-              [chX, y2],
-              [toBox.x, y2],
-            ];
-            d = `M ${pts[0][0]} ${pts[0][1]} L ${pts[1][0]} ${pts[1][1]} L ${pts[2][0]} ${pts[2][1]} L ${pts[3][0]} ${pts[3][1]}`;
-            labelPos = [chX + 76, (y1 + y2) / 2];
-            packetPos = polylinePoint(pts, packetPhase);
-            reversePos = polylinePoint(pts, reversePhase);
-          } else {
-            // Adjacent layer vertical/curved connector with port spread
-            const outIdx = outSeen.get(edge.from) ?? 0;
-            outSeen.set(edge.from, outIdx + 1);
-            const outTot = outCounts.get(edge.from) ?? 1;
-            const outFrac = (outIdx + 1) / (outTot + 1);
+            if (sameLayer) {
+              const leftToRight = fromBox.x < toBox.x;
+              const x1 = leftToRight ? fromBox.x + fromBox.w : fromBox.x;
+              const x2 = leftToRight ? toBox.x : toBox.x + toBox.w;
+              const y = fromBox.y + fromBox.h / 2;
+              d = `M ${x1} ${y} L ${x2} ${y}`;
+              labelPos = [(x1 + x2) / 2, y - 14];
+              packetPos = polylinePoint(
+                [
+                  [x1, y],
+                  [x2, y],
+                ],
+                packetPhase,
+              );
+              reversePos = polylinePoint(
+                [
+                  [x1, y],
+                  [x2, y],
+                ],
+                reversePhase,
+              );
+            } else if (layerDelta > 1) {
+              // Skip-layer routing along dedicated left channel so it never crosses middle nodes
+              const chX = padX + (hasGroupBox ? 10 : 4) + 12 + (ei % 2) * 8;
+              const y1 = fromBox.y + fromBox.h / 2;
+              const y2 = toBox.y + toBox.h / 2;
+              const pts: Array<[number, number]> = [
+                [fromBox.x, y1],
+                [chX, y1],
+                [chX, y2],
+                [toBox.x, y2],
+              ];
+              d = `M ${pts[0][0]} ${pts[0][1]} L ${pts[1][0]} ${pts[1][1]} L ${pts[2][0]} ${pts[2][1]} L ${pts[3][0]} ${pts[3][1]}`;
+              labelPos = [chX + 76, (y1 + y2) / 2];
+              packetPos = polylinePoint(pts, packetPhase);
+              reversePos = polylinePoint(pts, reversePhase);
+            } else {
+              // Adjacent layer vertical/curved connector with port spread
+              const outIdx = outSeen.get(edge.from) ?? 0;
+              outSeen.set(edge.from, outIdx + 1);
+              const outTot = outCounts.get(edge.from) ?? 1;
+              const outFrac = (outIdx + 1) / (outTot + 1);
 
-            const inIdx = inSeen.get(edge.to) ?? 0;
-            inSeen.set(edge.to, inIdx + 1);
-            const inTot = inCounts.get(edge.to) ?? 1;
-            const inFrac = (inIdx + 1) / (inTot + 1);
+              const inIdx = inSeen.get(edge.to) ?? 0;
+              inSeen.set(edge.to, inIdx + 1);
+              const inTot = inCounts.get(edge.to) ?? 1;
+              const inFrac = (inIdx + 1) / (inTot + 1);
 
-            const x1 = fromBox.x + fromBox.w * outFrac;
-            const y1 = fromBox.y + fromBox.h;
-            const x2 = toBox.x + toBox.w * inFrac;
-            const y2 = toBox.y;
-            const midY = (y1 + y2) / 2;
-            const p0: [number, number] = [x1, y1];
-            const p1: [number, number] = [x1, midY];
-            const p2: [number, number] = [x2, midY];
-            const p3: [number, number] = [x2, y2];
-            d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
-            labelPos = cubicPoint(p0, p1, p2, p3, 0.5);
-            packetPos = cubicPoint(p0, p1, p2, p3, packetPhase);
-            reversePos = cubicPoint(p0, p1, p2, p3, reversePhase);
-          }
-
-          return (
-            <g key={edgeKey} opacity={active ? 1 : 0.22}>
-              {/* Outer glow stroke on active edges */}
-              {active ? (
-                <path d={d} fill="none" stroke={pal.glow} strokeWidth={7} strokeLinecap="round" />
-              ) : null}
-              <path
-                d={d}
-                fill="none"
-                stroke={pal.icon}
-                strokeWidth={active ? 3 : 2}
-                strokeDasharray={edge.dashed ? '7 5' : undefined}
-                markerEnd={`url(#arch-arrow-${toneKey})`}
-                markerStart={edge.bidirectional ? `url(#arch-arrow-${toneKey})` : undefined}
-              />
-
-              {/* Animated traveling data packet */}
-              {active ? (
-                <>
-                  <circle cx={packetPos[0]} cy={packetPos[1]} r={11} fill={pal.glow} />
-                  <circle cx={packetPos[0]} cy={packetPos[1]} r={5} fill="#FFFFFF" />
-                  {edge.bidirectional ? (
-                    <>
-                      <circle cx={reversePos[0]} cy={reversePos[1]} r={10} fill={pal.glow} />
-                      <circle cx={reversePos[0]} cy={reversePos[1]} r={4.5} fill="#FFFFFF" />
-                    </>
-                  ) : null}
-                </>
-              ) : null}
-
-              {/* Edge label pill */}
-              {edge.label ? (
-                <g transform={`translate(${labelPos[0]}, ${labelPos[1]})`}>
-                  <rect
-                    x={-(edge.label.length * (compact ? 6.4 : 6.8) + 14)}
-                    y={-11}
-                    width={edge.label.length * (compact ? 12.8 : 13.6) + 28}
-                    height={22}
-                    rx={11}
-                    fill="#0D111A"
-                    stroke={active ? pal.icon : THEME.border}
-                    strokeWidth={active ? 1.4 : 1}
-                  />
-                  <text
-                    x="0"
-                    y="4.5"
-                    textAnchor="middle"
-                    fill={active ? '#F8FAFC' : THEME.textSecondary}
-                    fontFamily={THEME.monoFamily}
-                    fontSize={compact ? 12 : 13}
-                    fontWeight={700}
-                  >
-                    {edge.label}
-                  </text>
-                </g>
-              ) : null}
-            </g>
-          );
-        })}
-
-        {/* Layer Nodes */}
-        {layers.map((layer, li) =>
-          layer.nodes.map((node, ni) => {
-            const box = nodeBoxes.get(node.id);
-            if (!box) return null;
-            const pal = TONE_PALETTE[box.tone];
-            const active = isNodeActive(node.id);
-            const enter = spring({
-              frame: Math.max(0, frame - (startFrame + li * 4 + ni * 2)),
-              fps,
-              config: {damping: 16, stiffness: 220},
-              durationInFrames: 14,
-            });
-            const iconBoxSize = compact ? 38 : 42;
-            const iconX = box.x + 12;
-            const iconY = box.y + (box.h - iconBoxSize) / 2;
-            const textX = iconX + iconBoxSize + 12;
+              const x1 = fromBox.x + fromBox.w * outFrac;
+              const y1 = fromBox.y + fromBox.h;
+              const x2 = toBox.x + toBox.w * inFrac;
+              const y2 = toBox.y;
+              const midY = (y1 + y2) / 2;
+              const p0: [number, number] = [x1, y1];
+              const p1: [number, number] = [x1, midY];
+              const p2: [number, number] = [x2, midY];
+              const p3: [number, number] = [x2, y2];
+              d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+              labelPos = cubicPoint(p0, p1, p2, p3, 0.5);
+              packetPos = cubicPoint(p0, p1, p2, p3, packetPhase);
+              reversePos = cubicPoint(p0, p1, p2, p3, reversePhase);
+            }
 
             return (
-              <g
-                key={node.id}
-                opacity={interpolate(enter, [0, 1], [0, active ? 1 : 0.34])}
-                transform={`translate(0, ${interpolate(enter, [0, 1], [10, 0])})`}
-              >
+              <g key={edgeKey} opacity={active ? 1 : 0.22}>
+                {/* Outer glow stroke on active edges */}
                 {active ? (
-                  <rect
-                    x={box.x - 2}
-                    y={box.y - 2}
-                    width={box.w + 4}
-                    height={box.h + 4}
-                    rx="15"
-                    fill="none"
-                    stroke={pal.glow}
-                    strokeWidth="5"
-                  />
+                  <path d={d} fill="none" stroke={pal.glow} strokeWidth={7} strokeLinecap="round" />
                 ) : null}
-                <rect
-                  x={box.x}
-                  y={box.y}
-                  width={box.w}
-                  height={box.h}
-                  rx="13"
-                  fill={active ? '#161C29' : '#0E121B'}
-                  stroke={active ? pal.icon : THEME.border}
-                  strokeWidth={active ? 2 : 1.2}
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={pal.icon}
+                  strokeWidth={active ? 3 : 2}
+                  strokeDasharray={edge.dashed ? '7 5' : undefined}
+                  markerEnd={`url(#arch-arrow-${toneKey})`}
+                  markerStart={edge.bidirectional ? `url(#arch-arrow-${toneKey})` : undefined}
                 />
-                {/* Icon chip */}
-                <rect
-                  x={iconX}
-                  y={iconY}
-                  width={iconBoxSize}
-                  height={iconBoxSize}
-                  rx="10"
-                  fill={pal.bg}
-                  stroke={pal.border}
-                  strokeWidth="1.2"
-                />
-                <foreignObject x={iconX} y={iconY} width={iconBoxSize} height={iconBoxSize}>
-                  <div
-                    style={{
-                      width: iconBoxSize,
-                      height: iconBoxSize,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <DiagramIcon kind={box.icon} size={compact ? 21 : 23} color={pal.icon} />
-                  </div>
-                </foreignObject>
-                {/* Node title & sublabel */}
-                <text
-                  x={textX}
-                  y={box.sublabel ? box.y + box.h / 2 - 4 : box.y + box.h / 2 + 7}
-                  fill={THEME.textPrimary}
-                  fontFamily={THEME.fontFamily}
-                  fontSize={compact ? 18 : 20}
-                  fontWeight={800}
-                >
-                  {box.label}
-                </text>
-                {box.sublabel ? (
-                  <text
-                    x={textX}
-                    y={box.y + box.h / 2 + 18}
-                    fill={THEME.textSecondary}
-                    fontFamily={THEME.fontFamily}
-                    fontSize={compact ? 13.5 : 14.5}
-                    fontWeight={600}
-                  >
-                    {box.sublabel}
-                  </text>
+
+                {/* Animated traveling data packet */}
+                {active ? (
+                  <>
+                    <circle cx={packetPos[0]} cy={packetPos[1]} r={11} fill={pal.glow} />
+                    <circle cx={packetPos[0]} cy={packetPos[1]} r={5} fill="#FFFFFF" />
+                    {edge.bidirectional ? (
+                      <>
+                        <circle cx={reversePos[0]} cy={reversePos[1]} r={10} fill={pal.glow} />
+                        <circle cx={reversePos[0]} cy={reversePos[1]} r={4.5} fill="#FFFFFF" />
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {/* Edge label pill */}
+                {edge.label ? (
+                  <g transform={`translate(${labelPos[0]}, ${labelPos[1]})`}>
+                    <rect
+                      x={-(edge.label.length * (compact ? 6.4 : 6.8) + 14)}
+                      y={-11}
+                      width={edge.label.length * (compact ? 12.8 : 13.6) + 28}
+                      height={22}
+                      rx={11}
+                      fill="#0D111A"
+                      stroke={active ? pal.icon : THEME.border}
+                      strokeWidth={active ? 1.4 : 1}
+                    />
+                    <text
+                      x="0"
+                      y="4.5"
+                      textAnchor="middle"
+                      fill={active ? '#F8FAFC' : THEME.textSecondary}
+                      fontFamily={THEME.monoFamily}
+                      fontSize={compact ? 12 : 13}
+                      fontWeight={700}
+                    >
+                      {edge.label}
+                    </text>
+                  </g>
                 ) : null}
               </g>
             );
-          }),
+          })}
+
+          {/* Layer Nodes */}
+          {layers.map((layer, li) =>
+            layer.nodes.map((node, ni) => {
+              const box = nodeBoxes.get(node.id);
+              if (!box) return null;
+              const pal = TONE_PALETTE[box.tone];
+              const active = isNodeActive(node.id);
+              const enter = spring({
+                frame: Math.max(0, frame - (startFrame + li * 4 + ni * 2)),
+                fps,
+                config: {damping: 16, stiffness: 220},
+                durationInFrames: 14,
+              });
+              const iconBoxSize = compact ? 38 : 42;
+              const iconX = box.x + 12;
+              const iconY = box.y + (box.h - iconBoxSize) / 2;
+              const textX = iconX + iconBoxSize + 12;
+
+              return (
+                <g
+                  key={node.id}
+                  opacity={interpolate(enter, [0, 1], [0, active ? 1 : 0.34])}
+                  transform={`translate(0, ${interpolate(enter, [0, 1], [10, 0])})`}
+                >
+                  {active ? (
+                    <rect
+                      x={box.x - 2}
+                      y={box.y - 2}
+                      width={box.w + 4}
+                      height={box.h + 4}
+                      rx="15"
+                      fill="none"
+                      stroke={pal.glow}
+                      strokeWidth="5"
+                    />
+                  ) : null}
+                  <rect
+                    x={box.x}
+                    y={box.y}
+                    width={box.w}
+                    height={box.h}
+                    rx="13"
+                    fill={active ? '#161C29' : '#0E121B'}
+                    stroke={active ? pal.icon : THEME.border}
+                    strokeWidth={active ? 2 : 1.2}
+                  />
+                  {/* Icon chip */}
+                  <rect
+                    x={iconX}
+                    y={iconY}
+                    width={iconBoxSize}
+                    height={iconBoxSize}
+                    rx="10"
+                    fill={pal.bg}
+                    stroke={pal.border}
+                    strokeWidth="1.2"
+                  />
+                  <foreignObject x={iconX} y={iconY} width={iconBoxSize} height={iconBoxSize}>
+                    <div
+                      style={{
+                        width: iconBoxSize,
+                        height: iconBoxSize,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <DiagramIcon kind={box.icon} size={compact ? 21 : 23} color={pal.icon} />
+                    </div>
+                  </foreignObject>
+                  {/* Node title & sublabel */}
+                  <text
+                    x={textX}
+                    y={box.sublabel ? box.y + box.h / 2 - 4 : box.y + box.h / 2 + 7}
+                    fill={THEME.textPrimary}
+                    fontFamily={THEME.fontFamily}
+                    fontSize={compact ? 18 : 20}
+                    fontWeight={800}
+                  >
+                    {box.label}
+                  </text>
+                  {box.sublabel ? (
+                    <text
+                      x={textX}
+                      y={box.y + box.h / 2 + 18}
+                      fill={THEME.textSecondary}
+                      fontFamily={THEME.fontFamily}
+                      fontSize={compact ? 13.5 : 14.5}
+                      fontWeight={600}
+                    >
+                      {box.sublabel}
+                    </text>
+                  ) : null}
+                </g>
+              );
+            }),
+          )}
+        </g>
+      </svg>
+    </div>
+  );
+};
+
+/**
+ * Dual-lane animated SVG pipeline comparison (Before / Legacy vs After / New Tool).
+ * Renders side-by-side in 16:9 landscape and stacked in 9:16 Shorts with live traveling packets.
+ */
+export const AnimatedSplitComparison: React.FC<{
+  spec: SplitPipelineSpec;
+  activeFocus?: string;
+  startFrame?: number;
+  compact?: boolean;
+}> = ({spec, activeFocus, startFrame = 4, compact = false}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+
+  const W = compact ? 920 : 1680;
+  const H = compact ? 740 : 480;
+
+  const focusBefore = activeFocus === 'pain' || activeFocus === 'left';
+  const focusAfter = activeFocus === 'solution' || activeFocus === 'right';
+  const showBoth = !focusBefore && !focusAfter;
+
+  const beforeLit = showBoth || focusBefore;
+  const afterLit = showBoth || focusAfter;
+
+  const slowPhase = (Math.max(0, frame - startFrame) % 72) / 72;
+  const fastPhase = (Math.max(0, frame - startFrame) % 36) / 36;
+
+  const renderLane = (
+    lane: SplitPipelineSpec['before'],
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    lit: boolean,
+    phase: number,
+    defaultTone: NonNullable<DiagramNode['tone']>,
+    laneIdx: number,
+  ) => {
+    const pal = TONE_PALETTE[lane.tone ?? defaultTone];
+    const steps = lane.steps.slice(0, 4);
+    const headerH = compact ? 68 : 76;
+    const pad = compact ? 18 : 22;
+    const innerY = y + headerH;
+    const innerH = h - headerH - pad;
+    const gap = compact ? 16 : 22;
+    const stepH = Math.floor(
+      (innerH - gap * Math.max(0, steps.length - 1)) / Math.max(1, steps.length),
+    );
+
+    return (
+      <g key={lane.badge} opacity={lit ? 1 : 0.34}>
+        {/* Lane panel */}
+        <rect
+          x={x}
+          y={y}
+          width={w}
+          height={h}
+          rx={18}
+          fill={lit ? 'rgba(18, 23, 35, 0.94)' : 'rgba(13, 16, 24, 0.72)'}
+          stroke={lit ? pal.icon : THEME.border}
+          strokeWidth={lit ? 2.4 : 1.3}
+        />
+        <rect x={x} y={y} width={w} height={6} rx={3} fill={pal.icon} />
+
+        {/* Badge + Title + Summary pill */}
+        <rect
+          x={x + pad}
+          y={y + 18}
+          width={Math.min(280, lane.badge.length * 13 + 26)}
+          height={28}
+          rx={8}
+          fill={pal.bg}
+          stroke={pal.border}
+          strokeWidth={1.2}
+        />
+        <text
+          x={x + pad + 13}
+          y={y + 37}
+          fill={pal.icon}
+          fontFamily={THEME.monoFamily}
+          fontSize={15}
+          fontWeight={800}
+        >
+          {lane.badge}
+        </text>
+        {lane.summaryTag ? (
+          <g transform={`translate(${x + w - pad}, ${y + 18})`}>
+            <rect
+              x={-Math.min(300, lane.summaryTag.length * 14 + 26)}
+              y={0}
+              width={Math.min(300, lane.summaryTag.length * 14 + 26)}
+              height={28}
+              rx={14}
+              fill={pal.bg}
+              stroke={pal.icon}
+              strokeWidth={1.2}
+            />
+            <text
+              x={-13}
+              y={19}
+              textAnchor="end"
+              fill="#F8FAFC"
+              fontFamily={THEME.fontFamily}
+              fontSize={14}
+              fontWeight={800}
+            >
+              {lane.summaryTag}
+            </text>
+          </g>
+        ) : null}
+        <text
+          x={x + pad}
+          y={y + (compact ? 62 : 66)}
+          fill={THEME.textPrimary}
+          fontFamily={THEME.fontFamily}
+          fontSize={compact ? 20 : 22}
+          fontWeight={800}
+        >
+          {lane.title}
+        </text>
+
+        {/* Steps & animated connectors */}
+        {steps.map((st, idx) => {
+          const sy = innerY + idx * (stepH + gap);
+          const enter = spring({
+            frame: Math.max(0, frame - (startFrame + laneIdx * 6 + idx * 4)),
+            fps,
+            config: {damping: 16, stiffness: 210},
+            durationInFrames: 14,
+          });
+          const iconSize = compact ? 36 : 42;
+          const cardX = x + pad;
+          const cardW = w - pad * 2;
+          const nextSy = sy + stepH + gap;
+          const connX = cardX + 34;
+
+          return (
+            <g
+              key={st.id}
+              opacity={interpolate(enter, [0, 1], [0, 1])}
+              transform={`translate(0, ${interpolate(enter, [0, 1], [8, 0])})`}
+            >
+              {/* Connector to next step */}
+              {idx < steps.length - 1 ? (
+                <g>
+                  <line
+                    x1={connX}
+                    y1={sy + stepH}
+                    x2={connX}
+                    y2={nextSy}
+                    stroke={pal.icon}
+                    strokeWidth={2.5}
+                    strokeDasharray={laneIdx === 0 ? '5 4' : undefined}
+                    opacity={0.75}
+                  />
+                  {lit ? (
+                    <>
+                      <circle
+                        cx={connX}
+                        cy={sy + stepH + (nextSy - (sy + stepH)) * phase}
+                        r={7}
+                        fill={pal.glow}
+                      />
+                      <circle
+                        cx={connX}
+                        cy={sy + stepH + (nextSy - (sy + stepH)) * phase}
+                        r={3.5}
+                        fill="#FFFFFF"
+                      />
+                    </>
+                  ) : null}
+                </g>
+              ) : null}
+
+              <rect
+                x={cardX}
+                y={sy}
+                width={cardW}
+                height={stepH}
+                rx={13}
+                fill="rgba(12, 16, 26, 0.88)"
+                stroke={pal.border}
+                strokeWidth={1.5}
+              />
+              <rect
+                x={cardX + 14}
+                y={sy + (stepH - iconSize) / 2}
+                width={iconSize}
+                height={iconSize}
+                rx={10}
+                fill={pal.bg}
+                stroke={pal.border}
+                strokeWidth={1.2}
+              />
+              <foreignObject
+                x={cardX + 14}
+                y={sy + (stepH - iconSize) / 2}
+                width={iconSize}
+                height={iconSize}
+              >
+                <div
+                  style={{
+                    width: iconSize,
+                    height: iconSize,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <DiagramIcon
+                    kind={st.icon ?? 'check'}
+                    size={compact ? 20 : 22}
+                    color={pal.icon}
+                  />
+                </div>
+              </foreignObject>
+              <text
+                x={cardX + 14 + iconSize + 14}
+                y={st.sublabel ? sy + stepH / 2 - 4 : sy + stepH / 2 + 7}
+                fill={THEME.textPrimary}
+                fontFamily={THEME.fontFamily}
+                fontSize={compact ? 19 : 21}
+                fontWeight={800}
+              >
+                {st.label}
+              </text>
+              {st.sublabel ? (
+                <text
+                  x={cardX + 14 + iconSize + 14}
+                  y={sy + stepH / 2 + 18}
+                  fill={THEME.textSecondary}
+                  fontFamily={THEME.fontFamily}
+                  fontSize={compact ? 14 : 15}
+                  fontWeight={600}
+                >
+                  {st.sublabel}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
+
+  const gap = compact ? 18 : 28;
+  const pad = 12;
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: H,
+        background: 'rgba(13, 16, 24, 0.88)',
+        border: `1.5px solid ${THEME.border}`,
+        borderRadius: 18,
+        overflow: 'hidden',
+      }}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height="100%"
+        style={{display: 'block'}}
+      >
+        <defs>
+          <pattern id="split-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+            <path
+              d="M 32 0 L 0 0 0 32"
+              fill="none"
+              stroke="rgba(148, 163, 184, 0.05)"
+              strokeWidth="1"
+            />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width={W} height={H} fill="url(#split-grid)" />
+        {compact ? (
+          <>
+            {renderLane(
+              spec.before,
+              pad,
+              pad,
+              W - pad * 2,
+              Math.floor((H - pad * 2 - gap) / 2),
+              beforeLit,
+              slowPhase,
+              'rose',
+              0,
+            )}
+            {renderLane(
+              spec.after,
+              pad,
+              pad + Math.floor((H - pad * 2 - gap) / 2) + gap,
+              W - pad * 2,
+              Math.floor((H - pad * 2 - gap) / 2),
+              afterLit,
+              fastPhase,
+              'emerald',
+              1,
+            )}
+          </>
+        ) : (
+          <>
+            {renderLane(
+              spec.before,
+              pad,
+              pad,
+              Math.floor((W - pad * 2 - gap) / 2),
+              H - pad * 2,
+              beforeLit,
+              slowPhase,
+              'rose',
+              0,
+            )}
+            {renderLane(
+              spec.after,
+              pad + Math.floor((W - pad * 2 - gap) / 2) + gap,
+              pad,
+              Math.floor((W - pad * 2 - gap) / 2),
+              H - pad * 2,
+              afterLit,
+              fastPhase,
+              'emerald',
+              1,
+            )}
+          </>
         )}
+      </svg>
+    </div>
+  );
+};
+
+/**
+ * Animated SVG timeline frame-seek & deterministic capture diagram.
+ * Visualizes: Source HTML/Code -> Playhead scrubbing f=0..N on a live stage -> Filmstrip capture -> MP4 output.
+ */
+export const AnimatedFrameSeekDiagram: React.FC<{
+  spec: FrameSeekDiagramSpec;
+  startFrame?: number;
+  compact?: boolean;
+}> = ({spec, startFrame = 4, compact = false}) => {
+  const frame = useCurrentFrame();
+  const W = compact ? 920 : 1680;
+  const H = compact ? 740 : 488;
+  const cycleFrames = 120;
+  const localFrame = Math.max(0, frame - startFrame);
+  const progress = (localFrame % cycleFrames) / cycleFrames;
+  const fpsVal = spec.fps ?? 30;
+  const simFrame = Math.floor(progress * 60);
+  const simSec = (simFrame / fpsVal).toFixed(2);
+
+  const stages = spec.stages ?? [
+    {label: 'Title In', frameNum: 0, accent: '#38BDF8'},
+    {label: 'GSAP Slide', frameNum: 20, accent: '#FBBF24'},
+    {label: 'Chart Pop', frameNum: 40, accent: '#34D399'},
+    {label: 'MP4 Ready', frameNum: 58, accent: '#A5B4FC'},
+  ];
+
+  const capturedCount = Math.min(6, Math.floor(progress * 6.5) + 1);
+  const stagePulse = Math.sin(progress * Math.PI * 2);
+  const orbX = interpolate(progress, [0, 1], [46, compact ? 310 : 390]);
+  const bar1H = interpolate(progress, [0, 0.35, 1], [18, 86, 86], {extrapolateRight: 'clamp'});
+  const bar2H = interpolate(progress, [0.15, 0.55, 1], [14, 112, 112], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const bar3H = interpolate(progress, [0.3, 0.75, 1], [14, 134, 134], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
+  const pad = compact ? 18 : 22;
+  const headerH = 44;
+
+  // Panel geometry
+  const srcX = pad;
+  const srcY = headerH + 8;
+  const srcW = compact ? W - pad * 2 : 450;
+  const srcH = compact ? 168 : 300;
+
+  const stageX = compact ? pad : srcX + srcW + 26;
+  const stageY = compact ? srcY + srcH + 18 : headerH + 8;
+  const stageW = compact ? W - pad * 2 : 660;
+  const stageH = compact ? 236 : 300;
+
+  const outX = compact ? pad : stageX + stageW + 26;
+  const outY = compact ? stageY + stageH + 18 : headerH + 8;
+  const outW = compact ? W - pad * 2 : W - outX - pad;
+  const outH = compact ? 164 : 300;
+
+  const tlX = pad;
+  const tlY = compact ? outY + outH + 18 : srcY + srcH + 22;
+  const tlW = W - pad * 2;
+  const tlH = H - tlY - 14;
+
+  const playheadX = tlX + 26 + (tlW - 52) * progress;
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: H,
+        background: 'rgba(13, 16, 24, 0.92)',
+        border: `1.5px solid ${THEME.border}`,
+        borderRadius: 18,
+        overflow: 'hidden',
+      }}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height="100%"
+        style={{display: 'block'}}
+      >
+        <defs>
+          <pattern id="seek-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+            <path
+              d="M 32 0 L 0 0 0 32"
+              fill="none"
+              stroke="rgba(148, 163, 184, 0.05)"
+              strokeWidth="1"
+            />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width={W} height={H} fill="url(#seek-grid)" />
+
+        {/* Header */}
+        <text
+          x={pad + 2}
+          y={31}
+          fill={THEME.emeraldText}
+          fontFamily={THEME.monoFamily}
+          fontSize={compact ? 17 : 18}
+          fontWeight={800}
+          letterSpacing="0.06em"
+        >
+          {spec.title ?? 'DETERMINISTIC FRAME SEEK & CAPTURE'}
+        </text>
+        <g transform={`translate(${W - pad}, 10)`}>
+          <rect
+            x={-260}
+            y={0}
+            width={260}
+            height={28}
+            rx={14}
+            fill="rgba(56, 189, 248, 0.16)"
+            stroke="rgba(56, 189, 248, 0.8)"
+            strokeWidth={1.4}
+          />
+          <text
+            x={-130}
+            y={19}
+            textAnchor="middle"
+            fill="#BAE6FD"
+            fontFamily={THEME.monoFamily}
+            fontSize={14}
+            fontWeight={800}
+          >
+            {`SEEK f=${String(simFrame).padStart(2, '0')} (${simSec}s @ ${fpsVal}fps)`}
+          </text>
+        </g>
+
+        {/* Panel 1: Source HTML */}
+        <g>
+          <rect
+            x={srcX}
+            y={srcY}
+            width={srcW}
+            height={srcH}
+            rx={14}
+            fill="#101522"
+            stroke="rgba(251, 191, 36, 0.55)"
+            strokeWidth={1.8}
+          />
+          <rect
+            x={srcX + 14}
+            y={srcY + 12}
+            width={175}
+            height={24}
+            rx={6}
+            fill="rgba(245, 158, 11, 0.18)"
+            stroke="rgba(251, 191, 36, 0.5)"
+          />
+          <text
+            x={srcX + 24}
+            y={srcY + 29}
+            fill="#FDE68A"
+            fontFamily={THEME.monoFamily}
+            fontSize={13}
+            fontWeight={800}
+          >
+            {spec.sourceBadge ?? 'index.html (ビルド不要)'}
+          </text>
+          {spec.sourceLines.slice(0, compact ? 4 : 7).map((ln, i) => (
+            <text
+              key={i}
+              x={srcX + 18}
+              y={srcY + 60 + i * (compact ? 24 : 30)}
+              fill={i === 1 || i === 2 ? '#34D399' : '#CBD5E1'}
+              fontFamily={THEME.monoFamily}
+              fontSize={compact ? 14 : 15}
+              fontWeight={600}
+            >
+              {ln}
+            </text>
+          ))}
+        </g>
+
+        {/* Panel 2: Headless Chrome Live Seek Stage */}
+        <g>
+          <rect
+            x={stageX}
+            y={stageY}
+            width={stageW}
+            height={stageH}
+            rx={14}
+            fill="#0E1422"
+            stroke="rgba(56, 189, 248, 0.72)"
+            strokeWidth={2}
+          />
+          <text
+            x={stageX + 16}
+            y={stageY + 28}
+            fill="#38BDF8"
+            fontFamily={THEME.monoFamily}
+            fontSize={15}
+            fontWeight={800}
+          >
+            {spec.engineLabel}
+          </text>
+          {spec.engineSublabel ? (
+            <text
+              x={stageX + stageW - 16}
+              y={stageY + 28}
+              textAnchor="end"
+              fill={THEME.textSecondary}
+              fontFamily={THEME.fontFamily}
+              fontSize={13}
+              fontWeight={600}
+            >
+              {spec.engineSublabel}
+            </text>
+          ) : null}
+
+          {/* Inner browser viewport */}
+          <rect
+            x={stageX + 16}
+            y={stageY + 42}
+            width={stageW - 32}
+            height={stageH - 58}
+            rx={10}
+            fill="#070B14"
+            stroke="rgba(148, 163, 184, 0.25)"
+          />
+
+          {/* Live animated bars & traveling element synchronized to playhead */}
+          <g transform={`translate(${stageX + 34}, ${stageY + 56})`}>
+            <rect
+              x={0}
+              y={stageH - 96 - bar1H * (compact ? 0.75 : 1)}
+              width={48}
+              height={bar1H * (compact ? 0.75 : 1)}
+              rx={6}
+              fill="rgba(56, 189, 248, 0.85)"
+            />
+            <rect
+              x={64}
+              y={stageH - 96 - bar2H * (compact ? 0.75 : 1)}
+              width={48}
+              height={bar2H * (compact ? 0.75 : 1)}
+              rx={6}
+              fill="rgba(251, 191, 36, 0.88)"
+            />
+            <rect
+              x={128}
+              y={stageH - 96 - bar3H * (compact ? 0.75 : 1)}
+              width={48}
+              height={bar3H * (compact ? 0.75 : 1)}
+              rx={6}
+              fill="rgba(52, 211, 153, 0.9)"
+            />
+
+            {/* Animated kinetic card driven by seek time */}
+            <g transform={`translate(${210 + orbX * 0.35}, ${22 + stagePulse * 8})`}>
+              <rect
+                x={0}
+                y={0}
+                width={compact ? 220 : 240}
+                height={compact ? 74 : 92}
+                rx={12}
+                fill="rgba(99, 102, 241, 0.22)"
+                stroke="#818CF8"
+                strokeWidth={2}
+              />
+              <text
+                x={16}
+                y={30}
+                fill="#E0E7FF"
+                fontFamily={THEME.monoFamily}
+                fontSize={14}
+                fontWeight={800}
+              >
+                {`window.__seek(${simSec}s)`}
+              </text>
+              <text
+                x={16}
+                y={56}
+                fill="#F8FAFC"
+                fontFamily={THEME.fontFamily}
+                fontSize={compact ? 15 : 17}
+                fontWeight={800}
+              >
+                GSAP / CSS / Canvas 同期
+              </text>
+            </g>
+          </g>
+        </g>
+
+        {/* Panel 3: Filmstrip Capture -> FFmpeg MP4 */}
+        <g>
+          <rect
+            x={outX}
+            y={outY}
+            width={outW}
+            height={outH}
+            rx={14}
+            fill="#101723"
+            stroke="rgba(52, 211, 153, 0.72)"
+            strokeWidth={2}
+          />
+          <text
+            x={outX + 16}
+            y={outY + 28}
+            fill="#34D399"
+            fontFamily={THEME.monoFamily}
+            fontSize={15}
+            fontWeight={800}
+          >
+            {spec.outputLabel}
+          </text>
+          {spec.outputSublabel ? (
+            <text
+              x={outX + 16}
+              y={outY + 50}
+              fill={THEME.textSecondary}
+              fontFamily={THEME.fontFamily}
+              fontSize={13.5}
+              fontWeight={600}
+            >
+              {spec.outputSublabel}
+            </text>
+          ) : null}
+
+          {/* Captured frame filmstrip */}
+          {Array.from({length: 6}).map((_, idx) => {
+            const captured = idx < capturedCount;
+            const cols = compact ? 6 : 2;
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const fw = compact ? Math.floor((outW - 32 - 5 * 10) / 6) : Math.floor((outW - 44) / 2);
+            const fh = compact ? 64 : 62;
+            const fx = outX + 16 + col * (fw + (compact ? 10 : 12));
+            const fy = outY + (compact ? 68 : 70) + row * (fh + 12);
+            return (
+              <g key={idx} opacity={captured ? 1 : 0.24}>
+                <rect
+                  x={fx}
+                  y={fy}
+                  width={fw}
+                  height={fh}
+                  rx={8}
+                  fill={captured ? 'rgba(52, 211, 153, 0.16)' : '#0B101A'}
+                  stroke={captured ? '#34D399' : THEME.border}
+                  strokeWidth={captured ? 1.8 : 1}
+                />
+                <text
+                  x={fx + fw / 2}
+                  y={fy + fh / 2 + 5}
+                  textAnchor="middle"
+                  fill={captured ? '#A7F3D0' : THEME.textSecondary}
+                  fontFamily={THEME.monoFamily}
+                  fontSize={13}
+                  fontWeight={800}
+                >
+                  {`frame_${String(idx * 10).padStart(2, '0')}`}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+
+        {/* Bottom Timeline Scrubber */}
+        <g>
+          <rect
+            x={tlX}
+            y={tlY}
+            width={tlW}
+            height={tlH}
+            rx={12}
+            fill="#0B0F19"
+            stroke={THEME.border}
+            strokeWidth={1.3}
+          />
+          <line
+            x1={tlX + 26}
+            y1={tlY + tlH * 0.56}
+            x2={tlX + tlW - 26}
+            y2={tlY + tlH * 0.56}
+            stroke="rgba(148, 163, 184, 0.35)"
+            strokeWidth={4}
+            strokeLinecap="round"
+          />
+          <line
+            x1={tlX + 26}
+            y1={tlY + tlH * 0.56}
+            x2={playheadX}
+            y2={tlY + tlH * 0.56}
+            stroke="#34D399"
+            strokeWidth={5}
+            strokeLinecap="round"
+          />
+          {stages.map((st, idx) => {
+            const frac = idx / Math.max(1, stages.length - 1);
+            const sx = tlX + 26 + (tlW - 52) * frac;
+            const reached = progress >= frac - 0.02;
+            return (
+              <g key={st.label}>
+                <circle
+                  cx={sx}
+                  cy={tlY + tlH * 0.56}
+                  r={6}
+                  fill={reached ? (st.accent ?? '#34D399') : '#1E293B'}
+                  stroke="#0F172A"
+                  strokeWidth={2}
+                />
+                <text
+                  x={sx}
+                  y={tlY + 26}
+                  textAnchor={idx === 0 ? 'start' : idx === stages.length - 1 ? 'end' : 'middle'}
+                  fill={reached ? '#F8FAFC' : THEME.textSecondary}
+                  fontFamily={THEME.monoFamily}
+                  fontSize={13}
+                  fontWeight={700}
+                >
+                  {`${st.label} (f=${st.frameNum})`}
+                </text>
+              </g>
+            );
+          })}
+          {/* Playhead handle */}
+          <line
+            x1={playheadX}
+            y1={tlY + 12}
+            x2={playheadX}
+            y2={tlY + tlH - 10}
+            stroke="#FBBF24"
+            strokeWidth={3}
+          />
+          <circle cx={playheadX} cy={tlY + tlH * 0.56} r={9} fill="#FBBF24" />
+          <circle cx={playheadX} cy={tlY + tlH * 0.56} r={4} fill="#FFFFFF" />
+        </g>
       </svg>
     </div>
   );

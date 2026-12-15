@@ -27,7 +27,12 @@ import {
   SparkleOverlay,
   TypewriterCommand,
 } from './components/MotionEffects';
-import {AnimatedArchitectureDiagram, CodePreviewCard} from './components/VisualDiagrams';
+import {
+  AnimatedArchitectureDiagram,
+  AnimatedFrameSeekDiagram,
+  AnimatedSplitComparison,
+  CodePreviewCard,
+} from './components/VisualDiagrams';
 import {
   computeLineTimings,
   computeShortsChapterTimings,
@@ -1126,97 +1131,108 @@ const ShortsProblemSlide: React.FC<{
         {problem.title}
       </div>
 
-      {/* Top card: Pain Points */}
-      <div
-        style={{
-          backgroundColor: S.surface,
-          border: `2px solid ${focusPain || both ? S.ng : S.border}`,
-          borderRadius: 20,
-          padding: '20px 24px',
-          opacity: focusPain || both ? 1 : 0.35,
-          filter: focusPain || both ? 'none' : 'blur(1.5px)',
-        }}
-      >
-        <div
-          style={{
-            display: 'inline-block',
-            backgroundColor: S.ngSoft,
-            border: `1px solid ${S.ngBorder}`,
-            color: S.ng,
-            fontSize: 20,
-            fontWeight: 800,
-            padding: '4px 14px',
-            borderRadius: 8,
-            marginBottom: 14,
-          }}
-        >
-          {problem.ngLabel ?? 'NG · 従来の課題'}
-        </div>
-        <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
-          {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
+      {problem.splitComparison ? (
+        <AnimatedSplitComparison
+          spec={problem.splitComparison}
+          activeFocus={activeLine?.focus}
+          startFrame={4}
+          compact
+        />
+      ) : (
+        <>
+          {/* Top card: Pain Points */}
+          <div
+            style={{
+              backgroundColor: S.surface,
+              border: `2px solid ${focusPain || both ? S.ng : S.border}`,
+              borderRadius: 20,
+              padding: '20px 24px',
+              opacity: focusPain || both ? 1 : 0.35,
+              filter: focusPain || both ? 'none' : 'blur(1.5px)',
+            }}
+          >
             <div
-              key={i}
               style={{
-                display: 'flex',
-                gap: 12,
-                fontSize: 26,
-                fontWeight: 700,
-                color: S.text,
-                lineHeight: 1.35,
+                display: 'inline-block',
+                backgroundColor: S.ngSoft,
+                border: `1px solid ${S.ngBorder}`,
+                color: S.ng,
+                fontSize: 20,
+                fontWeight: 800,
+                padding: '4px 14px',
+                borderRadius: 8,
+                marginBottom: 14,
               }}
             >
-              <CrossIcon size={20} color={S.ng} strokeWidth={3.2} style={{marginTop: 4}} />
-              <span>{p}</span>
+              {problem.ngLabel ?? 'NG · 従来の課題'}
             </div>
-          ))}
-        </div>
-      </div>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+              {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
+                <div
+                  key={i}
+                  style={{
+                    display: 'flex',
+                    gap: 12,
+                    fontSize: 26,
+                    fontWeight: 700,
+                    color: S.text,
+                    lineHeight: 1.35,
+                  }}
+                >
+                  <CrossIcon size={20} color={S.ng} strokeWidth={3.2} style={{marginTop: 4}} />
+                  <span>{p}</span>
+                </div>
+              ))}
+            </div>
+          </div>
 
-      {/* Bottom card: Solution Steps */}
-      <div
-        style={{
-          backgroundColor: S.surface,
-          border: `2px solid ${focusSolution || both ? S.ok : S.border}`,
-          borderRadius: 20,
-          padding: '20px 24px',
-          opacity: focusSolution || both ? 1 : 0.35,
-          filter: focusSolution || both ? 'none' : 'blur(1.5px)',
-        }}
-      >
-        <div
-          style={{
-            display: 'inline-block',
-            backgroundColor: S.okSoft,
-            border: `1px solid ${S.okBorder}`,
-            color: S.ok,
-            fontSize: 20,
-            fontWeight: 800,
-            padding: '4px 14px',
-            borderRadius: 8,
-            marginBottom: 14,
-          }}
-        >
-          OK · {props.meta.toolName} のアプローチ
-        </div>
-        <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
-          {(problem.solutionSteps ?? []).slice(0, 4).map((step, i) => (
+          {/* Bottom card: Solution Steps */}
+          <div
+            style={{
+              backgroundColor: S.surface,
+              border: `2px solid ${focusSolution || both ? S.ok : S.border}`,
+              borderRadius: 20,
+              padding: '20px 24px',
+              opacity: focusSolution || both ? 1 : 0.35,
+              filter: focusSolution || both ? 'none' : 'blur(1.5px)',
+            }}
+          >
             <div
-              key={i}
               style={{
-                display: 'flex',
-                gap: 12,
-                fontSize: 25,
-                fontWeight: 700,
-                color: S.text,
-                lineHeight: 1.35,
+                display: 'inline-block',
+                backgroundColor: S.okSoft,
+                border: `1px solid ${S.okBorder}`,
+                color: S.ok,
+                fontSize: 20,
+                fontWeight: 800,
+                padding: '4px 14px',
+                borderRadius: 8,
+                marginBottom: 14,
               }}
             >
-              <span style={{color: S.accent, fontWeight: 900}}>{i + 1}.</span>
-              <span>{step}</span>
+              OK · {props.meta.toolName} のアプローチ
             </div>
-          ))}
-        </div>
-      </div>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+              {(problem.solutionSteps ?? []).slice(0, 4).map((step, i) => (
+                <div
+                  key={i}
+                  style={{
+                    display: 'flex',
+                    gap: 12,
+                    fontSize: 25,
+                    fontWeight: 700,
+                    color: S.text,
+                    lineHeight: 1.35,
+                  }}
+                >
+                  <span style={{color: S.accent, fontWeight: 900}}>{i + 1}.</span>
+                  <span>{step}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -1257,7 +1273,9 @@ const ShortsFeaturesSlide: React.FC<{
         {features.title}
       </div>
 
-      {features.codePreview && focus === 'code' ? (
+      {features.frameSeekDiagram && focus === 'frameseek' ? (
+        <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} compact />
+      ) : features.codePreview && focus === 'code' ? (
         <CodePreviewCard spec={features.codePreview} compact startFrame={lineStartFrame} />
       ) : features.layeredArchitecture ? (
         <AnimatedArchitectureDiagram
@@ -1268,7 +1286,8 @@ const ShortsFeaturesSlide: React.FC<{
         />
       ) : null}
 
-      {!(features.codePreview && focus === 'code') &&
+      {!(features.frameSeekDiagram && focus === 'frameseek') &&
+        !(features.codePreview && focus === 'code') &&
         !features.layeredArchitecture &&
         (features.items ?? []).slice(0, 3).map((item, i) => {
           const lit = isActive(i);
