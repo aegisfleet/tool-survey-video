@@ -434,7 +434,24 @@ async function runPostPublish(args) {
     const branch = `docs/${args.slug}-youtube-videos`;
     runCmd('git', ['checkout', '-B', branch], repoDir);
     fs.writeFileSync(reportPath, updated, 'utf8');
-    runCmd('git', ['add', `_reports/${args.slug}.md`], repoDir);
+    const filesToStage = [`_reports/${args.slug}.md`];
+
+    // Refresh _data/youtube_videos.json locally so GitHub Pages has fresh video cards
+    // even if GitHub Actions runners receive HTTP 503 from YouTube RSS.
+    const fetchScript = path.join(repoDir, 'scripts', 'fetch_youtube_videos.py');
+    if (fs.existsSync(fetchScript)) {
+      try {
+        runCmd('python3', ['scripts/fetch_youtube_videos.py'], repoDir);
+        if (fs.existsSync(path.join(repoDir, '_data', 'youtube_videos.json'))) {
+          filesToStage.push('_data/youtube_videos.json');
+        }
+      } catch (err) {
+        console.warn(
+          `[upload-pair] Warning: could not refresh _data/youtube_videos.json: ${err.message}`,
+        );
+      }
+    }
+    runCmd('git', ['add', ...filesToStage], repoDir);
 
     const prTitle = `docs(${args.slug}): add YouTube explainer and Shorts video links`;
     const bodyLines = [
