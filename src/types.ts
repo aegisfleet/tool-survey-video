@@ -54,7 +54,8 @@ export type SlideFocusTarget =
   | 'feature-2'
   | 'features-0-1'
   | 'architecture'
-  | 'code';
+  | 'code'
+  | 'frameseek';
 
 export type DialogueLine = {
   speaker: SpeakerRole;
@@ -93,7 +94,12 @@ export type DiagramIconKind =
   | 'gpu'
   | 'layers'
   | 'memory'
-  | 'terminal';
+  | 'terminal'
+  | 'bot'
+  | 'film'
+  | 'html'
+  | 'git-pr'
+  | 'play';
 
 export type DiagramNode = {
   id: string;
@@ -168,6 +174,48 @@ export type ArchitectureDiagramSpec = {
   edges: ArchitectureEdge[];
   /** Indexed by dialogue line index in the scene */
   stepsByLine?: ArchitectureStepHighlight[];
+  /** Subtle pan/zoom toward highlighted nodes when stepsByLine filters a subset (default true) */
+  zoomToActive?: boolean;
+};
+
+export type SplitPipelineStep = {
+  id: string;
+  label: string;
+  sublabel?: string;
+  icon?: DiagramIconKind;
+};
+
+export type SplitPipelineLane = {
+  badge: string;
+  title: string;
+  summaryTag?: string;
+  tone?: 'accent' | 'emerald' | 'indigo' | 'sky' | 'rose';
+  steps: SplitPipelineStep[];
+};
+
+export type SplitPipelineSpec = {
+  title?: string;
+  before: SplitPipelineLane;
+  after: SplitPipelineLane;
+};
+
+export type FrameSeekStage = {
+  label: string;
+  frameNum: number;
+  accent?: string;
+  caption?: string;
+};
+
+export type FrameSeekDiagramSpec = {
+  title?: string;
+  sourceBadge?: string;
+  sourceLines: string[];
+  engineLabel: string;
+  engineSublabel?: string;
+  outputLabel: string;
+  outputSublabel?: string;
+  fps?: number;
+  stages?: FrameSeekStage[];
 };
 
 export type LineTiming = {
@@ -343,6 +391,7 @@ export type ToolVideoProps = {
       illustration?: string;
       illustrationCaption?: string;
       flowDiagram?: FlowDiagramSpec;
+      splitComparison?: SplitPipelineSpec;
       dialogue?: DialogueLine[];
     };
     features: {
@@ -352,6 +401,8 @@ export type ToolVideoProps = {
       architectureDiagram?: FlowDiagramSpec;
       /** Layered 2D SVG system architecture diagram with dialogue-synced packet animations */
       layeredArchitecture?: ArchitectureDiagramSpec;
+      /** Animated SVG timeline frame-seek & deterministic capture diagram */
+      frameSeekDiagram?: FrameSeekDiagramSpec;
       uiSpotlight?: UiSpotlightSpec;
       codePreview?: CodePreviewSpec;
       illustration?: string;

@@ -27,6 +27,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'features-0-1',
   'architecture',
   'code',
+  'frameseek',
 ]);
 
 export const VALID_DIAGRAM_TONES = new Set(['accent', 'emerald', 'sky', 'indigo', 'rose']);

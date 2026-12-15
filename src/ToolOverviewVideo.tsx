@@ -36,6 +36,8 @@ import {SlideChrome} from './components/SlideChrome';
 import {
   AnimatedArchitectureDiagram,
   AnimatedFlowDiagram,
+  AnimatedFrameSeekDiagram,
+  AnimatedSplitComparison,
   CodePreviewCard,
   ComparisonMatrix,
   IllustrationFrame,
@@ -667,167 +669,175 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
           {problem.title}
         </div>
 
-        {/* Weighted 43% / 57% Asymmetric Split matching Stitch Slide 1 */}
-        <div style={{display: 'grid', gridTemplateColumns: '0.88fr 1.12fr', gap: 28}}>
-          {/* Left Panel: NG (Charcoal Surface + Thin Coral Top Bar) */}
-          <div
-            style={{
-              background: THEME.bgCard,
-              border: `1.5px solid ${showSolution ? THEME.border : 'rgba(251, 113, 133, 0.55)'}`,
-              borderTop: `5px solid ${THEME.rose}`,
-              borderRadius: 16,
-              padding: '26px 30px',
-              opacity: ngOpacity,
-              transform: `scale(${ngScale})`,
-              boxShadow: showSolution ? 'none' : '0 18px 44px rgba(0, 0, 0, 0.45)',
-            }}
-          >
-            <div style={{marginBottom: 22}}>
-              <span
-                style={{
-                  display: 'inline-block',
-                  background: THEME.roseSoft,
-                  border: `1px solid rgba(251, 113, 133, 0.45)`,
-                  color: THEME.roseText,
-                  fontFamily: THEME.monoFamily,
-                  fontSize: 22,
-                  fontWeight: 700,
-                  padding: '6px 16px',
-                  borderRadius: 8,
-                  letterSpacing: '0.04em',
-                }}
-              >
-                {problem.ngLabel ?? 'NG · 従来の課題'}
-              </span>
-            </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
-              {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
-                <div
-                  key={i}
+        {problem.splitComparison ? (
+          <AnimatedSplitComparison
+            spec={problem.splitComparison}
+            activeFocus={activeLine?.focus}
+            startFrame={4}
+          />
+        ) : (
+          /* Weighted 43% / 57% Asymmetric Split matching Stitch Slide 1 */
+          <div style={{display: 'grid', gridTemplateColumns: '0.88fr 1.12fr', gap: 28}}>
+            {/* Left Panel: NG (Charcoal Surface + Thin Coral Top Bar) */}
+            <div
+              style={{
+                background: THEME.bgCard,
+                border: `1.5px solid ${showSolution ? THEME.border : 'rgba(251, 113, 133, 0.55)'}`,
+                borderTop: `5px solid ${THEME.rose}`,
+                borderRadius: 16,
+                padding: '26px 30px',
+                opacity: ngOpacity,
+                transform: `scale(${ngScale})`,
+                boxShadow: showSolution ? 'none' : '0 18px 44px rgba(0, 0, 0, 0.45)',
+              }}
+            >
+              <div style={{marginBottom: 22}}>
+                <span
                   style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 16,
-                    fontSize: 32,
+                    display: 'inline-block',
+                    background: THEME.roseSoft,
+                    border: `1px solid rgba(251, 113, 133, 0.45)`,
+                    color: THEME.roseText,
+                    fontFamily: THEME.monoFamily,
+                    fontSize: 22,
                     fontWeight: 700,
-                    color: THEME.textPrimary,
-                    lineHeight: 1.38,
+                    padding: '6px 16px',
+                    borderRadius: 8,
+                    letterSpacing: '0.04em',
                   }}
                 >
-                  <span
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: 999,
-                      background: THEME.roseSoft,
-                      color: THEME.rose,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 22,
-                      fontWeight: 800,
-                      flexShrink: 0,
-                      marginTop: 4,
-                    }}
-                  >
-                    <CrossIcon size={16} color={THEME.rose} strokeWidth={3.2} />
-                  </span>
-                  <span>{p}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right Panel: OK (Elevated Slate + Thin Emerald Top Bar + Amber 01-04 Badges) */}
-          <div
-            style={{
-              background: showSolution ? THEME.bgCardElevated : THEME.bgCard,
-              border: `1.5px solid ${showSolution ? 'rgba(52, 211, 153, 0.5)' : THEME.border}`,
-              borderTop: `5px solid ${THEME.emerald}`,
-              borderRadius: 16,
-              padding: '26px 30px',
-              opacity: okOpacity,
-              filter: okBlur > 0.1 ? `blur(${okBlur}px)` : 'none',
-              transform: `translateX(${okTranslateX}px) scale(${okScale})`,
-              boxShadow: showSolution ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
-            }}
-          >
-            <div style={{marginBottom: 20}}>
-              <span
-                style={{
-                  display: 'inline-block',
-                  background: THEME.emeraldSoft,
-                  border: `1px solid rgba(52, 211, 153, 0.45)`,
-                  color: THEME.emeraldText,
-                  fontFamily: THEME.monoFamily,
-                  fontSize: 22,
-                  fontWeight: 700,
-                  padding: '6px 16px',
-                  borderRadius: 8,
-                  letterSpacing: '0.04em',
-                }}
-              >
-                OK · {props.meta.toolName} のアプローチ
-              </span>
-            </div>
-            {problem.flowDiagram ? (
-              <AnimatedFlowDiagram
-                spec={problem.flowDiagram}
-                direction="vertical"
-                activeLineIndex={activeIndex}
-                startFrame={showSolution ? 4 : 9999}
-                compact
-              />
-            ) : (
-              <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-                {(problem.solutionSteps ?? []).slice(0, 4).map((s, i) => (
+                  {problem.ngLabel ?? 'NG · 従来の課題'}
+                </span>
+              </div>
+              <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
+                {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
                   <div
                     key={i}
                     style={{
                       display: 'flex',
-                      alignItems: 'center',
+                      alignItems: 'flex-start',
                       gap: 16,
-                      background: 'rgba(13, 14, 18, 0.52)',
-                      border: `1px solid ${THEME.border}`,
-                      borderRadius: 12,
-                      padding: '12px 18px',
+                      fontSize: 32,
+                      fontWeight: 700,
+                      color: THEME.textPrimary,
+                      lineHeight: 1.38,
                     }}
                   >
                     <span
                       style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 10,
-                        background: THEME.accentSoft,
-                        border: `1.5px solid ${THEME.accentBorder}`,
-                        color: THEME.accentText,
-                        fontFamily: THEME.monoFamily,
+                        width: 38,
+                        height: 38,
+                        borderRadius: 999,
+                        background: THEME.roseSoft,
+                        color: THEME.rose,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         fontSize: 22,
                         fontWeight: 800,
                         flexShrink: 0,
+                        marginTop: 4,
                       }}
                     >
-                      0{i + 1}
+                      <CrossIcon size={16} color={THEME.rose} strokeWidth={3.2} />
                     </span>
-                    <span
-                      style={{
-                        fontSize: 30,
-                        fontWeight: 700,
-                        color: THEME.textPrimary,
-                        lineHeight: 1.3,
-                      }}
-                    >
-                      {s}
-                    </span>
+                    <span>{p}</span>
                   </div>
                 ))}
               </div>
-            )}
+            </div>
+
+            {/* Right Panel: OK (Elevated Slate + Thin Emerald Top Bar + Amber 01-04 Badges) */}
+            <div
+              style={{
+                background: showSolution ? THEME.bgCardElevated : THEME.bgCard,
+                border: `1.5px solid ${showSolution ? 'rgba(52, 211, 153, 0.5)' : THEME.border}`,
+                borderTop: `5px solid ${THEME.emerald}`,
+                borderRadius: 16,
+                padding: '26px 30px',
+                opacity: okOpacity,
+                filter: okBlur > 0.1 ? `blur(${okBlur}px)` : 'none',
+                transform: `translateX(${okTranslateX}px) scale(${okScale})`,
+                boxShadow: showSolution ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
+              }}
+            >
+              <div style={{marginBottom: 20}}>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    background: THEME.emeraldSoft,
+                    border: `1px solid rgba(52, 211, 153, 0.45)`,
+                    color: THEME.emeraldText,
+                    fontFamily: THEME.monoFamily,
+                    fontSize: 22,
+                    fontWeight: 700,
+                    padding: '6px 16px',
+                    borderRadius: 8,
+                    letterSpacing: '0.04em',
+                  }}
+                >
+                  OK · {props.meta.toolName} のアプローチ
+                </span>
+              </div>
+              {problem.flowDiagram ? (
+                <AnimatedFlowDiagram
+                  spec={problem.flowDiagram}
+                  direction="vertical"
+                  activeLineIndex={activeIndex}
+                  startFrame={showSolution ? 4 : 9999}
+                  compact
+                />
+              ) : (
+                <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+                  {(problem.solutionSteps ?? []).slice(0, 4).map((s, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 16,
+                        background: 'rgba(13, 14, 18, 0.52)',
+                        border: `1px solid ${THEME.border}`,
+                        borderRadius: 12,
+                        padding: '12px 18px',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 10,
+                          background: THEME.accentSoft,
+                          border: `1.5px solid ${THEME.accentBorder}`,
+                          color: THEME.accentText,
+                          fontFamily: THEME.monoFamily,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 22,
+                          fontWeight: 800,
+                          flexShrink: 0,
+                        }}
+                      >
+                        0{i + 1}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 30,
+                          fontWeight: 700,
+                          color: THEME.textPrimary,
+                          lineHeight: 1.3,
+                        }}
+                      >
+                        {s}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </SceneBox>
     </AbsoluteFill>
   );
@@ -878,7 +888,15 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {features.uiSpotlight || features.codePreview ? (
+        {activeLine?.focus === 'frameseek' && features.frameSeekDiagram ? (
+          <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} />
+        ) : activeLine?.focus === 'architecture' && features.layeredArchitecture ? (
+          <AnimatedArchitectureDiagram
+            spec={features.layeredArchitecture}
+            activeLineIndex={activeIndex}
+            startFrame={4}
+          />
+        ) : features.uiSpotlight || features.codePreview ? (
           <div
             style={{
               display: 'grid',
