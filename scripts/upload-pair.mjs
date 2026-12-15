@@ -330,6 +330,10 @@ async function runSyncPlaylists(args) {
     if (args.channelId) cli.push('--channel-id', args.channelId);
     tasks.push({label: '9:16 Shorts', cli});
   }
+  // Always enforce newest-first publish order by default after syncing
+  const sortCli = ['--sort-playlists'];
+  if (args.channelId) sortCli.push('--channel-id', args.channelId);
+  tasks.push({label: 'Sort playlists (newest first)', cli: sortCli});
 
   console.log(`[upload-pair] Syncing ${tasks.length} video(s) to official playlists...`);
   if (args.dryRun) {
@@ -434,24 +438,9 @@ async function runPostPublish(args) {
     const branch = `docs/${args.slug}-youtube-videos`;
     runCmd('git', ['checkout', '-B', branch], repoDir);
     fs.writeFileSync(reportPath, updated, 'utf8');
-    const filesToStage = [`_reports/${args.slug}.md`];
-
-    // Refresh _data/youtube_videos.json locally so GitHub Pages has fresh video cards
-    // even if GitHub Actions runners receive HTTP 503 from YouTube RSS.
-    const fetchScript = path.join(repoDir, 'scripts', 'fetch_youtube_videos.py');
-    if (fs.existsSync(fetchScript)) {
-      try {
-        runCmd('python3', ['scripts/fetch_youtube_videos.py'], repoDir);
-        if (fs.existsSync(path.join(repoDir, '_data', 'youtube_videos.json'))) {
-          filesToStage.push('_data/youtube_videos.json');
-        }
-      } catch (err) {
-        console.warn(
-          `[upload-pair] Warning: could not refresh _data/youtube_videos.json: ${err.message}`,
-        );
-      }
-    }
-    runCmd('git', ['add', ...filesToStage], repoDir);
+    // Only stage _reports/<slug>.md so tool-survey-report's report-only auto-merge
+    // triggers cleanly; _data/youtube_videos.json is refreshed server-side in jekyll.yml.
+    runCmd('git', ['add', `_reports/${args.slug}.md`], repoDir);
 
     const prTitle = `docs(${args.slug}): add YouTube explainer and Shorts video links`;
     const bodyLines = [
