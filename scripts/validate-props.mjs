@@ -185,6 +185,14 @@ export function validateProps(props) {
           `${p}.focus ("${line.focus}") is invalid. Allowed: ${[...VALID_FOCUS_TARGETS].join(', ')}`,
         );
       }
+      if (
+        line.audioFile &&
+        (typeof line.durationSec !== 'number' ||
+          !Number.isFinite(line.durationSec) ||
+          line.durationSec <= 0)
+      ) {
+        errors.push(`${p} sets audioFile without a valid positive durationSec.`);
+      }
     });
   }
 
@@ -399,6 +407,41 @@ export function validateProps(props) {
           }
         }
       });
+    }
+  }
+
+  // Canonical TTS style consistency guard (prevents speaker energy / tension drift across clips)
+  const chars = props.characters;
+  if (chars && typeof chars === 'object') {
+    const styleChecks = [
+      {
+        key: 'lead',
+        expectedVoice: 'Leda',
+        requiredTokens: ['energetic', 'upbeat', 'high energy'],
+      },
+      {
+        key: 'junior',
+        expectedVoice: 'Puck',
+        requiredTokens: ['energetic', 'upbeat', 'high energy'],
+      },
+    ];
+    for (const sc of styleChecks) {
+      const ch = chars[sc.key];
+      if (!ch || typeof ch !== 'object') continue;
+      if (ch.ttsVoice && ch.ttsVoice !== sc.expectedVoice) {
+        warnings.push(
+          `characters.${sc.key}.ttsVoice is "${ch.ttsVoice}" (standard channel voice is "${sc.expectedVoice}").`,
+        );
+      }
+      if (typeof ch.ttsStyle === 'string' && ch.ttsStyle.trim().length > 0) {
+        const lower = ch.ttsStyle.toLowerCase();
+        const missing = sc.requiredTokens.filter((tok) => !lower.includes(tok));
+        if (missing.length > 0) {
+          errors.push(
+            `characters.${sc.key}.ttsStyle is missing canonical energy keywords (${missing.join(', ')}). Use the canonical high-energy style string to avoid vocal tension regressions.`,
+          );
+        }
+      }
     }
   }
 

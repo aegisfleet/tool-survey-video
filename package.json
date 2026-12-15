@@ -17,7 +17,8 @@
     "review:audio": "node scripts/review-audio.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "audio:normalize": "node scripts/normalize-voice.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",
