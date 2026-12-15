@@ -9,6 +9,7 @@
     "render": "node scripts/render.mjs",
     "typecheck": "tsc --noEmit",
     "upload": "node scripts/upload-youtube.mjs",
+    "upload:pair": "node scripts/upload-pair.mjs",
     "validate": "node scripts/validate-props.mjs",
     "render:colab": "python3 scripts/render-colab.py",
     "render:resilient": "python3 scripts/render-resilient.py",
