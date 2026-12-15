@@ -34,6 +34,7 @@ import {
 } from './components/OpenerHookSlide';
 import {SlideChrome} from './components/SlideChrome';
 import {
+  AnimatedArchitectureDiagram,
   AnimatedFlowDiagram,
   CodePreviewCard,
   ComparisonMatrix,
@@ -978,6 +979,12 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
               />
             ) : null}
           </div>
+        ) : features.layeredArchitecture ? (
+          <AnimatedArchitectureDiagram
+            spec={features.layeredArchitecture}
+            activeLineIndex={activeIndex}
+            startFrame={4}
+          />
         ) : features.architectureDiagram ? (
           <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18}}>

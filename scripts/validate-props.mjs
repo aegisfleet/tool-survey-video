@@ -332,6 +332,75 @@ export function validateProps(props) {
     }
   }
 
+  // Layered architecture diagram guard
+  const layered = scenes.features?.layeredArchitecture;
+  if (layered && typeof layered === 'object') {
+    const nodeIds = new Set();
+    if (!Array.isArray(layered.layers) || layered.layers.length === 0) {
+      errors.push('scenes.features.layeredArchitecture.layers must be a non-empty array.');
+    } else {
+      layered.layers.forEach((layer, li) => {
+        if (layer?.tone !== undefined && !VALID_DIAGRAM_TONES.has(layer.tone)) {
+          errors.push(
+            `scenes.features.layeredArchitecture.layers[${li}].tone ("${layer.tone}") is invalid.`,
+          );
+        }
+        if (!Array.isArray(layer?.nodes) || layer.nodes.length === 0) {
+          errors.push(`scenes.features.layeredArchitecture.layers[${li}].nodes must be non-empty.`);
+          return;
+        }
+        layer.nodes.forEach((node, ni) => {
+          if (!node?.id) {
+            errors.push(
+              `scenes.features.layeredArchitecture.layers[${li}].nodes[${ni}] is missing id.`,
+            );
+          } else if (nodeIds.has(node.id)) {
+            errors.push(`Duplicate node id "${node.id}" in scenes.features.layeredArchitecture.`);
+          } else {
+            nodeIds.add(node.id);
+          }
+          if (node?.tone !== undefined && !VALID_DIAGRAM_TONES.has(node.tone)) {
+            errors.push(
+              `scenes.features.layeredArchitecture.layers[${li}].nodes[${ni}].tone ("${node.tone}") is invalid.`,
+            );
+          }
+        });
+      });
+    }
+    if (Array.isArray(layered.edges)) {
+      layered.edges.forEach((edge, ei) => {
+        if (!nodeIds.has(edge?.from)) {
+          errors.push(
+            `scenes.features.layeredArchitecture.edges[${ei}].from ("${edge?.from}") does not match any node id.`,
+          );
+        }
+        if (!nodeIds.has(edge?.to)) {
+          errors.push(
+            `scenes.features.layeredArchitecture.edges[${ei}].to ("${edge?.to}") does not match any node id.`,
+          );
+        }
+        if (edge?.tone !== undefined && !VALID_DIAGRAM_TONES.has(edge.tone)) {
+          errors.push(
+            `scenes.features.layeredArchitecture.edges[${ei}].tone ("${edge.tone}") is invalid.`,
+          );
+        }
+      });
+    }
+    if (Array.isArray(layered.stepsByLine)) {
+      layered.stepsByLine.forEach((step, si) => {
+        if (Array.isArray(step?.nodes)) {
+          for (const nid of step.nodes) {
+            if (!nodeIds.has(nid)) {
+              errors.push(
+                `scenes.features.layeredArchitecture.stepsByLine[${si}].nodes references unknown node "${nid}".`,
+              );
+            }
+          }
+        }
+      });
+    }
+  }
+
   // Thumbnail wrapping guard
   const thumb = props.thumbnail;
   if (thumb && typeof thumb === 'object') {
