@@ -63,6 +63,7 @@ function parseArgs(argv) {
     setThumbnail: '',
     addToPlaylist: '',
     prunePlaylists: false,
+    sortPlaylists: false,
     movePlaylistItem: '',
     position: null,
     playlistId: '',
@@ -144,6 +145,9 @@ function parseArgs(argv) {
         break;
       case '--prune-playlists':
         args.prunePlaylists = true;
+        break;
+      case '--sort-playlists':
+        args.sortPlaylists = true;
         break;
       case '--move-playlist-item':
         args.movePlaylistItem = next();
@@ -986,6 +990,7 @@ async function runAddToPlaylist(args) {
     body: JSON.stringify({
       snippet: {
         playlistId,
+        position: 0,
         resourceId: {kind: 'youtube#video', videoId},
       },
     }),
@@ -1171,6 +1176,98 @@ async function runMovePlaylistItem(args) {
   );
 }
 
+async function runSortPlaylists(args) {
+  const client = loadClientConfig(args.clientSecret);
+  const token = await getValidToken(client, args.tokenPath);
+  const channel = await fetchMyChannel(token.access_token);
+  console.log(`Authenticated channel: ${channel.title}`);
+  if (args.channelId && channel.id !== args.channelId) {
+    throw new Error(
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
+    );
+  }
+
+  const targets = args.playlistId
+    ? [{label: 'Specified playlist', id: args.playlistId}]
+    : [
+        {label: 'Landscape (16:9)', id: DEFAULT_PLAYLIST_IDS.landscape},
+        {label: 'Shorts (9:16)', id: DEFAULT_PLAYLIST_IDS.shorts},
+      ];
+
+  for (const pl of targets) {
+    console.log(`\n=== Sorting ${pl.label}: ${pl.id} (newest first) ===`);
+    const items = [];
+    let pageToken = '';
+    do {
+      const url = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
+      url.searchParams.set('part', 'snippet,contentDetails');
+      url.searchParams.set('playlistId', pl.id);
+      url.searchParams.set('maxResults', '50');
+      if (pageToken) url.searchParams.set('pageToken', pageToken);
+      const res = await fetch(url, {headers: {Authorization: `Bearer ${token.access_token}`}});
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          `Failed to list playlist ${pl.id} (${res.status}): ${JSON.stringify(data)}`,
+        );
+      }
+      items.push(...(data.items || []));
+      pageToken = data.nextPageToken || '';
+    } while (pageToken);
+
+    const sorted = [...items].sort((a, b) => {
+      const da = Date.parse(a.contentDetails?.videoPublishedAt || a.snippet?.publishedAt || 0);
+      const db = Date.parse(b.contentDetails?.videoPublishedAt || b.snippet?.publishedAt || 0);
+      return db - da;
+    });
+
+    // Move items into exact descending publish order (0, 1, 2, ...)
+    const currentOrder = items.map((it) => it.id);
+    let moved = 0;
+    for (let targetPos = 0; targetPos < sorted.length; targetPos++) {
+      const item = sorted[targetPos];
+      const curPos = currentOrder.indexOf(item.id);
+      if (curPos === targetPos) continue;
+      const videoId = item.snippet?.resourceId?.videoId;
+      if (args.dryRun) {
+        console.log(
+          `  [dry-run] pos ${curPos} -> ${targetPos}: ${videoId} (${item.snippet?.title})`,
+        );
+      } else {
+        const updRes = await fetch(
+          'https://www.googleapis.com/youtube/v3/playlistItems?part=snippet',
+          {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${token.access_token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              id: item.id,
+              snippet: {
+                playlistId: pl.id,
+                position: targetPos,
+                resourceId: {kind: 'youtube#video', videoId},
+              },
+            }),
+          },
+        );
+        const updData = await updRes.json();
+        if (!updRes.ok) {
+          throw new Error(
+            `Failed to move ${videoId} to ${targetPos} (${updRes.status}): ${JSON.stringify(updData)}`,
+          );
+        }
+        console.log(`  Moved pos ${curPos} -> ${targetPos}: ${videoId} (${item.snippet?.title})`);
+      }
+      currentOrder.splice(curPos, 1);
+      currentOrder.splice(targetPos, 0, item.id);
+      moved++;
+    }
+    console.log(`Done ${pl.label}: ${moved} move(s), ${sorted.length} total items.`);
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   if (args.auth) {
@@ -1179,6 +1276,8 @@ async function main() {
     await runAddToPlaylist(args);
   } else if (args.prunePlaylists) {
     await runPrunePlaylists(args);
+  } else if (args.sortPlaylists) {
+    await runSortPlaylists(args);
   } else if (args.movePlaylistItem) {
     await runMovePlaylistItem(args);
   } else if (args.setThumbnail) {
