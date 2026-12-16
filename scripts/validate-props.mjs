@@ -367,6 +367,11 @@ export function validateProps(props) {
       errors.push('scenes.features.layeredArchitecture.layers must be a non-empty array.');
     } else {
       layered.layers.forEach((layer, li) => {
+        if (typeof layer?.label === 'string' && layer.label.length > 12) {
+          warnings.push(
+            `scenes.features.layeredArchitecture.layers[${li}].label ("${layer.label}") is ${layer.label.length} chars (recommended <= 12 chars so the left layer badge does not clip into the first node box).`,
+          );
+        }
         if (layer?.tone !== undefined && !VALID_DIAGRAM_TONES.has(layer.tone)) {
           errors.push(
             `scenes.features.layeredArchitecture.layers[${li}].tone ("${layer.tone}") is invalid.`,
@@ -474,6 +479,23 @@ export function validateProps(props) {
     if (typeof thumb.kicker === 'string' && thumb.kicker.length > 18) {
       warnings.push(
         `thumbnail.kicker is ${thumb.kicker.length} chars (recommended <= 18 chars to avoid awkward wrapping).`,
+      );
+    }
+  }
+
+  // Headline / opener / thumbnail benchmark-evidence guard
+  const BENCHMARK_RATIO_RE =
+    /(?:約?\s*1\s*\/\s*[2-9]\d*|\d+(?:\.\d+)?\s*(?:倍|x\b)|[5-9]\d\s*%\s*(?:削減|カット|短縮))/i;
+  const headlineTargets = [
+    ['scenes.opener.metricShock.headline', scenes.opener?.metricShock?.headline],
+    ['scenes.opener.okConclusion', scenes.opener?.okConclusion],
+    ['scenes.hook.headline', scenes.hook?.headline],
+    ['thumbnail.kicker', props.thumbnail?.kicker],
+  ];
+  for (const [fieldPath, text] of headlineTargets) {
+    if (typeof text === 'string' && BENCHMARK_RATIO_RE.test(text)) {
+      warnings.push(
+        `${fieldPath} ("${text}") leads with a benchmark ratio/reduction claim. Verify that independent third-party empirical data backs this figure; if only vendor first-party benchmarks exist, re-anchor the opener/hook/thumbnail around verifiable architecture, workflow, or cost benefits and cite official benchmarks as reference values in mid-video scenes.`,
       );
     }
   }
