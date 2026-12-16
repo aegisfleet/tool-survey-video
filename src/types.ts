@@ -55,7 +55,8 @@ export type SlideFocusTarget =
   | 'features-0-1'
   | 'architecture'
   | 'code'
-  | 'frameseek';
+  | 'frameseek'
+  | 'diffreview';
 
 export type DialogueLine = {
   speaker: SpeakerRole;
@@ -318,7 +319,56 @@ export type ComparisonMatrixSpec = {
   highlightByLine?: number[][];
 };
 
+export type DiffReviewLine = {
+  lineNo: number;
+  kind: 'context' | 'add' | 'del';
+  code: string;
+  /** Highlight this line as a detected issue when the scan beam passes */
+  issue?: {
+    severity: 'HIGH' | 'MEDIUM' | 'INFO';
+    title: string;
+    detail: string;
+    fix?: string;
+  };
+};
+
+export type DiffReviewSpec = {
+  title?: string;
+  filename: string;
+  branchBadge?: string;
+  /** Token consumption comparison race (e.g. Generic AI 9.0x vs OCR 1.0x) */
+  tokenRace: {
+    baselineLabel: string;
+    baselineValue: string;
+    baselineSub: string;
+    toolLabel: string;
+    toolValue: string;
+    toolSub: string;
+    /** Ratio of tool tokens to baseline (e.g. 0.11 for 1/9) */
+    toolRatio: number;
+  };
+  lines: DiffReviewLine[];
+};
+
+export type OpenerMetricShockSpec = {
+  badge?: string;
+  headline: string;
+  leftLabel: string;
+  leftValue: string;
+  leftSub?: string;
+  /** 0.0 - 1.0 bar width */
+  leftRatio: number;
+  rightLabel: string;
+  rightValue: string;
+  rightSub?: string;
+  /** 0.0 - 1.0 bar width */
+  rightRatio: number;
+  verdictBadge?: string;
+};
+
 export type OpenerHookScene = {
+  variant?: 'default' | 'metric-shock';
+  metricShock?: OpenerMetricShockSpec;
   ngLabel?: string;
   ngQuestion: string;
   interruptBadge?: string;
@@ -358,6 +408,7 @@ export type ToolVideoProps = {
     startingPrice: string;
     latestHighlight?: string;
     targetUsers?: string[];
+    themePreset?: 'studio-amber' | 'code-emerald' | 'creative-violet';
   };
   characters: {
     lead: CharacterProfile;
@@ -403,6 +454,8 @@ export type ToolVideoProps = {
       layeredArchitecture?: ArchitectureDiagramSpec;
       /** Animated SVG timeline frame-seek & deterministic capture diagram */
       frameSeekDiagram?: FrameSeekDiagramSpec;
+      /** Live PR diff scan + token consumption race diagram */
+      diffReview?: DiffReviewSpec;
       uiSpotlight?: UiSpotlightSpec;
       codePreview?: CodePreviewSpec;
       illustration?: string;

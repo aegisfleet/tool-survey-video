@@ -11,7 +11,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {resolveSeSrc, SE_CHIME, SE_IMPACT, SE_WHOOSH} from '../se';
-import {THEME} from '../theme';
+import {resolveThemeAccent, THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {CheckIcon, CrossIcon} from './Icons';
 import {GlitchEffect} from './MotionEffects';
@@ -103,6 +103,12 @@ export const OpenerHookSlide: React.FC<{
   const {silenceStart, dropFrame} = computeOpenerTiming(durationInFrames, opener);
   const isPhaseDrop = frame >= dropFrame;
   const isInterrupt = frame >= silenceStart && frame < dropFrame;
+  const palette = resolveThemeAccent(props.meta.themePreset);
+  const metricShock = opener.variant === 'metric-shock' ? opener.metricShock : undefined;
+  const shockBarProgress = interpolate(frame, [4, Math.max(24, silenceStart - 4)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   const ngScale = interpolate(frame, [0, silenceStart], [1.0, 1.15], {
     extrapolateLeft: 'clamp',
@@ -182,53 +188,194 @@ export const OpenerHookSlide: React.FC<{
                 gap: 36,
               }}
             >
-              <div style={{display: 'flex', flexDirection: 'column', gap: 28}}>
-                <div style={{display: 'flex', alignItems: 'center', gap: 20}}>
+              {metricShock ? (
+                <div style={{display: 'flex', flexDirection: 'column', gap: 26}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
+                    <span
+                      style={{
+                        background: THEME.roseSoft,
+                        border: `2px solid ${THEME.rose}`,
+                        color: THEME.roseText,
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 30,
+                        fontWeight: 900,
+                        padding: '8px 24px',
+                        borderRadius: 12,
+                        letterSpacing: '0.08em',
+                      }}
+                    >
+                      {metricShock.badge ?? 'BENCHMARK SHOCK'}
+                    </span>
+                  </div>
+
                   <div
                     style={{
-                      width: 96,
-                      height: 96,
-                      borderRadius: 20,
-                      background: THEME.rose,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 56,
+                      fontSize: 66,
                       fontWeight: 900,
-                      color: '#121316',
+                      color: THEME.textPrimary,
+                      lineHeight: 1.18,
+                      letterSpacing: '-0.02em',
                     }}
                   >
-                    <CrossIcon size={46} color="#121316" strokeWidth={3.6} />
+                    {metricShock.headline}
                   </div>
-                  <span
+
+                  {/* Animated Shock Comparison Bars */}
+                  <div
                     style={{
-                      background: THEME.roseSoft,
-                      border: `2px solid ${THEME.rose}`,
-                      color: THEME.roseText,
-                      fontFamily: THEME.monoFamily,
-                      fontSize: 36,
-                      fontWeight: 800,
-                      padding: '10px 28px',
-                      borderRadius: 12,
-                      letterSpacing: '0.06em',
+                      background: 'rgba(13, 19, 25, 0.92)',
+                      border: '1.5px solid rgba(251, 113, 133, 0.42)',
+                      borderRadius: 20,
+                      padding: '24px 28px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 20,
                     }}
                   >
-                    {opener.ngLabel ?? 'NG パターン'}
-                  </span>
-                </div>
+                    <div style={{display: 'flex', flexDirection: 'column', gap: 8}}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'baseline',
+                        }}
+                      >
+                        <span style={{fontSize: 28, fontWeight: 800, color: THEME.roseText}}>
+                          {metricShock.leftLabel}
+                        </span>
+                        <span
+                          style={{
+                            fontFamily: THEME.monoFamily,
+                            fontSize: 38,
+                            fontWeight: 900,
+                            color: THEME.rose,
+                          }}
+                        >
+                          {metricShock.leftValue}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          height: 26,
+                          borderRadius: 999,
+                          background: 'rgba(251,113,133,0.14)',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${Math.round(shockBarProgress * metricShock.leftRatio * 100)}%`,
+                            height: '100%',
+                            borderRadius: 999,
+                            background: 'linear-gradient(90deg, #F43F5E 0%, #FB7185 100%)',
+                            boxShadow: '0 0 20px rgba(244, 63, 94, 0.55)',
+                          }}
+                        />
+                      </div>
+                      {metricShock.leftSub ? (
+                        <span style={{fontSize: 21, color: THEME.textSecondary, fontWeight: 600}}>
+                          {metricShock.leftSub}
+                        </span>
+                      ) : null}
+                    </div>
 
-                <div
-                  style={{
-                    fontSize: 78,
-                    fontWeight: 800,
-                    color: THEME.textPrimary,
-                    lineHeight: 1.2,
-                    letterSpacing: '-0.02em',
-                  }}
-                >
-                  {opener.ngQuestion}
+                    <div style={{display: 'flex', flexDirection: 'column', gap: 8}}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'baseline',
+                        }}
+                      >
+                        <span style={{fontSize: 28, fontWeight: 800, color: palette.accentText}}>
+                          {metricShock.rightLabel}
+                        </span>
+                        <span
+                          style={{
+                            fontFamily: THEME.monoFamily,
+                            fontSize: 38,
+                            fontWeight: 900,
+                            color: palette.accent,
+                          }}
+                        >
+                          {metricShock.rightValue}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          height: 26,
+                          borderRadius: 999,
+                          background: palette.accentSoft,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${Math.max(8, Math.round(shockBarProgress * metricShock.rightRatio * 100))}%`,
+                            height: '100%',
+                            borderRadius: 999,
+                            background: `linear-gradient(90deg, ${palette.accent} 0%, #22D3EE 100%)`,
+                            boxShadow: `0 0 20px ${palette.accentBorder}`,
+                          }}
+                        />
+                      </div>
+                      {metricShock.rightSub ? (
+                        <span style={{fontSize: 21, color: palette.accentText, fontWeight: 700}}>
+                          {metricShock.rightSub}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div style={{display: 'flex', flexDirection: 'column', gap: 28}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: 20}}>
+                    <div
+                      style={{
+                        width: 96,
+                        height: 96,
+                        borderRadius: 20,
+                        background: THEME.rose,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 56,
+                        fontWeight: 900,
+                        color: '#121316',
+                      }}
+                    >
+                      <CrossIcon size={46} color="#121316" strokeWidth={3.6} />
+                    </div>
+                    <span
+                      style={{
+                        background: THEME.roseSoft,
+                        border: `2px solid ${THEME.rose}`,
+                        color: THEME.roseText,
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 36,
+                        fontWeight: 800,
+                        padding: '10px 28px',
+                        borderRadius: 12,
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      {opener.ngLabel ?? 'NG パターン'}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: 78,
+                      fontWeight: 800,
+                      color: THEME.textPrimary,
+                      lineHeight: 1.2,
+                      letterSpacing: '-0.02em',
+                    }}
+                  >
+                    {opener.ngQuestion}
+                  </div>
+                </div>
+              )}
 
               <div
                 style={{

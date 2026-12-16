@@ -8,6 +8,7 @@ import type {
   ComparisonRating,
   DiagramIconKind,
   DiagramNode,
+  DiffReviewSpec,
   FlowDiagramSpec,
   FrameSeekDiagramSpec,
   KpiItem,
@@ -2972,6 +2973,431 @@ export const AnimatedFrameSeekDiagram: React.FC<{
           <circle cx={playheadX} cy={tlY + tlH * 0.56} r={4} fill="#FFFFFF" />
         </g>
       </svg>
+    </div>
+  );
+};
+
+/**
+ * Live PR Diff Scan + Token Consumption Race diagram.
+ * Sweeps a laser scan beam across Git diff lines, pops up pinpoint inline review
+ * comments when hitting marked issue lines, and races baseline vs. tool token bars.
+ */
+export const AnimatedDiffReview: React.FC<{
+  spec: DiffReviewSpec;
+  startFrame?: number;
+  compact?: boolean;
+}> = ({spec, startFrame = 0, compact = false}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const local = Math.max(0, frame - startFrame);
+
+  const raceProgress = interpolate(local, [8, 65], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const baselinePct = Math.round(raceProgress * 100);
+  const toolPct = Math.max(
+    4,
+    Math.round(raceProgress * Math.min(1, Math.max(0.08, spec.tokenRace.toolRatio)) * 100),
+  );
+
+  const lines = spec.lines.slice(0, compact ? 7 : 9);
+  const scanProgress = interpolate(local, [12, 90], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const scanLineIdx = scanProgress * Math.max(1, lines.length - 1);
+
+  const issueEntries = lines.map((l, idx) => ({line: l, idx})).filter((x) => Boolean(x.line.issue));
+
+  return (
+    <div
+      style={{
+        width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: compact ? 14 : 18,
+        fontFamily: THEME.fontFamily,
+      }}
+    >
+      {/* Top Strip: Token Consumption & Signal Race */}
+      <div
+        style={{
+          background: 'rgba(13, 22, 28, 0.94)',
+          border: '1.5px solid rgba(16, 185, 129, 0.42)',
+          borderRadius: compact ? 16 : 18,
+          padding: compact ? '14px 18px' : '16px 24px',
+          display: 'grid',
+          gridTemplateColumns: compact ? '1fr' : '1fr 1fr',
+          gap: compact ? 12 : 24,
+        }}
+      >
+        {/* Baseline (Generic AI) */}
+        <div style={{display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0}}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'baseline',
+              gap: 8,
+            }}
+          >
+            <span style={{fontSize: compact ? 17 : 20, fontWeight: 800, color: THEME.roseText}}>
+              {spec.tokenRace.baselineLabel}
+            </span>
+            <span
+              style={{
+                fontFamily: THEME.monoFamily,
+                fontSize: compact ? 18 : 22,
+                fontWeight: 900,
+                color: THEME.rose,
+              }}
+            >
+              {spec.tokenRace.baselineValue}
+            </span>
+          </div>
+          <div
+            style={{
+              height: compact ? 12 : 16,
+              borderRadius: 999,
+              background: 'rgba(251, 113, 133, 0.14)',
+              overflow: 'hidden',
+              border: '1px solid rgba(251, 113, 133, 0.3)',
+            }}
+          >
+            <div
+              style={{
+                width: `${baselinePct}%`,
+                height: '100%',
+                borderRadius: 999,
+                background: 'linear-gradient(90deg, #F43F5E 0%, #FB7185 100%)',
+              }}
+            />
+          </div>
+          <div style={{fontSize: compact ? 14 : 16, color: THEME.textSecondary, fontWeight: 600}}>
+            {spec.tokenRace.baselineSub}
+          </div>
+        </div>
+
+        {/* Target Tool (Open Code Review) */}
+        <div style={{display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0}}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'baseline',
+              gap: 8,
+            }}
+          >
+            <span style={{fontSize: compact ? 17 : 20, fontWeight: 800, color: '#6EE7B7'}}>
+              {spec.tokenRace.toolLabel}
+            </span>
+            <span
+              style={{
+                fontFamily: THEME.monoFamily,
+                fontSize: compact ? 18 : 22,
+                fontWeight: 900,
+                color: '#34D399',
+              }}
+            >
+              {spec.tokenRace.toolValue}
+            </span>
+          </div>
+          <div
+            style={{
+              height: compact ? 12 : 16,
+              borderRadius: 999,
+              background: 'rgba(16, 185, 129, 0.14)',
+              overflow: 'hidden',
+              border: '1px solid rgba(16, 185, 129, 0.35)',
+            }}
+          >
+            <div
+              style={{
+                width: `${toolPct}%`,
+                height: '100%',
+                borderRadius: 999,
+                background: 'linear-gradient(90deg, #10B981 0%, #22D3EE 100%)',
+                boxShadow: '0 0 14px rgba(16, 185, 129, 0.6)',
+              }}
+            />
+          </div>
+          <div style={{fontSize: compact ? 14 : 16, color: '#A7F3D0', fontWeight: 700}}>
+            {spec.tokenRace.toolSub}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Pane: Live Git Diff + Inline Pinpoint Review Cards */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: compact ? '1fr' : '1.22fr 0.78fr',
+          gap: compact ? 14 : 20,
+          alignItems: 'stretch',
+        }}
+      >
+        {/* Left: Git Diff Window with Cyan Laser Scan Beam */}
+        <div
+          style={{
+            position: 'relative',
+            overflow: 'hidden',
+            background: '#0B1217',
+            border: '1.5px solid rgba(34, 211, 238, 0.35)',
+            borderRadius: compact ? 16 : 18,
+            display: 'flex',
+            flexDirection: 'column',
+            minWidth: 0,
+          }}
+        >
+          {/* Window Header */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: compact ? '10px 16px' : '12px 20px',
+              background: 'rgba(15, 25, 32, 0.96)',
+              borderBottom: '1px solid rgba(46, 58, 70, 0.85)',
+              fontFamily: THEME.monoFamily,
+            }}
+          >
+            <div style={{display: 'flex', alignItems: 'center', gap: 10, minWidth: 0}}>
+              <span style={{width: 10, height: 10, borderRadius: 99, background: '#10B981'}} />
+              <span
+                style={{
+                  fontSize: compact ? 16 : 19,
+                  fontWeight: 700,
+                  color: THEME.textPrimary,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {spec.filename}
+              </span>
+            </div>
+            {spec.branchBadge ? (
+              <span
+                style={{
+                  fontSize: compact ? 13 : 15,
+                  fontWeight: 700,
+                  color: '#67E8F9',
+                  background: 'rgba(6, 182, 212, 0.14)',
+                  border: '1px solid rgba(6, 182, 212, 0.45)',
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {spec.branchBadge}
+              </span>
+            ) : null}
+          </div>
+
+          {/* Diff Lines */}
+          <div style={{position: 'relative', padding: compact ? '10px 0' : '12px 0'}}>
+            {/* Animated cyan scan beam */}
+            {scanProgress > 0 && scanProgress < 0.99 ? (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: `${Math.round(scanProgress * 92) + 4}%`,
+                  height: 3,
+                  background:
+                    'linear-gradient(90deg, transparent, #22D3EE 25%, #6EE7B7 50%, #22D3EE 75%, transparent)',
+                  boxShadow: '0 0 18px 4px rgba(34, 211, 238, 0.55)',
+                  pointerEvents: 'none',
+                  zIndex: 5,
+                }}
+              />
+            ) : null}
+
+            {lines.map((line, idx) => {
+              const isScanned = scanLineIdx >= idx;
+              const isIssueHit = Boolean(line.issue) && isScanned;
+              const rowBg = isIssueHit
+                ? 'rgba(244, 63, 94, 0.22)'
+                : line.kind === 'add'
+                  ? 'rgba(16, 185, 129, 0.12)'
+                  : line.kind === 'del'
+                    ? 'rgba(244, 63, 94, 0.10)'
+                    : 'transparent';
+              const prefix = line.kind === 'add' ? '+' : line.kind === 'del' ? '-' : ' ';
+              const prefixColor =
+                line.kind === 'add' ? '#34D399' : line.kind === 'del' ? '#FB7185' : THEME.textMuted;
+
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: compact ? '5px 14px' : '6px 18px',
+                    background: rowBg,
+                    borderLeft: isIssueHit ? '4px solid #FB7185' : '4px solid transparent',
+                    fontFamily: THEME.monoFamily,
+                    fontSize: compact ? 15 : 18,
+                    lineHeight: 1.38,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <span
+                    style={{color: THEME.textMuted, width: 32, textAlign: 'right', flexShrink: 0}}
+                  >
+                    {line.lineNo}
+                  </span>
+                  <span style={{color: prefixColor, fontWeight: 800, width: 14, flexShrink: 0}}>
+                    {prefix}
+                  </span>
+                  <span
+                    style={{
+                      color: isIssueHit ? '#FFE4E6' : THEME.textPrimary,
+                      fontWeight: isIssueHit ? 700 : 500,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {line.code}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right: Pinpoint Inline Review Findings */}
+        <div
+          style={{display: 'flex', flexDirection: 'column', gap: compact ? 10 : 14, minWidth: 0}}
+        >
+          <div
+            style={{
+              fontFamily: THEME.monoFamily,
+              fontSize: compact ? 15 : 17,
+              fontWeight: 800,
+              color: '#6EE7B7',
+              letterSpacing: '0.06em',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <span style={{width: 8, height: 8, borderRadius: 99, background: '#10B981'}} />
+            PINPOINT REVIEW FINDINGS
+          </div>
+
+          {issueEntries.map(({line, idx}, i) => {
+            const triggerFrame = 12 + Math.round((idx / Math.max(1, lines.length - 1)) * 78);
+            const pop = spring({
+              frame: Math.max(0, local - triggerFrame),
+              fps,
+              config: {damping: 14, stiffness: 220},
+              durationInFrames: 16,
+            });
+            const visible = local >= triggerFrame;
+            const sevColor =
+              line.issue?.severity === 'HIGH'
+                ? '#FB7185'
+                : line.issue?.severity === 'MEDIUM'
+                  ? '#F59E0B'
+                  : '#38BDF8';
+
+            return (
+              <div
+                key={i}
+                style={{
+                  opacity: visible ? pop : 0.16,
+                  transform: visible
+                    ? `translateY(${interpolate(pop, [0, 1], [14, 0])}px)`
+                    : 'none',
+                  background: 'rgba(17, 25, 32, 0.95)',
+                  border: `1.5px solid ${visible ? sevColor : 'rgba(63, 68, 84, 0.6)'}`,
+                  borderRadius: 14,
+                  padding: compact ? '12px 14px' : '14px 18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: THEME.monoFamily,
+                      fontSize: compact ? 13 : 15,
+                      fontWeight: 900,
+                      color: '#0B1217',
+                      background: sevColor,
+                      padding: '2px 10px',
+                      borderRadius: 6,
+                    }}
+                  >
+                    {line.issue?.severity} · L{line.lineNo}
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: THEME.monoFamily,
+                      fontSize: compact ? 12 : 14,
+                      color: '#6EE7B7',
+                      fontWeight: 700,
+                    }}
+                  >
+                    行ズレなし ✓
+                  </span>
+                </div>
+                <div
+                  style={{
+                    fontSize: compact ? 17 : 20,
+                    fontWeight: 800,
+                    color: THEME.textPrimary,
+                    lineHeight: 1.28,
+                  }}
+                >
+                  {line.issue?.title}
+                </div>
+                <div
+                  style={{
+                    fontSize: compact ? 14 : 16,
+                    color: THEME.textSecondary,
+                    lineHeight: 1.38,
+                  }}
+                >
+                  {line.issue?.detail}
+                </div>
+                {line.issue?.fix ? (
+                  <div
+                    style={{
+                      marginTop: 2,
+                      fontFamily: THEME.monoFamily,
+                      fontSize: compact ? 13 : 15,
+                      color: '#A7F3D0',
+                      background: 'rgba(16, 185, 129, 0.12)',
+                      border: '1px solid rgba(16, 185, 129, 0.35)',
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {line.issue.fix}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };

@@ -43,3 +43,44 @@ export const THEME = {
   fontFamily: "'Noto Sans JP', 'Noto Sans CJK JP', 'Hiragino Sans', sans-serif",
   monoFamily: "'JetBrains Mono', 'Noto Sans Mono CJK JP', 'SFMono-Regular', Consolas, monospace",
 } as const;
+
+export type ThemePreset = 'studio-amber' | 'code-emerald' | 'creative-violet';
+
+export type ThemeAccentPalette = {
+  accent: string;
+  accentSoft: string;
+  accentBorder: string;
+  accentText: string;
+  bgTint: string;
+  chromeBg: string;
+};
+
+export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
+  'studio-amber': {
+    accent: THEME.accent,
+    accentSoft: THEME.accentSoft,
+    accentBorder: THEME.accentBorder,
+    accentText: THEME.accentText,
+    bgTint: THEME.bgDark,
+    chromeBg: 'rgba(18, 19, 22, 0.94)',
+  },
+  'code-emerald': {
+    accent: '#10B981',
+    accentSoft: 'rgba(16, 185, 129, 0.15)',
+    accentBorder: 'rgba(16, 185, 129, 0.55)',
+    accentText: '#6EE7B7',
+    bgTint: '#091318',
+    chromeBg: 'rgba(9, 19, 24, 0.94)',
+  },
+  'creative-violet': {
+    accent: '#A855F7',
+    accentSoft: 'rgba(168, 85, 247, 0.15)',
+    accentBorder: 'rgba(168, 85, 247, 0.55)',
+    accentText: '#D8B4FE',
+    bgTint: '#110D1B',
+    chromeBg: 'rgba(17, 13, 27, 0.94)',
+  },
+};
+
+export const resolveThemeAccent = (preset?: ThemePreset): ThemeAccentPalette =>
+  THEME_PRESETS[preset ?? 'studio-amber'] ?? THEME_PRESETS['studio-amber'];
