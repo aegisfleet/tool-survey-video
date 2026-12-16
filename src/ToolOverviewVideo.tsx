@@ -418,7 +418,7 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                 fontSize: 96,
                 fontWeight: 800,
                 color: THEME.textPrimary,
-                lineHeight: 1.06,
+                lineHeight: 1.18,
                 letterSpacing: '-0.025em',
               }}
             >
