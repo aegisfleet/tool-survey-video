@@ -471,9 +471,20 @@ export const MaskRevealText: React.FC<{
   const raw = Math.max(0, Math.min(1, (frame - startFrame) / Math.max(1, durationFrames)));
   const eased = 1 - (1 - raw) ** 3;
   const translatePct = (1 - eased) * 112;
+  const isRevealed = raw >= 1;
   return (
-    <div style={{overflow: 'hidden', display: 'inline-block', ...style}}>
-      <div style={{transform: `translateY(${translatePct.toFixed(1)}%)`}}>{children}</div>
+    <div
+      style={{
+        overflow: isRevealed ? 'visible' : 'hidden',
+        display: 'inline-block',
+        paddingBottom: '0.16em',
+        marginBottom: '-0.16em',
+        ...style,
+      }}
+    >
+      <div style={{transform: isRevealed ? 'none' : `translateY(${translatePct.toFixed(1)}%)`}}>
+        {children}
+      </div>
     </div>
   );
 };
