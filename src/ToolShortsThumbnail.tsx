@@ -172,7 +172,7 @@ export const ToolShortsThumbnail: React.FC<ToolVideoProps> = (props) => {
                 fontSize: toolNameSize,
                 fontWeight: 900,
                 color: '#FFFFFF',
-                lineHeight: 1.02,
+                lineHeight: 1.15,
                 letterSpacing: '-0.03em',
                 ...STROKE_STYLE,
               }}
