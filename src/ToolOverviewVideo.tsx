@@ -35,6 +35,7 @@ import {
 import {SlideChrome} from './components/SlideChrome';
 import {
   AnimatedArchitectureDiagram,
+  AnimatedDiffReview,
   AnimatedFlowDiagram,
   AnimatedFrameSeekDiagram,
   AnimatedSplitComparison,
@@ -888,7 +889,9 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {activeLine?.focus === 'frameseek' && features.frameSeekDiagram ? (
+        {activeLine?.focus === 'diffreview' && features.diffReview ? (
+          <AnimatedDiffReview spec={features.diffReview} startFrame={4} />
+        ) : activeLine?.focus === 'frameseek' && features.frameSeekDiagram ? (
           <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} />
         ) : activeLine?.focus === 'architecture' && features.layeredArchitecture ? (
           <AnimatedArchitectureDiagram
@@ -2195,6 +2198,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
           badgeText={badgeText}
           chapters={mainChapters}
           activeIndex={activeMainIndex}
+          themePreset={props.meta.themePreset}
         />
       ) : null}
 

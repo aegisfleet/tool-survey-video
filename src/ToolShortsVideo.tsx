@@ -29,6 +29,7 @@ import {
 } from './components/MotionEffects';
 import {
   AnimatedArchitectureDiagram,
+  AnimatedDiffReview,
   AnimatedFrameSeekDiagram,
   AnimatedSplitComparison,
   CodePreviewCard,
@@ -1273,7 +1274,9 @@ const ShortsFeaturesSlide: React.FC<{
         {features.title}
       </div>
 
-      {features.frameSeekDiagram && focus === 'frameseek' ? (
+      {features.diffReview && focus === 'diffreview' ? (
+        <AnimatedDiffReview spec={features.diffReview} startFrame={4} compact />
+      ) : features.frameSeekDiagram && focus === 'frameseek' ? (
         <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} compact />
       ) : features.codePreview && focus === 'code' ? (
         <CodePreviewCard spec={features.codePreview} compact startFrame={lineStartFrame} />
@@ -1286,7 +1289,8 @@ const ShortsFeaturesSlide: React.FC<{
         />
       ) : null}
 
-      {!(features.frameSeekDiagram && focus === 'frameseek') &&
+      {!(features.diffReview && focus === 'diffreview') &&
+        !(features.frameSeekDiagram && focus === 'frameseek') &&
         !(features.codePreview && focus === 'code') &&
         !features.layeredArchitecture &&
         (features.items ?? []).slice(0, 3).map((item, i) => {

@@ -1,6 +1,6 @@
 import type React from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
-import {THEME} from '../theme';
+import {resolveThemeAccent, THEME, type ThemePreset} from '../theme';
 import type {ChapterTiming} from '../types';
 
 const CHAPTER_EN: Record<string, string> = {
@@ -19,7 +19,9 @@ export const SlideChrome: React.FC<{
   badgeText: string;
   chapters: ChapterTiming[];
   activeIndex: number;
-}> = ({toolName, category, badgeText, chapters, activeIndex}) => {
+  themePreset?: ThemePreset;
+}> = ({toolName, category, badgeText, chapters, activeIndex, themePreset}) => {
+  const palette = resolveThemeAccent(themePreset);
   const frame = useCurrentFrame();
   const {durationInFrames} = useVideoConfig();
   const current = chapters[activeIndex];
@@ -41,7 +43,7 @@ export const SlideChrome: React.FC<{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: 'rgba(18, 19, 22, 0.94)',
+        background: palette.chromeBg,
         borderBottom: `1px solid ${THEME.border}`,
       }}
     >
@@ -60,7 +62,7 @@ export const SlideChrome: React.FC<{
           style={{
             width: `${progressPct.toFixed(3)}%`,
             height: '100%',
-            background: THEME.accent,
+            background: palette.accent,
           }}
         />
       </div>
@@ -72,9 +74,9 @@ export const SlideChrome: React.FC<{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 10,
-            background: THEME.accentSoft,
-            border: `1.5px solid ${THEME.accentBorder}`,
-            color: THEME.accentText,
+            background: palette.accentSoft,
+            border: `1.5px solid ${palette.accentBorder}`,
+            color: palette.accentText,
             fontFamily: THEME.monoFamily,
             fontWeight: 700,
             fontSize: 22,
@@ -89,7 +91,7 @@ export const SlideChrome: React.FC<{
               width: 9,
               height: 9,
               borderRadius: 999,
-              background: THEME.accent,
+              background: palette.accent,
               flexShrink: 0,
             }}
           />
@@ -124,12 +126,12 @@ export const SlideChrome: React.FC<{
                 background: active
                   ? THEME.bgCardElevated
                   : done
-                    ? 'rgba(245, 158, 11, 0.1)'
+                    ? palette.accentSoft
                     : 'transparent',
-                color: active ? THEME.textPrimary : done ? THEME.accentText : THEME.textMuted,
+                color: active ? THEME.textPrimary : done ? palette.accentText : THEME.textMuted,
                 border: active
-                  ? `1.5px solid ${THEME.accent}`
-                  : `1px solid ${done ? 'rgba(245, 158, 11, 0.28)' : THEME.border}`,
+                  ? `1.5px solid ${palette.accent}`
+                  : `1px solid ${done ? palette.accentBorder : THEME.border}`,
                 whiteSpace: 'nowrap',
               }}
             >
