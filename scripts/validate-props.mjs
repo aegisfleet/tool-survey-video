@@ -362,6 +362,11 @@ export function validateProps(props) {
   // Layered architecture diagram guard
   const layered = scenes.features?.layeredArchitecture;
   if (layered && typeof layered === 'object') {
+    if (typeof layered.title === 'string' && layered.title.length > 18) {
+      warnings.push(
+        `scenes.features.layeredArchitecture.title ("${layered.title}") is ${layered.title.length} chars (recommended <= 18 chars so compact Shorts headers do not overlap the right-side phase callout pill).`,
+      );
+    }
     const nodeIds = new Set();
     if (!Array.isArray(layered.layers) || layered.layers.length === 0) {
       errors.push('scenes.features.layeredArchitecture.layers must be a non-empty array.');

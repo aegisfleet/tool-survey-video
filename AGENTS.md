@@ -46,6 +46,7 @@
 - **レンダリング前 TTS 直接聴取チェック（必須）**: ニューラル TTS 特有のボコーダー歪み（ザラつき・金属音）や読み間違いは DSP のみでは日本語の破裂音・摩擦音と分離しきれないため、Colab レンダリング前に必ず冒頭音声（`*_opener.wav`）および Hook 音声（`*_hook_*.wav`）、カタカナ専門用語が密集するセリフを直接聴取検品し、ノイズがあれば読点（`、`）追加などで息継ぎを入れて該当クリップのみ再生成すること。
 - 背景動画（`<OffthreadVideo>` / `OmniClipLayer` / `ShortsBackdrop`）は必ず `<Loop durationInFrames={...}>` でラップし、途中表示シーンでは `<Sequence from={...}>` 内に配置して 0 秒目から再生・ループさせること（`render.mjs` が `ffprobe` で `omniVideoDurationSec` を自動計測・注入する）。
 - Shorts 動画は `SafeZoneShorts` 静止画で上部 `108px`・右端 `92px`・下部 `330px` の UI 被りがないことを確認し、サムネイルは JPEG 2 MB 未満かつ文字切れ・不自然な改行がないことを目視確認すること。
+- **見出しディセンダー見切れ・図解ヘッダー重なり防止（必須QA）**: `MaskRevealText` 等のアニメーションラッパーやツール名大見出しは、英字ディセンダー（`g`・`p`・`y`・`q`・`j` 等）が下部で見切れないよう `lineHeight >= 1.15` とアニメーション完了後の `overflow: 'visible'` を維持し、`layeredArchitecture.title` は Shorts コンパクト表示で右側のフェーズバッジと重ならない **18 文字以内** を目安にする（`scripts/validate-props.mjs` が自動警告）。アップロード前のフレーム検品では必ず `02 / OVERVIEW`（Hook）のツール名見出しと Shorts の図解フレームを抽出して文字見切れがないか目視確認すること。
 
 ## 4. コード品質・セキュリティ・公開設定
 
