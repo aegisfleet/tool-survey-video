@@ -17,7 +17,7 @@
 ## 2. シナリオ作成・冒頭フック・実演シーン・Shorts 一貫性ルール（必須）
 
 - **冒頭フック（`scenes.opener`）は必ず 2 話者掛け合い＆結論先出し**:
-  - 必ず **高橋（NG 課題提起）→ 白石（「ちょっと待って！」割り込み＋結論・結果先出し）** の 2 話者音声で生成すること（単一話者生成は禁止）。
+  - 必ず **高橋（NG 課題提起）→ 白石（「ちょっと待って！」割り込み＋結論・結果先出し）** の 2 話者音声で生成すること（単一話者生成は禁止）。冒頭の高橋はフックとして勢いのある高エネルギーなトーンで生成し、後半の白石と比べて音量・テンションが落ち込まないようにする（`scripts/review-audio.mjs --props` が前半・後半の音量バランスを自動検証する）。
   - 全体の尺は **9〜13 秒（上限 16 秒）**、白石の割り込み切替は **3〜5 秒（上限 6.5 秒）** を目安にし、`audioSwitchRatio` を割り込み直前の実時刻へ正確に合わせる。
   - `ngQuestion` は 2 行に収まる **34 文字以内** を目安にする。
 - **冒頭 `intro` での定型キャラ自己紹介は省略・最小化する**:
@@ -38,6 +38,8 @@
 - **TTS ボイス・`style` 指定ルール（白石美咲 `Leda` の声質劣化・読み揺れ防止）**:
   - 白石美咲（`voice: "Leda"`）を生成する際は、必ず `characters.lead.ttsStyle` 準拠の若年・高エネルギー指定（`"Young, energetic, bright, and friendly 28-year-old Japanese female tech mentor. Clear articulation, brisk upbeat pace, lively cheerful tone, youthful pitch. Maintain high energy throughout."`）をそのまま渡すこと。`28-year-old` / `Young, energetic, bright` を省略したり、`at moderate volume` / `Warm` 等を含めると年配・低速な声質へ変化するため禁止。
   - TTS 台本内で「白石美咲」を読ませる際は `しらいしみさき` とひらがな表記にすること（「美咲」が「みずき」と誤読されるのを防ぐ）。
+  - **数字の誤読防止（ひらがな表記ルール）**: ニューラル TTS は「4万」を「しまん」、「7万」を「しちまん」、「9万」を「くまん」等と誤読しやすいため、**画面字幕（`props.json`）は数字表記のままにしつつ、TTS 入力台本では `よんまん`・`よんせん`・`ななまん`・`きゅうまん` のようにひらがなで明記**すること（`scripts/validate-props.mjs` が誤読しやすい数詞を警告する）。
+  - **短尺クリップのノーマライズ**: `npm run audio:normalize`（`scripts/normalize-voice.mjs`）は 3.2 秒未満の短尺クリップで 2-pass `loudnorm` が音量を落とす問題を回避するため、自動的に `volumedetect`＋リミッター経路へフォールバックする。
 - **レンダリング前 TTS 直接聴取チェック（必須）**: ニューラル TTS 特有のボコーダー歪み（ザラつき・金属音）や読み間違いは DSP のみでは日本語の破裂音・摩擦音と分離しきれないため、Colab レンダリング前に必ず冒頭音声（`*_opener.wav`）および Hook 音声（`*_hook_*.wav`）、カタカナ専門用語が密集するセリフを直接聴取検品し、ノイズがあれば読点（`、`）追加などで息継ぎを入れて該当クリップのみ再生成すること。
 - 背景動画（`<OffthreadVideo>` / `OmniClipLayer` / `ShortsBackdrop`）は必ず `<Loop durationInFrames={...}>` でラップし、途中表示シーンでは `<Sequence from={...}>` 内に配置して 0 秒目から再生・ループさせること（`render.mjs` が `ffprobe` で `omniVideoDurationSec` を自動計測・注入する）。
 - Shorts 動画は `SafeZoneShorts` 静止画で上部 `108px`・右端 `92px`・下部 `330px` の UI 被りがないことを確認し、サムネイルは JPEG 2 MB 未満かつ文字切れ・不自然な改行がないことを目視確認すること。

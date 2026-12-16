@@ -44,8 +44,16 @@ export const probeDuration = (mediaPath) => {
   return sec;
 };
 
-export const detectVolume = (mediaPath) => {
-  const res = spawnSync('ffmpeg', ['-i', mediaPath, '-af', 'volumedetect', '-f', 'null', '-'], {
+export const detectVolume = (mediaPath, {startSec, durationSec} = {}) => {
+  const args = ['-hide_banner'];
+  if (typeof startSec === 'number' && startSec > 0) {
+    args.push('-ss', String(startSec));
+  }
+  if (typeof durationSec === 'number' && durationSec > 0) {
+    args.push('-t', String(durationSec));
+  }
+  args.push('-i', mediaPath, '-af', 'volumedetect', '-f', 'null', '-');
+  const res = spawnSync('ffmpeg', args, {
     encoding: 'utf8',
   });
   const stderr = res.stderr ?? '';
@@ -555,6 +563,9 @@ export const reviewPropsVoices = (
     maxCharsPerSec = 11.5,
     maxLeadingSilenceSec = 0.6,
     maxTrailingSilenceSec = 0.8,
+    maxOpenerHookDropDb = 3.0,
+    warnOpenerHookDropDb = 2.2,
+    minOpenerFirstHalfDb = -17.5,
   } = {},
 ) => {
   const propsAbs = path.resolve(propsPath);
@@ -569,6 +580,7 @@ export const reviewPropsVoices = (
       speaker: 'opener',
       text: `${props.scenes.opener.ngQuestion ?? ''} ${props.scenes.opener.okConclusion ?? ''}`.trim(),
       declaredDur: props.scenes.opener.durationSec,
+      audioSwitchRatio: props.scenes.opener.audioSwitchRatio,
       audioPath: resolveAudio(props.scenes.opener.audioFile),
       skipPaceCheck: true,
     });
@@ -647,6 +659,32 @@ export const reviewPropsVoices = (
           clipWarnings.push(
             `${entry.id} has ${g.duration.toFixed(2)}s trailing silence (> ${maxTrailingSilenceSec}s; run npm run audio:normalize)`,
           );
+        }
+      }
+
+      // Opener 2-speaker hook energy balance guard: catch low-energy/flat junior opening
+      // that gets masked by whole-file loudness normalization.
+      if (entry.id === 'opener' && res.durationSec >= 3.0) {
+        const ratio =
+          typeof entry.audioSwitchRatio === 'number' &&
+          entry.audioSwitchRatio > 0.15 &&
+          entry.audioSwitchRatio < 0.85
+            ? entry.audioSwitchRatio
+            : 0.45;
+        const switchSec = res.durationSec * ratio;
+        const firstHalf = detectVolume(entry.audioPath, {startSec: 0, durationSec: switchSec});
+        const secondHalf = detectVolume(entry.audioPath, {startSec: switchSec});
+        if (firstHalf.meanDb != null && secondHalf.meanDb != null) {
+          const dropDb = secondHalf.meanDb - firstHalf.meanDb;
+          if (firstHalf.meanDb < minOpenerFirstHalfDb || dropDb > maxOpenerHookDropDb) {
+            clipErrors.push(
+              `opener hook first half (0-${switchSec.toFixed(1)}s) is too quiet/low-energy: first=${firstHalf.meanDb.toFixed(1)} dB vs second=${secondHalf.meanDb.toFixed(1)} dB (gap ${dropDb >= 0 ? '+' : ''}${dropDb.toFixed(1)} dB; min ${minOpenerFirstHalfDb} dB, max gap +${maxOpenerHookDropDb} dB). Regenerate opener with punchier high-energy Takahashi hook delivery.`,
+            );
+          } else if (dropDb > warnOpenerHookDropDb) {
+            clipWarnings.push(
+              `opener hook first half (0-${switchSec.toFixed(1)}s) is noticeably quieter than second half: first=${firstHalf.meanDb.toFixed(1)} dB vs second=${secondHalf.meanDb.toFixed(1)} dB (gap +${dropDb.toFixed(1)} dB). Verify hook energy by listening.`,
+            );
+          }
         }
       }
     }

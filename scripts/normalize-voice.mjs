@@ -27,18 +27,36 @@ const probeDuration = (mediaPath) => {
   return Math.round(parseFloat(out.trim()) * 100) / 100;
 };
 
+const SHORT_CLIP_THRESHOLD_SEC = 3.2;
+
+const buildTrimFilters = (trimSilence) =>
+  trimSilence
+    ? [
+        'silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:detection=peak',
+        'areverse',
+        'silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:detection=peak',
+        'areverse',
+        'apad=pad_dur=0.04',
+      ]
+    : [];
+
+const measureMeanVolume = (inputPath, {trimSilence = false} = {}) => {
+  const af = [...buildTrimFilters(trimSilence), 'volumedetect'];
+  const res = spawnSync(
+    'ffmpeg',
+    ['-hide_banner', '-i', inputPath, '-af', af.join(','), '-f', 'null', '-'],
+    {encoding: 'utf8'},
+  );
+  const stderr = res.stderr ?? '';
+  const meanMatch = stderr.match(/mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/);
+  return meanMatch ? parseFloat(meanMatch[1]) : null;
+};
+
 const measureLoudnorm = (inputPath, {trimSilence = true} = {}) => {
-  const af = [];
-  if (trimSilence) {
-    af.push(
-      'silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:detection=peak',
-      'areverse',
-      'silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:detection=peak',
-      'areverse',
-      'apad=pad_dur=0.04',
-    );
-  }
-  af.push(`loudnorm=I=${TARGET_LUFS}:TP=${TARGET_TP}:LRA=${TARGET_LRA}:print_format=json`);
+  const af = [
+    ...buildTrimFilters(trimSilence),
+    `loudnorm=I=${TARGET_LUFS}:TP=${TARGET_TP}:LRA=${TARGET_LRA}:print_format=json`,
+  ];
   const res = spawnSync(
     'ffmpeg',
     ['-hide_banner', '-i', inputPath, '-af', af.join(','), '-f', 'null', '-'],
@@ -54,46 +72,7 @@ const measureLoudnorm = (inputPath, {trimSilence = true} = {}) => {
   return JSON.parse(match[0]);
 };
 
-export const normalizeVoiceFile = (
-  inputPath,
-  {targetLufs = TARGET_LUFS, targetTp = TARGET_TP, targetLra = TARGET_LRA, trimSilence = true} = {},
-) => {
-  const measured = measureLoudnorm(inputPath, {trimSilence});
-  const inputI = parseFloat(measured.input_i);
-  const inputTp = parseFloat(measured.input_tp);
-  const inputLra = parseFloat(measured.input_lra);
-  const inputThresh = parseFloat(measured.input_thresh);
-  const offset = parseFloat(measured.target_offset);
-
-  const af = [];
-  if (trimSilence) {
-    af.push(
-      'silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:detection=peak',
-      'areverse',
-      'silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:detection=peak',
-      'areverse',
-      'apad=pad_dur=0.04',
-    );
-  }
-
-  const useTwoPass =
-    Number.isFinite(inputI) &&
-    Number.isFinite(inputTp) &&
-    Number.isFinite(inputLra) &&
-    Number.isFinite(inputThresh) &&
-    Number.isFinite(offset) &&
-    inputI > -60;
-
-  if (useTwoPass) {
-    af.push(
-      `loudnorm=I=${targetLufs}:TP=${targetTp}:LRA=${targetLra}:measured_I=${inputI}:measured_TP=${inputTp}:measured_LRA=${inputLra}:measured_thresh=${inputThresh}:offset=${offset}:linear=true`,
-    );
-  } else {
-    af.push(`loudnorm=I=${targetLufs}:TP=${targetTp}:LRA=${targetLra}`);
-  }
-
-  const ext = path.extname(inputPath);
-  const tmpPath = `${inputPath}.norm_tmp${ext}`;
+const runFfmpegNormalize = (inputPath, af, tmpPath) => {
   const res = spawnSync(
     'ffmpeg',
     [
@@ -116,12 +95,83 @@ export const normalizeVoiceFile = (
     if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
     throw new Error(`ffmpeg normalize failed for ${path.basename(inputPath)}: ${res.stderr}`);
   }
+};
+
+export const normalizeVoiceFile = (
+  inputPath,
+  {targetLufs = TARGET_LUFS, targetTp = TARGET_TP, targetLra = TARGET_LRA, trimSilence = true} = {},
+) => {
+  const origDurationSec = probeDuration(inputPath);
+  const measured = measureLoudnorm(inputPath, {trimSilence});
+  const inputI = parseFloat(measured.input_i);
+  const inputTp = parseFloat(measured.input_tp);
+  const inputLra = parseFloat(measured.input_lra);
+  const inputThresh = parseFloat(measured.input_thresh);
+  const offset = parseFloat(measured.target_offset);
+
+  const trimFilters = buildTrimFilters(trimSilence);
+  const ext = path.extname(inputPath);
+  const tmpPath = `${inputPath}.norm_tmp${ext}`;
+
+  // EBU R128 2-pass loudnorm (linear=true) collapses short (< ~3.2s) clips where LRA == 0.
+  // Use mean-volume gain + soft limiter for short clips and as a safety fallback if loudnorm misfires.
+  const isShortOrZeroLra =
+    origDurationSec < SHORT_CLIP_THRESHOLD_SEC || !Number.isFinite(inputLra) || inputLra <= 0.1;
+
+  const normalizeWithGainLimiter = () => {
+    const preMeanDb = measureMeanVolume(inputPath, {trimSilence});
+    const rawGainDb = preMeanDb != null ? targetLufs - preMeanDb : 0;
+    const clampedGainDb = Math.max(-12, Math.min(12, Math.round(rawGainDb * 10) / 10));
+    const af = [
+      ...trimFilters,
+      `volume=${clampedGainDb}dB`,
+      'alimiter=limit=0.84:attack=5:release=50',
+    ];
+    runFfmpegNormalize(inputPath, af, tmpPath);
+    return preMeanDb;
+  };
+
+  let beforeLufs = Number.isFinite(inputI) ? inputI : null;
+  let method = 'loudnorm';
+
+  if (isShortOrZeroLra) {
+    const preMean = normalizeWithGainLimiter();
+    if (beforeLufs == null && preMean != null) beforeLufs = preMean;
+    method = 'short-gain-limiter';
+  } else {
+    const useTwoPass =
+      Number.isFinite(inputI) &&
+      Number.isFinite(inputTp) &&
+      Number.isFinite(inputLra) &&
+      Number.isFinite(inputThresh) &&
+      Number.isFinite(offset) &&
+      inputI > -60;
+
+    const af = [...trimFilters];
+    if (useTwoPass) {
+      af.push(
+        `loudnorm=I=${targetLufs}:TP=${targetTp}:LRA=${targetLra}:measured_I=${inputI}:measured_TP=${inputTp}:measured_LRA=${inputLra}:measured_thresh=${inputThresh}:offset=${offset}:linear=true`,
+      );
+    } else {
+      af.push(`loudnorm=I=${targetLufs}:TP=${targetTp}:LRA=${targetLra}`);
+    }
+    runFfmpegNormalize(inputPath, af, tmpPath);
+
+    // Post-check: if loudnorm unexpectedly dropped mean volume far below target, fall back safely
+    const postMeanDb = measureMeanVolume(tmpPath, {trimSilence: false});
+    if (postMeanDb != null && postMeanDb < targetLufs - 3.5) {
+      normalizeWithGainLimiter();
+      method = 'fallback-gain-limiter';
+    }
+  }
+
   fs.renameSync(tmpPath, inputPath);
   const newDurationSec = probeDuration(inputPath);
   return {
-    beforeLufs: Number.isFinite(inputI) ? inputI : null,
+    beforeLufs,
     targetLufs,
     durationSec: newDurationSec,
+    method,
   };
 };
 
