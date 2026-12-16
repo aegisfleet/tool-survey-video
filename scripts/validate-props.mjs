@@ -41,6 +41,10 @@ const SHORTS_ORPHAN_REPLY_RE =
   /^(?:はい[。、！!]|ええ[。、！!]|そうなんです|その通り|まさに[。、]|もちろん[。、]|いいえ[。、]|たしかに[。、]|なるほど[。、]|とても簡単)/;
 const SHORTS_BOUNDARY_AGREE_RE = /^(?:たしかに[。、]|その通り)/;
 
+// Japanese numerals frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん")
+const TTS_MISREAD_NUMERAL_RE =
+  /(?:^|[^0-9０-９])([479４７９四七九][万千百人年月日時回倍個枚本件]|[12１２一二]日|[12１２一二]人)/g;
+
 const checkStringArray = (errors, arr, fieldPath, {required = true, minLen = 0} = {}) => {
   if (arr === undefined || arr === null) {
     if (required) errors.push(`${fieldPath} is required and must be an array of strings.`);
@@ -192,6 +196,19 @@ export function validateProps(props) {
           line.durationSec <= 0)
       ) {
         errors.push(`${p} sets audioFile without a valid positive durationSec.`);
+      }
+      for (const [field, txt] of [
+        ['text', line.text],
+        ['shortsText', line.shortsText],
+      ]) {
+        if (typeof txt !== 'string') continue;
+        const matches = [...txt.matchAll(TTS_MISREAD_NUMERAL_RE)].map((m) => m[1]);
+        if (matches.length > 0) {
+          const unique = [...new Set(matches)].join(', ');
+          warnings.push(
+            `${p}.${field} contains Japanese numeral(s) prone to TTS misreading (${unique}; e.g. "4万" -> "しまん"). Keep digits in subtitles, but spell them in hiragana in the TTS script (e.g. "よんまん") and verify by listening.`,
+          );
+        }
       }
     });
   }
