@@ -32,6 +32,7 @@ import {
   OPENER_SILENCE_START,
   OpenerHookSlide,
 } from './components/OpenerHookSlide';
+import {AnimatedRemoteDesktopDemo} from './components/RemoteDesktopDemo';
 import {SlideChrome} from './components/SlideChrome';
 import {
   AnimatedArchitectureDiagram,
@@ -889,7 +890,9 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {activeLine?.focus === 'diffreview' && features.diffReview ? (
+        {activeLine?.focus === 'remotedesktop' && features.remoteDesktopDemo ? (
+          <AnimatedRemoteDesktopDemo spec={features.remoteDesktopDemo} startFrame={4} />
+        ) : activeLine?.focus === 'diffreview' && features.diffReview ? (
           <AnimatedDiffReview spec={features.diffReview} startFrame={4} />
         ) : activeLine?.focus === 'frameseek' && features.frameSeekDiagram ? (
           <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} />
