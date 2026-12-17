@@ -40,7 +40,17 @@ const CONS_CUE_RE =
 
 // Leading Japanese backchannels / direct replies that sound abrupt if the preceding line was skipped in Shorts
 const SHORTS_ORPHAN_REPLY_RE =
-  /^(?:はい[。、！!]|ええ[。、！!]|そうなんです|その通り|まさに[。、]|もちろん[。、]|いいえ[。、]|たしかに[。、]|なるほど[。、]|とても簡単)/;
+  /^(?:はい[。、！!]|ええ[。、！!]|そうなんです|その通り|まさに[。、]|もちろん[。、]|いいえ[。、]|たしかに[。、]|なるほど[。、]|とても簡単|すごく簡単)/;
+const ANSWER_ONLY_OPENING_RE =
+  /^(?:すごく簡単|とても簡単|めちゃくちゃ簡単|実は簡単|いいえ[。、！!]|はい[。、！!])/;
+const QUESTION_CUE_RE =
+  /[？?]|(?:ですか|ますか|でしょうか|かな|どうなっ|どうやっ|なぜ|なんで|教えて)[。！!]*$/;
+const INTRO_TOOL_PITCH_RE = /(?:を紹介|をご紹介|について解説|を解説|を取り上げ|というツール)/;
+const NETWORK_REMOTE_TOOL_RE =
+  /(?:リモート|遠隔|画面共有|VPN|SSH|セルフホスト|プロキシ|トンネル|Tailscale|WebRTC)/i;
+const SECURITY_AUTH_CUE_RE =
+  /(?:認証|ACL|トークン|パスワード|暗号化|TLS|HTTPS|権限|公開.*厳禁|ポート開放|セキュリティ)/i;
+const VIDEO_TOOL_CUE_RE = /(?:動画|映像|ビデオ|アニメ|Remotion|FFmpeg|字幕|編集)/i;
 const SHORTS_BOUNDARY_AGREE_RE = /^(?:たしかに[。、]|その通り)/;
 
 // Japanese numerals frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん")
@@ -504,6 +514,69 @@ export function validateProps(props) {
         `${fieldPath} ("${text}") leads with a benchmark ratio/reduction claim. Verify that independent third-party empirical data backs this figure; if only vendor first-party benchmarks exist, re-anchor the opener/hook/thumbnail around verifiable architecture, workflow, or cost benefits and cite official benchmarks as reference values in mid-video scenes.`,
       );
     }
+  }
+
+  // Adjacent-line Q&A coherence guard (catches partial-edit drift where a direct answer remains after a rewritten statement)
+  for (const sceneKey of dialogueScenes) {
+    const dialogue = scenes[sceneKey]?.dialogue;
+    if (!Array.isArray(dialogue)) continue;
+    for (let idx = 1; idx < dialogue.length; idx++) {
+      const prevText =
+        typeof dialogue[idx - 1]?.text === 'string' ? dialogue[idx - 1].text.trim() : '';
+      const curText = typeof dialogue[idx]?.text === 'string' ? dialogue[idx].text.trim() : '';
+      if (ANSWER_ONLY_OPENING_RE.test(curText) && !QUESTION_CUE_RE.test(prevText)) {
+        warnings.push(
+          `scenes.${sceneKey}.dialogue[${idx}] starts with a direct answer ("${curText.slice(0, 18)}...") even though dialogue[${idx - 1}] is not a question ("${prevText.slice(-24)}"). Re-read the full scene after partial dialogue edits to confirm natural flow.`,
+        );
+      }
+    }
+  }
+
+  // Intro speaker role guard (mentor introduces the tool; junior asks questions / reacts)
+  const introFirst = scenes.intro?.dialogue?.[0];
+  if (introFirst && introFirst.speaker === 'junior' && typeof introFirst.text === 'string') {
+    const t = introFirst.text.trim();
+    if (INTRO_TOOL_PITCH_RE.test(t) && !QUESTION_CUE_RE.test(t)) {
+      warnings.push(
+        `scenes.intro.dialogue[0] has junior introducing the tool ("${t.slice(0, 28)}..."). Have the mentor ("lead") introduce the tool, or have junior open with a question/reaction.`,
+      );
+    }
+  }
+
+  // Security & authentication coverage guard for remote / network / self-hosted tools
+  const toolSummaryText = [
+    props.meta?.category,
+    props.meta?.tagline,
+    scenes.hook?.headline,
+    scenes.hook?.subheadline,
+  ]
+    .filter((v) => typeof v === 'string')
+    .join(' ');
+  if (NETWORK_REMOTE_TOOL_RE.test(toolSummaryText)) {
+    const securityBody = [
+      ...(scenes.quickstart?.prerequisites ?? []),
+      ...(scenes.quickstart?.commands ?? []),
+      ...(scenes.quickstart?.dialogue ?? []).map((d) => d?.text ?? ''),
+      ...(scenes.evaluation?.pros ?? []),
+      ...(scenes.evaluation?.cons ?? []),
+      ...(scenes.evaluation?.dialogue ?? []).map((d) => d?.text ?? ''),
+    ].join(' ');
+    if (!SECURITY_AUTH_CUE_RE.test(securityBody)) {
+      warnings.push(
+        'This appears to be a remote/network/self-hosted tool, but scenes.quickstart / scenes.evaluation does not mention authentication, host permissions/approval, or external-access boundaries (LAN / VPN / public internet). Verify SECURITY.md or official docs and explain how host access is controlled.',
+      );
+    }
+  }
+
+  // Non-video tool default CodePreviewCard guard (prevents unrelated video-editor timeline UI)
+  if (
+    scenes.features?.codePreview &&
+    scenes.features.codePreview.previewKind !== 'terminal' &&
+    !VIDEO_TOOL_CUE_RE.test(toolSummaryText)
+  ) {
+    warnings.push(
+      'scenes.features.codePreview omits previewKind="terminal" on a non-video tool, which renders the default video-editor timeline UI (FRAME 0000 / TSX / GPU / BGM). Set previewKind: "terminal" or use a domain-specific SVG component.',
+    );
   }
 
   return {errors, warnings};
