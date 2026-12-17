@@ -316,7 +316,7 @@ export const AnimatedRemoteDesktopDemo: React.FC<{
             fontSize="16"
             fontFamily={THEME.monoFamily}
           >
-            🔒 {spec.hostUrl} · No App Needed
+            TLS · {spec.hostUrl} · No App Needed
           </text>
           <rect x="92" y="574" width="280" height="12" rx="6" fill="#38BDF8" opacity="0.85" />
           <rect x="92" y="600" width="440" height="12" rx="6" fill={THEME.accent} opacity="0.8" />
@@ -705,7 +705,7 @@ export const AnimatedRemoteDesktopDemo: React.FC<{
           fontSize="15"
           fontFamily={THEME.monoFamily}
         >
-          🔒 {spec.hostUrl} · WebRTC
+          TLS · {spec.hostUrl} · WebRTC
         </text>
 
         {/* Mirrored IDE lines */}
@@ -753,7 +753,7 @@ export const AnimatedRemoteDesktopDemo: React.FC<{
           fontWeight="700"
           fontFamily={THEME.monoFamily}
         >
-          ⌘ ⌃ ⌥ ⇧ │ Match Screen │ D&D転送
+          Cmd / Ctrl / Opt / Shift │ Match Screen │ D&D転送
         </text>
 
         {/* Bottom Client Highlights */}
