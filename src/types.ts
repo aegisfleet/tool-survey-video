@@ -56,7 +56,8 @@ export type SlideFocusTarget =
   | 'architecture'
   | 'code'
   | 'frameseek'
-  | 'diffreview';
+  | 'diffreview'
+  | 'remotedesktop';
 
 export type DialogueLine = {
   speaker: SpeakerRole;
@@ -291,6 +292,27 @@ export type CodePreviewSpec = {
   previewSubtext?: string;
   /** Optional accent color (defaults to THEME.accent) */
   accent?: string;
+  /** Preview style: 'video' renders Remotion frame counter & timeline; 'terminal' renders generic CLI status without video-editor UI. */
+  previewKind?: 'video' | 'terminal';
+  /** Optional custom status pill text for terminal mode (defaults to 'LIVE') */
+  statusBadge?: string;
+  /** Optional key-value output badges shown in terminal preview mode */
+  metrics?: Array<{label: string; value: string}>;
+};
+
+export type RemoteDesktopDemoSpec = {
+  title?: string;
+  fpsBadge?: string;
+  hostLabel: string;
+  hostSizeBadge: string;
+  engineBadge: string;
+  hostUrl: string;
+  tunnelLabel: string;
+  tunnelSublabel: string;
+  videoStreamLabel: string;
+  inputStreamLabel: string;
+  clientLabel: string;
+  clientBadge: string;
 };
 
 export type UiSpotlightSpec = {
@@ -456,6 +478,8 @@ export type ToolVideoProps = {
       frameSeekDiagram?: FrameSeekDiagramSpec;
       /** Live PR diff scan + token consumption race diagram */
       diffReview?: DiffReviewSpec;
+      /** P2P remote desktop streaming & browser mirror demo */
+      remoteDesktopDemo?: RemoteDesktopDemoSpec;
       uiSpotlight?: UiSpotlightSpec;
       codePreview?: CodePreviewSpec;
       illustration?: string;
