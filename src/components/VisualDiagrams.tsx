@@ -1184,6 +1184,17 @@ export const CodePreviewCard: React.FC<{
   const {fps} = useVideoConfig();
   const localFrame = Math.max(0, frame - startFrame);
   const accent = spec.accent ?? THEME.accent;
+  const isTerminalMode =
+    spec.previewKind === 'terminal' ||
+    (spec.previewKind == null &&
+      /\.(sh|bash|zsh|cmd)$|^(cli|terminal|shell)\b/i.test(spec.filename));
+  const terminalMetrics =
+    spec.metrics && spec.metrics.length > 0
+      ? spec.metrics.slice(0, 3)
+      : [
+          {label: 'STATUS', value: 'READY'},
+          {label: 'MODE', value: 'CLI'},
+        ];
 
   const entry = spring({
     frame: localFrame,
@@ -1281,7 +1292,8 @@ export const CodePreviewCard: React.FC<{
               letterSpacing: '0.04em',
             }}
           >
-            FRAME {String(localFrame).padStart(4, '0')}
+            {spec.statusBadge ??
+              (isTerminalMode ? 'CLI · LIVE' : `FRAME ${String(localFrame).padStart(4, '0')}`)}
           </span>
         </div>
       </div>
@@ -1439,98 +1451,156 @@ export const CodePreviewCard: React.FC<{
               ) : null}
             </div>
 
-            {/* Studio Audio Level Meter */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-end',
-                gap: 5,
-                height: compact ? 58 : 74,
-                padding: '6px 8px',
-                background: '#16181F',
-                borderRadius: 8,
-                border: `1px solid ${THEME.border}`,
-                flexShrink: 0,
-              }}
-            >
-              {meterBars.map((pct, i) => (
-                <div
-                  key={i}
-                  style={{
-                    width: 7,
-                    height: `${pct}%`,
-                    borderRadius: 3,
-                    background: pct > 78 ? THEME.rose : pct > 52 ? accent : THEME.emerald,
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Mini 3-track Timeline with Live Playhead */}
-          <div
-            style={{
-              position: 'relative',
-              background: '#121318',
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 10,
-              padding: '8px 10px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 5,
-            }}
-          >
-            {[
-              {label: 'TSX', color: accent, w: '82%'},
-              {label: 'GPU', color: '#38BDF8', w: '66%'},
-              {label: 'BGM', color: THEME.emerald, w: '94%'},
-            ].map((track) => (
-              <div key={track.label} style={{display: 'flex', alignItems: 'center', gap: 8}}>
-                <span
-                  style={{
-                    fontFamily: THEME.monoFamily,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: THEME.textSecondary,
-                    width: 30,
-                  }}
-                >
-                  {track.label}
-                </span>
-                <div
-                  style={{
-                    flex: 1,
-                    height: 8,
-                    borderRadius: 4,
-                    background: '#1E2028',
-                    overflow: 'hidden',
-                  }}
-                >
+            {!isTerminalMode ? (
+              /* Studio Audio Level Meter (video-editor tools only) */
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  gap: 5,
+                  height: compact ? 58 : 74,
+                  padding: '6px 8px',
+                  background: '#16181F',
+                  borderRadius: 8,
+                  border: `1px solid ${THEME.border}`,
+                  flexShrink: 0,
+                }}
+              >
+                {meterBars.map((pct, i) => (
                   <div
+                    key={i}
                     style={{
-                      width: track.w,
-                      height: '100%',
-                      borderRadius: 4,
-                      background: track.color,
-                      opacity: 0.85,
+                      width: 7,
+                      height: `${pct}%`,
+                      borderRadius: 3,
+                      background: pct > 78 ? THEME.rose : pct > 52 ? accent : THEME.emerald,
                     }}
                   />
-                </div>
+                ))}
               </div>
-            ))}
+            ) : null}
+          </div>
+
+          {isTerminalMode ? (
+            /* Clean Domain-Neutral CLI / Status Metrics */
             <div
               style={{
-                position: 'absolute',
-                top: 4,
-                bottom: 4,
-                left: `calc(46px + ${(playheadPct * 0.82).toFixed(1)}%)`,
-                width: 2.5,
-                background: '#FFFFFF',
-                boxShadow: `0 0 8px ${accent}`,
-                borderRadius: 2,
+                display: 'grid',
+                gridTemplateColumns: `repeat(${terminalMetrics.length}, minmax(0, 1fr))`,
+                gap: 8,
               }}
-            />
-          </div>
+            >
+              {terminalMetrics.map((m, idx) => {
+                const metricColor =
+                  idx === 0 ? THEME.emeraldText : idx === 1 ? THEME.accentText : '#38BDF8';
+                return (
+                  <div
+                    key={m.label}
+                    style={{
+                      background: '#121318',
+                      border: `1px solid ${THEME.border}`,
+                      borderRadius: 10,
+                      padding: '8px 10px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 2,
+                      minWidth: 0,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: THEME.monoFamily,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: THEME.textSecondary,
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      {m.label}
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: THEME.monoFamily,
+                        fontSize: compact ? 15 : 16,
+                        fontWeight: 800,
+                        color: metricColor,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {m.value}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            /* Mini 3-track Timeline with Live Playhead (video-editor tools only) */
+            <div
+              style={{
+                position: 'relative',
+                background: '#121318',
+                border: `1px solid ${THEME.border}`,
+                borderRadius: 10,
+                padding: '8px 10px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 5,
+              }}
+            >
+              {[
+                {label: 'TSX', color: accent, w: '82%'},
+                {label: 'GPU', color: '#38BDF8', w: '66%'},
+                {label: 'BGM', color: THEME.emerald, w: '94%'},
+              ].map((track) => (
+                <div key={track.label} style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                  <span
+                    style={{
+                      fontFamily: THEME.monoFamily,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: THEME.textSecondary,
+                      width: 30,
+                    }}
+                  >
+                    {track.label}
+                  </span>
+                  <div
+                    style={{
+                      flex: 1,
+                      height: 8,
+                      borderRadius: 4,
+                      background: '#1E2028',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: track.w,
+                        height: '100%',
+                        borderRadius: 4,
+                        background: track.color,
+                        opacity: 0.85,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 4,
+                  bottom: 4,
+                  left: `calc(46px + ${(playheadPct * 0.82).toFixed(1)}%)`,
+                  width: 2.5,
+                  background: '#FFFFFF',
+                  boxShadow: `0 0 8px ${accent}`,
+                  borderRadius: 2,
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

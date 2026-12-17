@@ -27,6 +27,7 @@ import {
   SparkleOverlay,
   TypewriterCommand,
 } from './components/MotionEffects';
+import {AnimatedRemoteDesktopDemo} from './components/RemoteDesktopDemo';
 import {
   AnimatedArchitectureDiagram,
   AnimatedDiffReview,
@@ -1274,7 +1275,9 @@ const ShortsFeaturesSlide: React.FC<{
         {features.title}
       </div>
 
-      {features.diffReview && focus === 'diffreview' ? (
+      {features.remoteDesktopDemo && focus === 'remotedesktop' ? (
+        <AnimatedRemoteDesktopDemo spec={features.remoteDesktopDemo} startFrame={4} compact />
+      ) : features.diffReview && focus === 'diffreview' ? (
         <AnimatedDiffReview spec={features.diffReview} startFrame={4} compact />
       ) : features.frameSeekDiagram && focus === 'frameseek' ? (
         <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} compact />
@@ -1289,7 +1292,8 @@ const ShortsFeaturesSlide: React.FC<{
         />
       ) : null}
 
-      {!(features.diffReview && focus === 'diffreview') &&
+      {!(features.remoteDesktopDemo && focus === 'remotedesktop') &&
+        !(features.diffReview && focus === 'diffreview') &&
         !(features.frameSeekDiagram && focus === 'frameseek') &&
         !(features.codePreview && focus === 'code') &&
         !features.layeredArchitecture &&
