@@ -29,6 +29,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'code',
   'frameseek',
   'diffreview',
+  'remotedesktop',
 ]);
 
 export const VALID_DIAGRAM_TONES = new Set(['accent', 'emerald', 'sky', 'indigo', 'rose']);
