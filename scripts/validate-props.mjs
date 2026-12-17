@@ -51,6 +51,11 @@ const NETWORK_REMOTE_TOOL_RE =
 const SECURITY_AUTH_CUE_RE =
   /(?:認証|ACL|トークン|パスワード|暗号化|TLS|HTTPS|権限|公開.*厳禁|ポート開放|セキュリティ)/i;
 const VIDEO_TOOL_CUE_RE = /(?:動画|映像|ビデオ|アニメ|Remotion|FFmpeg|字幕|編集)/i;
+const LOCAL_AI_GPU_CUE_RE = /(?:CUDA|VRAM|GPU)/i;
+const CPU_OR_GPU_REQUIREMENT_RE = /(?:CPU|MPS|Apple Silicon|GPU必須|Mac)/i;
+const SPEEDUP_RATIO_CUE_RE = /\d+(?:\.\d+)?\s*倍/;
+const CONCRETE_LATENCY_RE = /(?:\d+(?:\.\d+)?\s*(?:ms|ミリ秒|秒)|RTF)/i;
+const QUICKSTART_JARGON_RE = /(?:最新HEAD|ピン留め|モンキーパッチ|コミットハッシュ|上流パッケージ)/;
 const SHORTS_BOUNDARY_AGREE_RE = /^(?:たしかに[。、]|その通り)/;
 
 // Japanese numerals frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん")
@@ -577,6 +582,45 @@ export function validateProps(props) {
     warnings.push(
       'scenes.features.codePreview omits previewKind="terminal" on a non-video tool, which renders the default video-editor timeline UI (FRAME 0000 / TSX / GPU / BGM). Set previewKind: "terminal" or use a domain-specific SVG component.',
     );
+  }
+
+  // Local AI hardware requirement guard (clarify GPU-mandatory vs CPU/Mac support)
+  const qsEvalText = [
+    ...(scenes.quickstart?.prerequisites ?? []),
+    ...(scenes.quickstart?.dialogue ?? []).map((d) => d?.text ?? ''),
+    ...(scenes.evaluation?.pros ?? []),
+    ...(scenes.evaluation?.cons ?? []),
+    ...(scenes.evaluation?.dialogue ?? []).map((d) => d?.text ?? ''),
+  ].join(' ');
+  if (LOCAL_AI_GPU_CUE_RE.test(qsEvalText) && !CPU_OR_GPU_REQUIREMENT_RE.test(qsEvalText)) {
+    warnings.push(
+      'scenes.quickstart / scenes.evaluation mentions GPU/CUDA/VRAM without clarifying whether GPU is mandatory or CPU / Apple Silicon (MPS) also works. State CPU/Mac support explicitly.',
+    );
+  }
+
+  // Concrete generation-time guard (pair relative speedup multipliers with actual wall-clock latency)
+  const evalText = [
+    ...(scenes.evaluation?.pros ?? []),
+    ...(scenes.evaluation?.dialogue ?? []).map((d) => d?.text ?? ''),
+  ].join(' ');
+  if (SPEEDUP_RATIO_CUE_RE.test(evalText) && !CONCRETE_LATENCY_RE.test(evalText)) {
+    warnings.push(
+      'scenes.evaluation cites a relative speedup multiplier (e.g. "○倍") without concrete generation time or latency (ms / 秒 / RTF). Include actual measured time and hardware condition alongside the multiplier.',
+    );
+  }
+
+  // Quickstart dialogue jargon guard (avoid unexplained Git/runtime jargon; cite official README procedure plainly)
+  const qsDialogue = scenes.quickstart?.dialogue;
+  if (Array.isArray(qsDialogue)) {
+    qsDialogue.forEach((line, idx) => {
+      if (typeof line?.text !== 'string') return;
+      const m = line.text.match(QUICKSTART_JARGON_RE);
+      if (m) {
+        warnings.push(
+          `scenes.quickstart.dialogue[${idx}] uses developer jargon ("${m[0]}"). Rephrase in plain viewer-friendly Japanese (e.g. "公式READMEの案内どおり、動作確認済みの特定バージョンを指定して入れる").`,
+        );
+      }
+    });
   }
 
   return {errors, warnings};
