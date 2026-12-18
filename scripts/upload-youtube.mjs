@@ -491,10 +491,38 @@ function buildMetadataFromProps(args) {
       lines.push(`${meta.toolName}${reading}${headline ? ` — ${headline}` : ''}`);
       lines.push('');
     }
-    if (meta.reportUrl || meta.officialSite) {
+    const customLinks = Array.isArray(meta.relatedLinks)
+      ? meta.relatedLinks.filter(
+          (item) =>
+            item &&
+            typeof item.label === 'string' &&
+            item.label.trim() &&
+            typeof item.url === 'string' &&
+            item.url.trim(),
+        )
+      : [];
+    if (customLinks.length > 0) {
       lines.push('▼ 関連リンク');
-      if (meta.reportUrl) lines.push(`・調査レポート: ${meta.reportUrl}`);
-      if (meta.officialSite) lines.push(`・公式 / GitHub: ${meta.officialSite}`);
+      for (const item of customLinks) {
+        lines.push(`・${item.label.trim()}: ${item.url.trim()}`);
+      }
+      lines.push('');
+    } else if (meta.reportUrl || meta.officialSite) {
+      const sameUrl = Boolean(
+        meta.reportUrl && meta.officialSite && meta.reportUrl === meta.officialSite,
+      );
+      const isSurveyReport = Boolean(meta.reportUrl && /tool-survey-report/i.test(meta.reportUrl));
+      lines.push('▼ 関連リンク');
+      if (sameUrl && !isSurveyReport) {
+        lines.push(`・公式ページ / 資料: ${meta.officialSite}`);
+      } else {
+        if (meta.reportUrl) {
+          lines.push(`・${isSurveyReport ? '調査レポート' : '参考資料'}: ${meta.reportUrl}`);
+        }
+        if (meta.officialSite && !sameUrl) {
+          lines.push(`・公式 / GitHub: ${meta.officialSite}`);
+        }
+      }
       lines.push('');
     }
     if (chaptersText) {

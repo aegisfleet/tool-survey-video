@@ -425,6 +425,7 @@ export type ToolVideoProps = {
     developer: string;
     officialSite: string;
     reportUrl?: string;
+    relatedLinks?: Array<{label: string; url: string}>;
     isOss: boolean;
     hasFreePlan: boolean;
     startingPrice: string;
