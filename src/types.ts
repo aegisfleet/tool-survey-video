@@ -233,6 +233,9 @@ export type CharacterProfile = {
   age?: string;
   roleLabel: string;
   bio?: string;
+  /** Short role stance / focus note shown in the intro card bottom callout. */
+  focusNote?: string;
+  /** @deprecated Legacy catchphrase fallback when focusNote is omitted. */
   catchphrase?: string;
   avatar: string;
   avatars?: Record<string, string>;
