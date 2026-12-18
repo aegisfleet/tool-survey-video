@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Commercial 3D Motion Showcase — Three.js + NVIDIA L4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040a;
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f8fafc;
+      -webkit-font-smoothing: antialiased;
+    }
+    #webgl {
+      position: fixed;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+
+    /* Cinematic subtle framing vignette */
+    .cinema-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 85% 80% at 50% 48%, rgba(2, 4, 10, 0) 48%, rgba(2, 4, 10, 0.58) 100%);
+    }
+
+    /* Dynamic readability scrims */
+    .scrim-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 390px;
+      pointer-events: none;
+      background: linear-gradient(
+        to top,
+        rgba(2, 5, 13, 0.88) 0%,
+        rgba(2, 5, 13, 0.56) 46%,
+        rgba(2, 5, 13, 0.0) 100%
+      );
+      opacity: 0;
+    }
+    .scrim-center {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 58% 46% at 50% 50%,
+        rgba(2, 5, 14, 0.84) 0%,
+        rgba(2, 5, 14, 0.52) 55%,
+        rgba(2, 5, 14, 0.0) 100%
+      );
+      opacity: 0;
+    }
+
+    /* Broadcast HUD overlay */
+    .hud-top {
+      position: fixed;
+      top: 44px;
+      left: 64px;
+      right: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(6, 12, 24, 0.68);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      backdrop-filter: blur(16px);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: #e2e8f0;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 12px #34d399;
+    }
+    .hud-tc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: rgba(203, 213, 225, 0.72);
+      background: rgba(6, 12, 24, 0.52);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    /* Typography Stage */
+    .caption-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .act-card {
+      position: absolute;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .act-card.left {
+      left: 72px;
+      bottom: 84px;
+      max-width: 1180px;
+      text-align: left;
+    }
+    .act-card.right {
+      right: 72px;
+      bottom: 84px;
+      max-width: 1180px;
+      text-align: right;
+    }
+    .act-card.center {
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      width: 1280px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      color: #38bdf8;
+      margin-bottom: 14px;
+      text-shadow: 0 2px 14px rgba(2, 4, 12, 0.9);
+    }
+    .eyebrow::before {
+      content: "";
+      display: inline-block;
+      width: 28px;
+      height: 2px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      border-radius: 2px;
+    }
+    .act-card.right .eyebrow::before { display: none; }
+    .act-card.right .eyebrow::after {
+      content: "";
+      display: inline-block;
+      width: 28px;
+      height: 2px;
+      background: linear-gradient(90deg, #34d399, #fbbf24);
+      border-radius: 2px;
+    }
+    .act-card.center .eyebrow::before,
+    .act-card.center .eyebrow::after {
+      content: "";
+      display: inline-block;
+      width: 32px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #34d399);
+    }
+    .act-card.center .eyebrow::after {
+      background: linear-gradient(90deg, #34d399, #fbbf24, transparent);
+    }
+
+    .headline {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      font-size: 66px;
+      font-weight: 900;
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+      word-break: keep-all;
+      white-space: nowrap;
+      text-shadow: 0 10px 36px rgba(2, 5, 14, 0.85), 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+    .headline .accent-gold {
+      background: linear-gradient(100deg, #fef9c3 0%, #fcd34d 45%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 0 22px rgba(251, 191, 36, 0.38));
+    }
+    .headline .accent-cyan {
+      background: linear-gradient(100deg, #e0f2fe 0%, #38bdf8 48%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.42));
+    }
+    .subtitle {
+      margin-top: 16px;
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+      color: rgba(226, 232, 240, 0.88);
+      white-space: nowrap;
+      text-shadow: 0 4px 18px rgba(2, 5, 14, 0.92);
+    }
+
+    /* Act 5 End Card Lockup */
+    .end-title {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      font-size: 86px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 12px 48px rgba(2, 5, 14, 0.95), 0 0 32px rgba(56, 189, 248, 0.25);
+    }
+    .end-divider {
+      width: 140px;
+      height: 2px;
+      margin: 24px auto 26px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #34d399, #fbbf24, transparent);
+      border-radius: 2px;
+    }
+    .end-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      background: rgba(6, 12, 24, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      color: #e2e8f0;
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.6);
+    }
+    .end-badge span.sep {
+      color: #fbbf24;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      position: fixed;
+      left: 72px;
+      right: 72px;
+      bottom: 34px;
+      height: 2px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 2px;
+      z-index: 15;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #38bdf8 0%, #34d399 55%, #fbbf24 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./node_modules/three/build/three.module.js",
+      "three/addons/": "./node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="webgl"></canvas>
+  <div class="cinema-vignette"></div>
+  <div class="scrim-bottom" id="scrimBottom"></div>
+  <div class="scrim-center" id="scrimCenter"></div>
+
+  <div class="hud-top">
+    <div class="hud-pill">
+      <span class="hud-dot"></span>
+      <span>REAL-TIME PBR · GLSL · NVIDIA L4</span>
+    </div>
+    <div class="hud-tc" id="hudTc">00:00:00 · 1920×1080 · ACES FILMIC</div>
+  </div>
+
+  <div class="caption-layer">
+    <!-- Act 1 -->
+    <div class="act-card left" id="act1">
+      <div class="eyebrow">NEXT-GEN MOTION GRAPHICS</div>
+      <div class="headline">次世代 <span class="accent-gold">3D</span> モーション表現</div>
+      <div class="subtitle">Three.js × 物理ベースマテリアル × NVIDIA L4 ハードウェア描画</div>
+    </div>
+
+    <!-- Act 2 -->
+    <div class="act-card left" id="act2">
+      <div class="eyebrow">3D ARCHITECTURE STACK</div>
+      <div class="headline">立体<span class="accent-cyan">アーキテクチャ</span>可視化</div>
+      <div class="subtitle">フロストガラス階層 × 光ファイバーを自在なカメラワークで演出</div>
+    </div>
+
+    <!-- Act 3 -->
+    <div class="act-card right" id="act3">
+      <div class="eyebrow">CUSTOM GLSL SHADERS &amp; HDR BLOOM</div>
+      <div class="headline">物理シェーダ &amp; <span class="accent-cyan">光学ブルーム</span></div>
+      <div class="subtitle">カスタム GLSL 流体コア × ACES Filmic トーンマッピング</div>
+    </div>
+
+    <!-- Act 4 -->
+    <div class="act-card left" id="act4">
+      <div class="eyebrow">REMOTION &amp; HYPERFRAMES READY</div>
+      <div class="headline">音声・字幕と <span class="accent-gold">1フレーム</span>単位で完全同期</div>
+      <div class="subtitle">決定論的タイムライン駆動だから並列レンダリングでも破綻ゼロ</div>
+    </div>
+
+    <!-- Act 5 -->
+    <div class="act-card center" id="act5">
+      <div class="eyebrow">COMMERCIAL-GRADE 3D PROTOTYPE</div>
+      <div class="end-title">ポちのツール情報</div>
+      <div class="end-divider"></div>
+      <div class="end-badge">
+        <span>THREE.JS</span><span class="sep">·</span><span>WEBGL 2.0</span><span class="sep">·</span><span>NVIDIA L4 GPU</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+    const WIDTH = 1920;
+    const HEIGHT = 1080;
+    const FPS = 30;
+    const DURATION = 15.0;
+    const TOTAL_FRAMES = FPS * DURATION;
+
+    // ---------------------------------------------------------
+    // 1. Renderer & Scene Setup
+    // ---------------------------------------------------------
+    const canvas = document.getElementById("webgl");
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+      alpha: false,
+      preserveDrawingBuffer: true,
+    });
+    renderer.setSize(WIDTH, HEIGHT, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x02040a);
+    scene.fog = new THREE.FogExp2(0x02040a, 0.042);
+
+    const camera = new THREE.PerspectiveCamera(38, WIDTH / HEIGHT, 0.1, 120);
+
+    // ---------------------------------------------------------
+    // 2. Procedural Studio Softbox Environment (PMREM)
+    // ---------------------------------------------------------
+    function buildStudioEnv() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x03060f);
+
+      const addSoftbox = (w, h, color, intensity, pos, lookAt = [0, 0, 0]) => {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color).multiplyScalar(intensity),
+          side: THREE.DoubleSide,
+        });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+        m.position.set(...pos);
+        m.lookAt(...lookAt);
+        envScene.add(m);
+      };
+
+      // Overhead crisp white key strip (gives Apple-style long curved specular highlight)
+      addSoftbox(14, 1.8, 0xffffff, 2.8, [0, 9.5, 2.5]);
+      // Left electric cyan rim softbox
+      addSoftbox(8, 10, 0x38bdf8, 2.2, [-10, 2.5, 3]);
+      // Right emerald-teal fill strip
+      addSoftbox(6, 9, 0x34d399, 1.5, [10, 2, -2]);
+      // Back warm gold accent horizon
+      addSoftbox(14, 2.2, 0xfbbf24, 1.8, [0, 1.2, -10]);
+      // Subtle cool floor bounce
+      addSoftbox(16, 16, 0x0f1e3a, 0.65, [0, -8, 0]);
+
+      const rt = pmrem.fromScene(envScene, 0.035);
+      pmrem.dispose();
+      return rt.texture;
+    }
+    scene.environment = buildStudioEnv();
+
+    // Studio key/rim/fill lights
+    const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.2);
+    keyLight.position.set(5, 9, 6);
+    scene.add(keyLight);
+
+    const rimCyan = new THREE.PointLight(0x38bdf8, 14, 24, 1.6);
+    rimCyan.position.set(-5.5, 3.2, 3.5);
+    scene.add(rimCyan);
+
+    const rimGold = new THREE.PointLight(0xfbbf24, 11, 22, 1.6);
+    rimGold.position.set(5.5, 2.0, -4.5);
+    scene.add(rimGold);
+
+    const fillEmerald = new THREE.PointLight(0x34d399, 8, 20, 1.6);
+    fillEmerald.position.set(0, -1.8, 4.5);
+    scene.add(fillEmerald);
+
+    // ---------------------------------------------------------
+    // 3. Hero Centerpiece: Dark Obsidian Neural Core + Optical Glass + Machined Titanium Gyro
+    // ---------------------------------------------------------
+    const heroGroup = new THREE.Group();
+    heroGroup.position.set(0, 0.72, 0);
+    scene.add(heroGroup);
+
+    // 3A. Custom GLSL Sculpted Obsidian + Luminous Neural Filaments Core
+    const coreUniforms = {
+      uTime: { value: 0 },
+      uIntensity: { value: 1.0 },
+    };
+    const coreMat = new THREE.ShaderMaterial({
+      uniforms: coreUniforms,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        varying vec3 vWorldPos;
+        varying float vDisp;
+
+        // Compact 3D hash noise
+        float hash(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float noise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+        float fbm(vec3 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = p * 2.05 + vec3(1.7, 9.2, 4.3);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 p = position * 1.45 + vec3(uTime * 0.22, -uTime * 0.16, uTime * 0.14);
+          float n = fbm(p);
+          float ridge = 1.0 - abs(n * 2.0 - 1.0);
+          float disp = (n - 0.5) * 0.14 + pow(ridge, 3.0) * 0.055;
+          vDisp = ridge;
+          vec3 newPos = position + normal * disp;
+          vec4 mvPos = modelViewMatrix * vec4(newPos, 1.0);
+          vViewPos = -mvPos.xyz;
+          vNormal = normalize(normalMatrix * normal);
+          vWorldPos = newPos;
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uIntensity;
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        varying vec3 vWorldPos;
+        varying float vDisp;
+
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 V = normalize(vViewPos);
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+
+          // Deep obsidian body so specular & veins have dramatic contrast
+          vec3 obsidian = vec3(0.015, 0.028, 0.062);
+
+          // Sharp energy veins along procedural ridges
+          float vein = smoothstep(0.68, 0.96, vDisp);
+          float microPulse = 0.5 + 0.5 * sin(vWorldPos.y * 7.0 - uTime * 3.0 + vWorldPos.x * 4.0);
+          vec3 cyan = vec3(0.18, 0.78, 1.0);
+          vec3 emerald = vec3(0.16, 0.92, 0.62);
+          vec3 gold = vec3(1.0, 0.76, 0.24);
+
+          vec3 veinColor = mix(cyan, emerald, microPulse);
+          float goldSpark = smoothstep(0.86, 0.99, vDisp) * (0.4 + 0.6 * sin(uTime * 2.2 + vWorldPos.z * 5.0));
+
+          vec3 col = obsidian;
+          col += veinColor * vein * 1.45 * uIntensity;
+          col += gold * goldSpark * 1.35 * uIntensity;
+          col += mix(cyan, vec3(0.85, 0.96, 1.0), 0.35) * fresnel * 1.55 * uIntensity;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    const innerCore = new THREE.Mesh(new THREE.SphereGeometry(0.62, 96, 96), coreMat);
+    heroGroup.add(innerCore);
+
+    // 3A-2. Sculpted Chrome-Obsidian Neural TorusKnot (Apple/NVIDIA hardware centerpiece!)
+    const knotMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0e1d36,
+      metalness: 0.94,
+      roughness: 0.12,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      iridescence: 0.85,
+      iridescenceIOR: 1.42,
+      emissive: new THREE.Color(0x0c4a6e),
+      emissiveIntensity: 0.48,
+      envMapIntensity: 2.4,
+    });
+    const neuralKnot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.88, 0.145, 240, 36, 2, 3), knotMat);
+    heroGroup.add(neuralKnot);
+
+    // 3A-3. Razor-thin glowing energy filament tracing the TorusKnot
+    const filamentMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0x38bdf8).multiplyScalar(1.9),
+      wireframe: false,
+      transparent: true,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+    });
+    const knotHalo = new THREE.Mesh(new THREE.TorusKnotGeometry(0.88, 0.022, 200, 12, 2, 3), filamentMat);
+    knotHalo.scale.setScalar(1.03);
+    heroGroup.add(knotHalo);
+
+    // 3B. Crystal-Clear Fresnel Optical Containment Shell (transparent interior, razor-sharp specular rim)
+    const glassShellMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uIntensity: { value: 1.0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mvPos.xyz;
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uIntensity;
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 V = normalize(vViewPos);
+          float ndotv = max(dot(N, V), 0.0);
+          float rim = pow(1.0 - ndotv, 3.6);
+          float spec = pow(max(dot(reflect(-normalize(vec3(0.4, 0.8, 0.5)), N), V), 0.0), 48.0);
+          vec3 col = mix(vec3(0.22, 0.78, 1.0), vec3(0.20, 0.90, 0.65), 0.5 + 0.5 * N.y);
+          col = col * rim * 0.92 + vec3(0.92, 0.97, 1.0) * spec * 0.75;
+          float alpha = clamp(rim * 0.62 + spec * 0.55, 0.0, 0.78) * uIntensity;
+          gl_FragColor = vec4(col * uIntensity, alpha);
+        }
+      `,
+    });
+    const glassShell = new THREE.Mesh(new THREE.SphereGeometry(1.44, 96, 96), glassShellMat);
+    heroGroup.add(glassShell);
+
+    // 3C. Subtle Precision Wireframe Latitude/Longitude Cage (very fine, low alpha)
+    const cageGeo = new THREE.IcosahedronGeometry(1.52, 2);
+    const cageEdges = new THREE.EdgesGeometry(cageGeo, 15);
+    const cageMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.16,
+    });
+    const cage = new THREE.LineSegments(cageEdges, cageMat);
+    heroGroup.add(cage);
+
+    // 3D. Machined Brushed-Titanium Gyroscope Rings with Micro-Tick Marks
+    const titaniumMat = new THREE.MeshStandardMaterial({
+      color: 0x1c2536,
+      metalness: 0.96,
+      roughness: 0.16,
+      envMapIntensity: 2.3,
+    });
+    const darkTrimMat = new THREE.MeshStandardMaterial({
+      color: 0x0b111e,
+      metalness: 0.9,
+      roughness: 0.25,
+      envMapIntensity: 1.6,
+    });
+
+    function createPrecisionRing(radius, tube, accentHex, tickCount = 36) {
+      const g = new THREE.Group();
+      const mainTorus = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 28, 160), titaniumMat);
+      g.add(mainTorus);
+
+      // Inner dark recessed bezel
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(radius - tube * 1.15, tube * 0.42, 16, 128), darkTrimMat);
+      g.add(bezel);
+
+      // Subtle glowing hairline groove
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(accentHex).multiplyScalar(1.9),
+      });
+      const hairline = new THREE.Mesh(new THREE.TorusGeometry(radius + tube * 0.92, tube * 0.16, 10, 128), glowMat);
+      g.add(hairline);
+
+      // Micro radial ticks + 4 precision beacon nodes
+      const tickMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        metalness: 0.9,
+        roughness: 0.2,
+      });
+      const nodeMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(accentHex).multiplyScalar(2.6),
+      });
+
+      for (let i = 0; i < tickCount; i++) {
+        const a = (i / tickCount) * Math.PI * 2;
+        const isMajor = i % (tickCount / 4) === 0;
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(isMajor ? tube * 2.2 : tube * 0.9, isMajor ? tube * 0.85 : tube * 0.35, tube * 1.4),
+          isMajor ? nodeMat : tickMat
+        );
+        box.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+        box.rotation.z = a;
+        g.add(box);
+      }
+      return g;
+    }
+
+    const ring1 = createPrecisionRing(1.96, 0.042, 0x38bdf8, 36);
+    const ring2 = createPrecisionRing(2.34, 0.036, 0x34d399, 40);
+    const ring3 = createPrecisionRing(2.74, 0.030, 0xfbbf24, 48);
+    ring1.rotation.set(0.55, 0.25, 0);
+    ring2.rotation.set(-0.62, 0.85, 0.3);
+    ring3.rotation.set(1.12, -0.45, 0.5);
+    heroGroup.add(ring1, ring2, ring3);
+
+    // ---------------------------------------------------------
+    // 4. 3 Floating Smoked-Glass Architecture UI Panels (Hero Arc)
+    // ---------------------------------------------------------
+    function makeCardTexture(stepNum, tag, titleJa, subtitleEn, accentHex, bars) {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 588;
+      const ctx = c.getContext("2d");
+
+      // Smoked obsidian glass background
+      const bg = ctx.createLinearGradient(0, 0, 1024, 588);
+      bg.addColorStop(0, "#081020");
+      bg.addColorStop(1, "#040812");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1024, 588);
+
+      // Subtle architectural micro-grid inside card
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+      ctx.lineWidth = 1;
+      for (let x = 48; x < 1024; x += 48) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 588); ctx.stroke();
+      }
+      for (let y = 48; y < 588; y += 48) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
+      }
+
+      // Top luminous accent bar
+      const topGrad = ctx.createLinearGradient(0, 0, 1024, 0);
+      topGrad.addColorStop(0, accentHex);
+      topGrad.addColorStop(0.65, accentHex);
+      topGrad.addColorStop(1, "rgba(255,255,255,0.05)");
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, 1024, 8);
+
+      // Crisp border
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(2, 2, 1020, 584);
+
+      // Step pill
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+      ctx.fillRect(54, 52, 240, 48);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(54, 52, 240, 48);
+
+      ctx.fillStyle = accentHex;
+      ctx.font = "700 24px 'JetBrains Mono', monospace";
+      ctx.fillText(`${stepNum} // ${tag}`, 74, 85);
+
+      // Status dot top-right
+      ctx.fillStyle = accentHex;
+      ctx.beginPath();
+      ctx.arc(946, 76, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(203, 213, 225, 0.65)";
+      ctx.font = "500 20px 'JetBrains Mono', monospace";
+      ctx.textAlign = "right";
+      ctx.fillText("ACTIVE · 60Hz", 924, 83);
+      ctx.textAlign = "left";
+
+      // Main Japanese Title
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "900 58px 'Noto Sans JP', sans-serif";
+      ctx.fillText(titleJa, 54, 198);
+
+      // English Sub-label
+      ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+      ctx.font = "600 28px 'Inter', sans-serif";
+      ctx.fillText(subtitleEn, 56, 252);
+
+      // Telemetry visualization area
+      ctx.fillStyle = "rgba(2, 6, 16, 0.68)";
+      ctx.fillRect(54, 304, 916, 226);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(54, 304, 916, 226);
+
+      // Signal bars + smooth curve
+      const barCount = bars.length;
+      const startX = 94;
+      const gap = (836) / barCount;
+      for (let i = 0; i < barCount; i++) {
+        const h = bars[i] * 150;
+        const bx = startX + i * gap;
+        const by = 496 - h;
+        const barGrad = ctx.createLinearGradient(0, by, 0, 496);
+        barGrad.addColorStop(0, accentHex);
+        barGrad.addColorStop(1, "rgba(15, 23, 42, 0.2)");
+        ctx.fillStyle = barGrad;
+        ctx.fillRect(bx, by, gap * 0.56, h);
+      }
+
+      // Overlay waveform line
+      ctx.beginPath();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < barCount; i++) {
+        const x = startX + i * gap + gap * 0.28;
+        const y = 486 - bars[i] * 142;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    const panelSpecs = [
+      {
+        step: "01", tag: "INPUT", title: "マルチモーダル解析", sub: "PDF · Audio · Structured Schema",
+        hex: "#38bdf8", color: 0x38bdf8,
+        pos: new THREE.Vector3(-4.65, 1.35, -1.65),
+        rotY: 0.44,
+        bars: [0.35, 0.55, 0.48, 0.76, 0.62, 0.88, 0.72, 0.94, 0.65, 0.82, 0.58, 0.74],
+      },
+      {
+        step: "02", tag: "CORE", title: "AI 演出プランニング", sub: "Camera Splines · GLSL · Beat Sync",
+        hex: "#34d399", color: 0x34d399,
+        pos: new THREE.Vector3(0.0, 2.75, -4.35),
+        rotY: 0.0,
+        bars: [0.45, 0.68, 0.82, 0.74, 0.92, 0.86, 0.96, 0.78, 0.84, 0.90, 0.70, 0.80],
+      },
+      {
+        step: "03", tag: "GPU L4", title: "ハードウェア並列描画", sub: "ANGLE GL-EGL · ACES Filmic · 1080p",
+        hex: "#fbbf24", color: 0xfbbf24,
+        pos: new THREE.Vector3(4.65, 1.35, -1.65),
+        rotY: -0.44,
+        bars: [0.60, 0.74, 0.86, 0.92, 0.88, 0.95, 0.91, 0.97, 0.89, 0.93, 0.85, 0.96],
+      },
+    ];
+
+    const panels = [];
+    const conduits = [];
+
+    for (const spec of panelSpecs) {
+      const group = new THREE.Group();
+      group.position.copy(spec.pos);
+      group.rotation.y = spec.rotY;
+      group.rotation.x = 0.06;
+
+      // Dark anodized aluminum chassis
+      const chassis = new THREE.Mesh(
+        new THREE.BoxGeometry(2.74, 1.58, 0.09),
+        new THREE.MeshStandardMaterial({
+          color: 0x0b1220,
+          metalness: 0.92,
+          roughness: 0.22,
+          envMapIntensity: 1.8,
+        })
+      );
+      group.add(chassis);
+
+      // Front UI display screen
+      const tex = makeCardTexture(spec.step, spec.tag, spec.title, spec.sub, spec.hex, spec.bars);
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.64, 1.50),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      screen.position.z = 0.048;
+      group.add(screen);
+
+      // Back subtle brushed metal plate
+      const backGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(2.68, 0.035, 0.11),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(spec.color).multiplyScalar(2.1) })
+      );
+      backGlow.position.y = 0.79;
+      group.add(backGlow);
+
+      scene.add(group);
+      panels.push({ group, basePos: spec.pos.clone(), spec });
+
+      // Curved optical-fiber conduits connecting panel bottom to hero core
+      const start = spec.pos.clone().add(new THREE.Vector3(0, -0.78, 0.1));
+      const end = heroGroup.position.clone();
+      const mid1 = start.clone().lerp(end, 0.35).add(new THREE.Vector3(0, -0.95, 0.45));
+      const mid2 = start.clone().lerp(end, 0.72).add(new THREE.Vector3(0, -0.45, 0.2));
+      const curve = new THREE.CatmullRomCurve3([start, mid1, mid2, end]);
+
+      const tubeGeo = new THREE.TubeGeometry(curve, 72, 0.017, 10, false);
+      const pulseUniforms = {
+        uTime: { value: 0 },
+        uColor: { value: new THREE.Color(spec.color) },
+        uPhase: { value: panels.length * 0.33 },
+      };
+      const tubeMat = new THREE.ShaderMaterial({
+        uniforms: pulseUniforms,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform vec3 uColor;
+          uniform float uPhase;
+          varying vec2 vUv;
+          void main() {
+            float baseLine = 0.14;
+            float p1 = fract(vUv.x * 1.4 - uTime * 0.55 + uPhase);
+            float pulse1 = smoothstep(0.0, 0.12, p1) * (1.0 - smoothstep(0.12, 0.28, p1));
+            float p2 = fract(vUv.x * 1.4 - uTime * 0.55 + uPhase + 0.5);
+            float pulse2 = smoothstep(0.0, 0.08, p2) * (1.0 - smoothstep(0.08, 0.22, p2));
+            float strength = baseLine + (pulse1 * 2.2 + pulse2 * 1.3);
+            // Taper near ends
+            float edgeFade = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+            gl_FragColor = vec4(uColor * strength * edgeFade, min(1.0, strength * 0.65 * edgeFade));
+          }
+        `,
+      });
+      const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      scene.add(tubeMesh);
+      conduits.push(pulseUniforms);
+    }
+
+    // ---------------------------------------------------------
+    // 5. Sleek Obsidian Studio Floor + Subtle Precision Grid + Razor-Thin Shockwave
+    // ---------------------------------------------------------
+    const floorUniforms = {
+      uTime: { value: 0 },
+      uWaveRadius: { value: 0.0 },
+      uWaveAlpha: { value: 0.0 },
+    };
+    const floorMat = new THREE.ShaderMaterial({
+      uniforms: floorUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uWaveRadius;
+        uniform float uWaveAlpha;
+        varying vec3 vWorldPos;
+
+        void main() {
+          vec2 p = vWorldPos.xz;
+          float dist = length(p);
+
+          // Anti-aliased ultra-fine architectural grid
+          vec2 grid = abs(fract(p - 0.5) - 0.5) / max(fwidth(p), vec2(0.001));
+          float line = 1.0 - min(min(grid.x, grid.y), 1.0);
+
+          // Major 4-unit grid lines
+          vec2 mGrid = abs(fract(p * 0.25 - 0.5) - 0.5) / max(fwidth(p * 0.25), vec2(0.001));
+          float mLine = 1.0 - min(min(mGrid.x, mGrid.y), 1.0);
+
+          float radialFade = exp(-dist * 0.085);
+
+          // Subtle concentric radar rings
+          float radar = smoothstep(0.04, 0.0, abs(fract(dist * 0.22) - 0.5)) * 0.14;
+
+          // Razor-thin refined energy shockwave (NO thick yellow blob)
+          float wave = exp(-pow((dist - uWaveRadius) * 4.5, 2.0)) * uWaveAlpha;
+
+          // Soft ambient core reflection pool directly beneath hero
+          float underGlow = exp(-dist * dist * 0.14) * 0.24;
+
+          vec3 col = vec3(0.012, 0.024, 0.055) * radialFade;
+          col += vec3(0.14, 0.52, 0.78) * line * 0.11 * radialFade;
+          col += vec3(0.22, 0.76, 0.96) * mLine * 0.18 * radialFade;
+          col += vec3(0.18, 0.78, 0.65) * radar * radialFade;
+          col += vec3(0.18, 0.72, 0.92) * underGlow;
+          col += mix(vec3(0.22, 0.82, 1.0), vec3(1.0, 0.78, 0.30), 0.45) * wave * 1.15;
+
+          float alpha = clamp((line * 0.25 + mLine * 0.35 + underGlow + wave + 0.18) * radialFade, 0.0, 0.92);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.65;
+    scene.add(floor);
+
+    // ---------------------------------------------------------
+    // 6. 1,400 Fine Precision Starlight / Data Motes (No Oversized Squares!)
+    // ---------------------------------------------------------
+    function mulberry32(seed) {
+      return function () {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const rand = mulberry32(20261218);
+
+    const SHARD_COUNT = 1400;
+    const shardGeo = new THREE.OctahedronGeometry(0.022, 0);
+    const shardMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.78,
+    });
+    const shards = new THREE.InstancedMesh(shardGeo, shardMat, SHARD_COUNT);
+    const shardData = [];
+    const colorChoices = [
+      new THREE.Color(0xcbd5e1),
+      new THREE.Color(0xcbd5e1),
+      new THREE.Color(0x38bdf8),
+      new THREE.Color(0x34d399),
+      new THREE.Color(0xfbbf24),
+    ];
+
+    for (let i = 0; i < SHARD_COUNT; i++) {
+      // Keep well clear of core and camera lens path
+      const radius = 3.6 + rand() * 14.5;
+      const angle = rand() * Math.PI * 2;
+      const y = -1.2 + rand() * 8.2;
+      const speed = (0.04 + rand() * 0.14) * (rand() > 0.5 ? 1 : -1);
+      const scale = 0.45 + rand() * 0.95;
+      const bobPhase = rand() * Math.PI * 2;
+      shardData.push({ radius, angle, y, speed, scale, bobPhase });
+      shards.setColorAt(i, colorChoices[Math.floor(rand() * colorChoices.length)]);
+    }
+    shards.instanceColor.needsUpdate = true;
+    scene.add(shards);
+
+    // ---------------------------------------------------------
+    // 7. Post-Processing: Restraint-Tuned UnrealBloom + OutputPass
+    // ---------------------------------------------------------
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(WIDTH, HEIGHT), 0.42, 0.34, 0.76);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // ---------------------------------------------------------
+    // 8. Deterministic Cinematic Camera Choreography
+    // ---------------------------------------------------------
+    const camPosCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, 1.35, 7.2),     // t=0.0  Act 1 dramatic hero open
+      new THREE.Vector3(2.8, 1.65, 6.4),     // t=0.22 Act 1 gentle arc right
+      new THREE.Vector3(0.4, 2.55, 8.8),     // t=0.42 Act 2 wide architectural hero reveal (all 3 panels visible!)
+      new THREE.Vector3(-4.2, 2.05, 5.2),    // t=0.60 Act 3 dynamic orbital sweep
+      new THREE.Vector3(-2.4, 1.35, 6.1),    // t=0.76 Act 4 balanced precision gyro inspection
+      new THREE.Vector3(0.0, 2.20, 9.8),     // t=1.00 Act 5 symmetrical grand pull-back for end card
+    ], false, "catmullrom", 0.5);
+
+    const camTargetCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, 0.72, 0.0),
+      new THREE.Vector3(0.0, 0.78, -0.3),
+      new THREE.Vector3(0.0, 1.25, -1.3),    // Looks cleanly across core + all 3 glass cards
+      new THREE.Vector3(0.0, 0.85, -0.2),
+      new THREE.Vector3(0.0, 0.75, 0.0),
+      new THREE.Vector3(0.0, 1.05, -1.2),
+    ], false, "catmullrom", 0.5);
+
+    // Act timing & shockwave triggers
+    const acts = [
+      { id: "act1", start: 0.20, end: 3.10, align: "left" },
+      { id: "act2", start: 3.30, end: 6.70, align: "left" },
+      { id: "act3", start: 6.90, end: 10.10, align: "right" },
+      { id: "act4", start: 10.30, end: 12.85, align: "left" },
+      { id: "act5", start: 13.05, end: 15.05, align: "center" },
+    ];
+    const shockTimes = [0.05, 3.2, 6.8, 10.2, 13.0];
+
+    const dummy = new THREE.Object3D();
+    const scrimBottom = document.getElementById("scrimBottom");
+    const scrimCenter = document.getElementById("scrimCenter");
+    const hudTc = document.getElementById("hudTc");
+    const progressFill = document.getElementById("progressFill");
+
+    function smoothstep(a, b, x) {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function updateCaptions(t) {
+      let bottomVis = 0;
+      let centerVis = 0;
+
+      for (const act of acts) {
+        const el = document.getElementById(act.id);
+        const fadeIn = smoothstep(act.start, act.start + 0.42, t);
+        const fadeOut = act.id === "act5" ? 1.0 : 1.0 - smoothstep(act.end - 0.35, act.end, t);
+        const vis = fadeIn * fadeOut;
+        el.style.opacity = vis.toFixed(4);
+
+        const slideY = (1 - fadeIn) * 24 - (1 - fadeOut) * 14;
+        if (act.align === "center") {
+          const scale = 0.96 + fadeIn * 0.04;
+          el.style.transform = `translate(-50%, calc(-50% + ${slideY.toFixed(1)}px)) scale(${scale.toFixed(4)})`;
+          centerVis = Math.max(centerVis, vis);
+        } else {
+          el.style.transform = `translateY(${slideY.toFixed(1)}px)`;
+          bottomVis = Math.max(bottomVis, vis);
+        }
+      }
+
+      scrimBottom.style.opacity = bottomVis.toFixed(3);
+      scrimCenter.style.opacity = centerVis.toFixed(3);
+    }
+
+    function formatTC(frameIdx) {
+      const sec = Math.floor(frameIdx / FPS);
+      const fr = frameIdx % FPS;
+      return `00:${String(sec).padStart(2, "0")}:${String(fr).padStart(2, "0")} · 1920×1080 · ACES FILMIC`;
+    }
+
+    // ---------------------------------------------------------
+    // 9. Deterministic Frame Render Entrypoint
+    // ---------------------------------------------------------
+    window.renderFrame = function (frameIdx) {
+      const t = frameIdx / FPS;
+      const u = Math.max(0, Math.min(1, frameIdx / (TOTAL_FRAMES - 1)));
+
+      // Dim core slightly during Act 5 end-card so white lockup has maximum contrast
+      const endCardDim = 1.0 - 0.38 * smoothstep(12.9, 13.5, t);
+      coreUniforms.uTime.value = t;
+      coreUniforms.uIntensity.value = endCardDim;
+
+      // Precision gyroscope rotation
+      innerCore.rotation.y = t * 0.38;
+      innerCore.rotation.x = Math.sin(t * 0.45) * 0.18;
+      neuralKnot.rotation.y = t * 0.42;
+      neuralKnot.rotation.x = Math.sin(t * 0.35) * 0.32;
+      neuralKnot.rotation.z = t * 0.18;
+      knotHalo.rotation.copy(neuralKnot.rotation);
+      glassShellMat.uniforms.uTime.value = t;
+      glassShellMat.uniforms.uIntensity.value = endCardDim;
+      cage.rotation.y = t * 0.22;
+      cage.rotation.z = t * 0.11;
+
+      ring1.rotation.z = t * 0.62;
+      ring1.rotation.x = 0.55 + Math.sin(t * 0.5) * 0.18;
+      ring2.rotation.y = 0.85 - t * 0.48;
+      ring2.rotation.z = 0.30 + Math.cos(t * 0.4) * 0.22;
+      ring3.rotation.x = 1.12 + t * 0.35;
+      ring3.rotation.y = -0.45 + Math.sin(t * 0.35) * 0.25;
+
+      // Subtle floating motion on the 3 glass architecture panels
+      for (let i = 0; i < panels.length; i++) {
+        const p = panels[i];
+        p.group.position.y = p.basePos.y + Math.sin(t * 1.15 + i * 2.1) * 0.085;
+      }
+
+      // Optical-fiber pulses
+      for (const cu of conduits) {
+        cu.uTime.value = t;
+      }
+
+      // Floor shockwave synced to act transitions
+      let bestWaveR = 0.0;
+      let bestWaveA = 0.0;
+      for (const st of shockTimes) {
+        const dt = t - st;
+        if (dt >= 0 && dt < 2.2) {
+          bestWaveR = dt * 5.8;
+          bestWaveA = Math.exp(-dt * 1.65) * smoothstep(0.0, 0.12, dt);
+        }
+      }
+      floorUniforms.uTime.value = t;
+      floorUniforms.uWaveRadius.value = bestWaveR;
+      floorUniforms.uWaveAlpha.value = bestWaveA;
+
+      // Update fine precision starlight motes
+      const swirlBoost = 1.0 + 0.55 * smoothstep(6.6, 8.2, t) * (1.0 - smoothstep(10.0, 11.5, t));
+      const camPos = camPosCurve.getPoint(u);
+      const camTarget = camTargetCurve.getPoint(u);
+
+      for (let i = 0; i < SHARD_COUNT; i++) {
+        const d = shardData[i];
+        const a = d.angle + t * d.speed * swirlBoost;
+        const px = Math.cos(a) * d.radius;
+        const pz = Math.sin(a) * d.radius;
+        const py = d.y + Math.sin(t * 0.9 + d.bobPhase) * 0.18;
+
+        // Hard camera near-exclusion so zero particles ever pass close to the lens
+        const dx = px - camPos.x;
+        const dy = py - camPos.y;
+        const dz = pz - camPos.z;
+        const camDistSq = dx * dx + dy * dy + dz * dz;
+        const s = camDistSq < 6.5 ? 0.0 : d.scale;
+
+        dummy.position.set(px, py, pz);
+        dummy.rotation.set(t * 0.6 + d.bobPhase, t * 0.8 + i, 0);
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        shards.setMatrixAt(i, dummy.matrix);
+      }
+      shards.instanceMatrix.needsUpdate = true;
+
+      // Camera & dynamic FOV
+      camera.position.copy(camPos);
+      camera.lookAt(camTarget);
+      const fov = 38 + 4 * Math.sin(u * Math.PI * 2);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      // HUD + Captions
+      hudTc.textContent = formatTC(frameIdx);
+      progressFill.style.width = `${(u * 100).toFixed(2)}%`;
+      updateCaptions(t);
+
+      composer.render();
+    };
+
+    window.getGpuInfo = function () {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return {
+        renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+        vendor: ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
+        version: gl.getParameter(gl.VERSION),
+      };
+    };
+
+    // Wait for web fonts then render frame 0
+    await document.fonts.ready;
+    window.renderFrame(0);
+    window.__SCENE_READY__ = true;
+  </script>
+</body>
+</html>
