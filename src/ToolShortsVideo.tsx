@@ -27,6 +27,7 @@ import {
   SparkleOverlay,
   TypewriterCommand,
 } from './components/MotionEffects';
+import {Opener3DStage} from './components/Opener3DStage';
 import {AnimatedRemoteDesktopDemo} from './components/RemoteDesktopDemo';
 import {
   AnimatedArchitectureDiagram,
@@ -439,29 +440,40 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
   const painChips = (props.scenes.problem?.painPoints ?? []).slice(0, 2);
   const highlightChips = (props.scenes.hook?.highlights ?? []).slice(0, 2);
 
+  const use3D = opener?.enable3D !== false;
   return (
     <AbsoluteFill style={{fontFamily: FONT, overflow: 'hidden'}}>
-      <ShortsBackdrop
-        omniVideo={opener?.omniVideo}
-        omniVideoDurationSec={opener?.omniVideoDurationSec}
-      />
-
-      {/* Phase-reactive radial spotlight + subtle tech grid */}
-      <AbsoluteFill
-        style={{
-          background: isPhase2
-            ? 'radial-gradient(circle at 50% 24%, rgba(52,211,153,0.20) 0%, rgba(245,158,11,0.10) 36%, rgba(18,19,22,0) 70%)'
-            : 'radial-gradient(circle at 50% 24%, rgba(248,113,113,0.22) 0%, rgba(245,158,11,0.06) 38%, rgba(18,19,22,0) 70%)',
-        }}
-      />
-      <AbsoluteFill
-        style={{
-          backgroundImage: isPhase2
-            ? 'linear-gradient(rgba(52,211,153,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,0.055) 1px, transparent 1px)'
-            : 'linear-gradient(rgba(248,113,113,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(248,113,113,0.055) 1px, transparent 1px)',
-          backgroundSize: '64px 64px',
-        }}
-      />
+      {use3D ? (
+        <Opener3DStage
+          durationInFrames={durationInFrames}
+          silenceStart={Math.max(12, phase2Start - 8)}
+          dropFrame={phase2Start}
+          themePreset={props.meta.themePreset}
+          aspect="shorts"
+        />
+      ) : (
+        <>
+          <ShortsBackdrop
+            omniVideo={opener?.omniVideo}
+            omniVideoDurationSec={opener?.omniVideoDurationSec}
+          />
+          <AbsoluteFill
+            style={{
+              background: isPhase2
+                ? 'radial-gradient(circle at 50% 24%, rgba(52,211,153,0.20) 0%, rgba(245,158,11,0.10) 36%, rgba(18,19,22,0) 70%)'
+                : 'radial-gradient(circle at 50% 24%, rgba(248,113,113,0.22) 0%, rgba(245,158,11,0.06) 38%, rgba(18,19,22,0) 70%)',
+            }}
+          />
+          <AbsoluteFill
+            style={{
+              backgroundImage: isPhase2
+                ? 'linear-gradient(rgba(52,211,153,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,0.055) 1px, transparent 1px)'
+                : 'linear-gradient(rgba(248,113,113,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(248,113,113,0.055) 1px, transparent 1px)',
+              backgroundSize: '64px 64px',
+            }}
+          />
+        </>
+      )}
 
       {/* Viewfinder corner brackets framing the active Shorts safe zone */}
       <div
