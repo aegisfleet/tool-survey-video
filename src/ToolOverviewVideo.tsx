@@ -260,7 +260,7 @@ const CharacterIntroCard: React.FC<{
           </div>
         ) : null}
 
-        {profile.catchphrase ? (
+        {(profile.focusNote ?? profile.catchphrase) ? (
           <div
             style={{
               marginTop: 4,
@@ -275,7 +275,7 @@ const CharacterIntroCard: React.FC<{
               lineHeight: 1.35,
             }}
           >
-            {profile.catchphrase}
+            {profile.focusNote ?? profile.catchphrase}
           </div>
         ) : null}
       </div>

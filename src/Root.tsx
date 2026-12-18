@@ -33,7 +33,7 @@ const DEFAULT_PROPS: ToolVideoProps = {
       age: '28歳',
       roleLabel: '解説・進行',
       bio: 'ITツール全般・効率化・問題解決が得意な、しっかり者で面倒見の良い頼れる先輩上司。',
-      catchphrase: '「そこは押さえておきましょう！」',
+      focusNote: '仕組み・比較・注意点まで全体像を整理',
       avatar: 'characters/boss-normal.png',
       avatars: {
         normal: 'characters/boss-normal.png',
@@ -52,7 +52,7 @@ const DEFAULT_PROPS: ToolVideoProps = {
       age: '24歳',
       roleLabel: '新人・質問役',
       bio: '素直で好奇心旺盛なポテンシャル新人。視聴者目線の疑問から実践的な応用まで引き出す。',
-      catchphrase: '「えっ、そんなこともできるんですか？」',
+      focusNote: '料金・対応環境・導入前の疑問を代弁',
       avatar: 'characters/junior-normal.png',
       avatars: {
         normal: 'characters/junior-normal.png',
