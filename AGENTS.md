@@ -65,3 +65,14 @@
 - YouTube チャンネル ID、OAuth クライアントシークレット、リフレッシュトークンは絶対にリポジトリや PR・チャット履歴へコミット／出力しないこと（公開ハンドル `https://youtube.com/@pochitools` は可。チャンネル ID は `--channel-id` または `YOUTUBE_CHANNEL_ID` で実行時のみ渡す）。
 - YouTube へのアップロードは既定の `--privacy private` のまま行い、ユーザーが YouTube Studio で確認したうえで公開する運用とする。承認回数を減らすため、16:9 本編と 9:16 Shorts の一括アップロード（サムネイル自動 JPEG 2 MB 未満圧縮込み）には `npm run upload:pair` を、動画公開後の再生リスト同期＋`tool-survey-report` への動画リンク PR 作成・CI 通過後自動マージには `npm run upload:pair -- --post-publish --slug <slug> --overview-id <id> --shorts-id <id>` を標準使用する。
 - **再生リスト追加のタイミング（公開後・レポート反映とセット）**: 削除済み・非公開の空枠が再生リストに残るのを防ぐため、非公開アップロード時には再生リストへ追加せず、**YouTube Studio で公開した後、`tool-survey-report` の `_reports/<slug>.md` へ動画リンクを反映するタイミングで** `node scripts/upload-youtube.mjs --add-to-playlist <videoId>`（Shorts は `--shorts` 付与）を実行して公開再生リストへ追加する。これによりレポート反映 PR のマージ時の Pages ビルドでホーム画面の「新着解説動画」にも即座に反映される。
+
+## 5. 3D モーション部品の段階的導入・自発的クオリティ向上ルール（必須）
+
+- **1 動画 1 表現の自発的アップグレード**:
+  - 動画の映像クオリティを継続的に引き上げるため、**新しい動画を 1 本制作するたびに、ユーザーからの都度指示を待たずに自発的に「新たな商用レベルの 3D 表現（新規 3D 部品の追加、または既存 3D 部品の高度化）」を 1 つ以上組み込む**こと（運用詳細・技術知見・導入台帳は [`docs/3d-motion-evolution.md`](./docs/3d-motion-evolution.md) を参照）。
+  - 追加する 3D 表現は単発で使い捨てず、次以降の動画でも props 切替で再利用できる共通部品としてリポジトリへ定着させること。
+- **次回動画の初回ターゲット**:
+  - 次の動画制作では、まず **オープニング部分の 3D 表現（`3D Opening`）** を導入し、以降はチャプター遷移・立体アーキテクチャ図解・比較ステージ・実演 UI ショーケース・エンディングへと 1 動画ずつ段階的に拡充する。
+- **商用クオリティ基準（中途半端な 3D 表現の禁止）**:
+  - 3D 部品を本番投入する際は必ず ① Google Colab L4 で `/usr/share/glvnd/egl_vendor.d/10_nvidia.json` による **実 NVIDIA L4 ハードウェア WebGL（`ANGLE ... NVIDIA L4`）稼働をログ確認**（CPU フォールバック禁止）、② **2 パス以上のキーフレーム目視 QA** によるライティング・ブルーム・タイポグラフィ視認性の検証、③ **フレーム番号ベースの決定論的同期**（音声・字幕と 1 フレーム単位で一致）を満たすこと。
+  - 新規 3D 部品を動画へ導入したら、[`docs/3d-motion-evolution.md`](./docs/3d-motion-evolution.md) の導入台帳（Component Registry）を更新すること。
