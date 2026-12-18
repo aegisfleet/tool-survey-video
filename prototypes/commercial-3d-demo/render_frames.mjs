@@ -37,17 +37,29 @@ const MIME = {
 
 function startServer() {
   return new Promise((resolve) => {
+    const resolvedRoot = fs.realpathSync(rootDir);
     const server = http.createServer((req, res) => {
       const reqPath = (req.url || "/").split("?")[0];
       const rel = reqPath === "/" ? "scene.html" : reqPath.replace(/^\/+/, "");
-      const filePath = path.join(rootDir, rel);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-        const ext = path.extname(filePath).toLowerCase();
+      const candidate = path.resolve(resolvedRoot, rel);
+      if (!candidate.startsWith(resolvedRoot + path.sep)) {
+        res.writeHead(403);
+        res.end("Forbidden");
+        return;
+      }
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        const realFile = fs.realpathSync(candidate);
+        if (!realFile.startsWith(resolvedRoot + path.sep)) {
+          res.writeHead(403);
+          res.end("Forbidden");
+          return;
+        }
+        const ext = path.extname(realFile).toLowerCase();
         res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
-        fs.createReadStream(filePath).pipe(res);
+        fs.createReadStream(realFile).pipe(res);
       } else {
         res.writeHead(404);
-        res.end("Not found: " + rel);
+        res.end("Not found");
       }
     });
     server.listen(0, "127.0.0.1", () => {
