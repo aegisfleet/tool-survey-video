@@ -16,6 +16,7 @@ import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {CheckIcon, CrossIcon} from './Icons';
 import {GlitchEffect} from './MotionEffects';
 import {OmniClipLayer} from './OmniClipLayer';
+import {Opener3DStage} from './Opener3DStage';
 
 export const OPENER_SILENCE_START = 27; // 0.90s
 export const OPENER_SILENCE_END = 35; // 1.17s (~0.3s silence)
@@ -104,6 +105,7 @@ export const OpenerHookSlide: React.FC<{
   const isPhaseDrop = frame >= dropFrame;
   const isInterrupt = frame >= silenceStart && frame < dropFrame;
   const palette = resolveThemeAccent(props.meta.themePreset);
+  const use3D = opener.enable3D !== false;
   const metricShock = opener.variant === 'metric-shock' ? opener.metricShock : undefined;
   const shockBarProgress = interpolate(frame, [4, Math.max(24, silenceStart - 4)], [0, 1], {
     extrapolateLeft: 'clamp',
@@ -154,25 +156,40 @@ export const OpenerHookSlide: React.FC<{
           <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.28} />
         </Sequence>
 
+        {/* Continuous 3D WebGL stage spanning NG -> Interrupt -> OK Drop without unmounting */}
+        {use3D ? (
+          <Opener3DStage
+            durationInFrames={durationInFrames}
+            silenceStart={silenceStart}
+            dropFrame={dropFrame}
+            themePreset={props.meta.themePreset}
+            aspect="landscape"
+          />
+        ) : null}
+
         {!isPhaseDrop ? (
           <AbsoluteFill>
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background:
-                  'radial-gradient(circle at 26% 42%, rgba(251,113,133,0.18) 0%, #121316 58%, #0D0E12 100%)',
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                backgroundImage:
-                  'linear-gradient(rgba(251,113,133,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(251,113,133,0.05) 1px, transparent 1px)',
-                backgroundSize: '72px 72px',
-              }}
-            />
+            {!use3D ? (
+              <>
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background:
+                      'radial-gradient(circle at 26% 42%, rgba(251,113,133,0.18) 0%, #121316 58%, #0D0E12 100%)',
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    backgroundImage:
+                      'linear-gradient(rgba(251,113,133,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(251,113,133,0.05) 1px, transparent 1px)',
+                    backgroundSize: '72px 72px',
+                  }}
+                />
+              </>
+            ) : null}
 
             <div
               style={{
@@ -370,6 +387,7 @@ export const OpenerHookSlide: React.FC<{
                       color: THEME.textPrimary,
                       lineHeight: 1.2,
                       letterSpacing: '-0.02em',
+                      textShadow: '0 6px 28px rgba(4, 6, 14, 0.88)',
                     }}
                   >
                     {opener.ngQuestion}
@@ -519,19 +537,23 @@ export const OpenerHookSlide: React.FC<{
           </AbsoluteFill>
         ) : (
           <AbsoluteFill>
-            <Sequence
-              from={dropFrame}
-              durationInFrames={Math.max(1, durationInFrames - dropFrame)}
-              layout="none"
-            >
-              <OmniClipLayer
-                videoSrc={opener.omniVideo}
-                videoDurationSec={opener.omniVideoDurationSec}
-                accent={THEME.emerald}
-                dimOpacity={0.56}
-              />
-            </Sequence>
-            <BranchingNodeBg frame={dropLocal} />
+            {!use3D ? (
+              <>
+                <Sequence
+                  from={dropFrame}
+                  durationInFrames={Math.max(1, durationInFrames - dropFrame)}
+                  layout="none"
+                >
+                  <OmniClipLayer
+                    videoSrc={opener.omniVideo}
+                    videoDurationSec={opener.omniVideoDurationSec}
+                    accent={THEME.emerald}
+                    dimOpacity={0.56}
+                  />
+                </Sequence>
+                <BranchingNodeBg frame={dropLocal} />
+              </>
+            ) : null}
 
             <div
               style={{
@@ -598,6 +620,7 @@ export const OpenerHookSlide: React.FC<{
                     color: THEME.textPrimary,
                     lineHeight: 1.18,
                     letterSpacing: '-0.02em',
+                    textShadow: '0 6px 28px rgba(4, 6, 14, 0.88)',
                   }}
                 >
                   {opener.okConclusion}

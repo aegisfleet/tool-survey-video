@@ -154,6 +154,13 @@ if not os.path.exists(remotion_bin):
             check=True,
         )
 
+if os.path.exists("/usr/lib64-nvidia/libEGL_nvidia.so.0"):
+    import json as _json
+    os.makedirs("/usr/share/glvnd/egl_vendor.d", exist_ok=True)
+    with open("/usr/share/glvnd/egl_vendor.d/10_nvidia.json", "w", encoding="utf-8") as _ef:
+        _json.dump({"file_format_version": "1.0.0", "ICD": {"library_path": "/usr/lib64-nvidia/libEGL_nvidia.so.0"}}, _ef)
+    print("CONFIGURED_NVIDIA_EGL_ICD=10_nvidia.json")
+
 subprocess.run([remotion_bin, "browser", "ensure"], cwd=runner_dir, check=True)
 print(f"SETUP_DONE elapsed={{time.time() - t0:.1f}}s")
 """
@@ -210,12 +217,15 @@ for j in jobs:
         if __PREVIEW__:
             cmd.append("--scale=0.5")
         gl = __GL__
+        has_nvidia_egl = os.path.exists("/usr/share/glvnd/egl_vendor.d/10_nvidia.json")
         if gl != "auto":
             cmd.append(f"--gl={gl}")
+        elif has_nvidia_egl:
+            cmd.append("--gl=angle-egl")
     job_cmds.append({"comp": j["comp"], "remote_out": j["remote_out"], "cmd": cmd})
 
 runner_code = (
-    "import json, subprocess, time\n"
+    "import json, os, subprocess, time\n"
     f"job_cmds = {job_cmds!r}\n"
     f"log_path = {log_path!r}\n"
     f"rc_path = {rc_path!r}\n"
@@ -228,7 +238,11 @@ runner_code = (
     "        f.write(f'=== JOB {idx}/{len(job_cmds)}: {j[\"comp\"]} ===\\n')\n"
     "        f.write('CMD: ' + ' '.join(j['cmd']) + '\\n')\n"
     "        t0 = time.time()\n"
-    "        p = subprocess.Popen(j['cmd'], cwd='/content/remotion-runner', stdout=f, stderr=subprocess.STDOUT)\n"
+    "        env = os.environ.copy()
+        if os.path.exists('/usr/share/glvnd/egl_vendor.d/10_nvidia.json'):
+            env['LD_LIBRARY_PATH'] = '/usr/lib64-nvidia:' + env.get('LD_LIBRARY_PATH', '')
+            env['__EGL_VENDOR_LIBRARY_FILENAMES'] = '/usr/share/glvnd/egl_vendor.d/10_nvidia.json'
+        p = subprocess.Popen(j['cmd'], cwd='/content/remotion-runner', env=env, stdout=f, stderr=subprocess.STDOUT)\n"
     "        rc = p.wait()\n"
     "        elapsed = time.time() - t0\n"
     "        results.append({'comp': j['comp'], 'rc': rc, 'elapsed': round(elapsed, 2)})\n"

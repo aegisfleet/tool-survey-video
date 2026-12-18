@@ -392,6 +392,8 @@ export type OpenerMetricShockSpec = {
 };
 
 export type OpenerHookScene = {
+  /** Enable commercial-grade Three.js/WebGL 3D stage backdrop (default true). */
+  enable3D?: boolean;
   variant?: 'default' | 'metric-shock';
   metricShock?: OpenerMetricShockSpec;
   ngLabel?: string;
