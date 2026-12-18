@@ -623,6 +623,43 @@ export function validateProps(props) {
     });
   }
 
+  // Non-survey / special-edition relatedLinks guard (prevent duplicate or mislabeled YouTube description links)
+  const meta = props?.meta ?? {};
+  if (Array.isArray(meta.relatedLinks)) {
+    meta.relatedLinks.forEach((item, idx) => {
+      if (
+        !item ||
+        typeof item.label !== 'string' ||
+        !item.label.trim() ||
+        typeof item.url !== 'string' ||
+        !item.url.trim()
+      ) {
+        errors.push(`meta.relatedLinks[${idx}] must specify non-empty "label" and "url" strings.`);
+      }
+    });
+  } else if (meta.reportUrl) {
+    const sameUrl = Boolean(meta.officialSite && meta.reportUrl === meta.officialSite);
+    const isSurveyReport = /tool-survey-report/i.test(meta.reportUrl);
+    if (sameUrl || !isSurveyReport) {
+      warnings.push(
+        'meta.reportUrl is identical to meta.officialSite or is not a tool-survey-report URL. Set meta.relatedLinks ([{label, url}, ...]) so YouTube description links use accurate labels without duplicate URLs.',
+      );
+    }
+  }
+
+  // Prevent silent Shorts fallback when every dialogue line in a Shorts chapter is marked shortsExclude
+  const requiredShortsDialogueScenes = ['hook', 'problem', 'features', 'evaluation', 'closing'];
+  for (const sceneKey of requiredShortsDialogueScenes) {
+    const dialogue = scenes[sceneKey]?.dialogue;
+    if (!Array.isArray(dialogue) || dialogue.length === 0) continue;
+    const kept = dialogue.filter((line) => !line?.shortsExclude);
+    if (kept.length === 0) {
+      errors.push(
+        `scenes.${sceneKey}.dialogue excludes all ${dialogue.length} line(s) from Shorts (shortsExclude: true), which causes a silent fallback scene in ToolShortsVideo. Keep at least 1 narrated line for Shorts.`,
+      );
+    }
+  }
+
   return {errors, warnings};
 }
 
