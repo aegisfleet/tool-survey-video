@@ -1,7 +1,7 @@
 import {staticFile} from 'remotion';
-import type {SeAudioConfig, SeKind} from './types';
+import type {ChapterId, SeAudioConfig, SeKind} from './types';
 
-const SAMPLE_RATE = 22050;
+const SAMPLE_RATE = 44100;
 
 const encodeWavDataUri = (samples: Float32Array): string => {
   const numSamples = samples.length;
@@ -51,11 +51,51 @@ export const SE_WHOOSH = synth(0.22, (t, p) => {
   return (noise * 0.35 + tone) * env * 0.5;
 });
 
+// Sleek upward cyber-slide swoosh for architecture & technical feature transitions
+export const SE_SWOOSH = synth(0.28, (t, p) => {
+  const sweepFreq = 220 + 980 * p ** 1.6;
+  const harmonic = Math.sin(2 * Math.PI * sweepFreq * t) * 0.32;
+  const air =
+    Math.sin(t * 9871.3) *
+    Math.cos(t * 4129.7) *
+    Math.sin(2 * Math.PI * (600 + 800 * p) * t) *
+    0.36;
+  const env = Math.sin(Math.PI * p) ** 1.25;
+  return (harmonic + air) * env * 0.55;
+});
+
+// Short punchy upward pitch riser for hook entry & surprise cut-ins
+export const SE_RISER = synth(0.32, (t, p) => {
+  const f1 = 300 * 2 ** (p * 1.45);
+  const f2 = f1 * 1.5;
+  const env = Math.min(1, p * 8) * (1 - p ** 4) * (p > 0.88 ? (1 - p) / 0.12 : 1);
+  return (
+    (Math.sin(2 * Math.PI * f1 * t) * 0.45 + Math.sin(2 * Math.PI * f2 * t) * 0.22) * env * 0.52
+  );
+});
+
 export const SE_CHIME = synth(0.3, (t, p) => {
   const env = Math.min(1, p * 25) * Math.exp(-t * 9);
   const s1 = Math.sin(2 * Math.PI * 1046.5 * t);
   const s2 = Math.sin(2 * Math.PI * 1567.98 * Math.max(0, t - 0.05));
   return (s1 * 0.35 + s2 * 0.4) * env * 0.4;
+});
+
+// Warm glassy triad shimmer for evaluation & analytical insights (distinct from chime/sparkle)
+export const SE_SHIMMER = synth(0.42, (t, p) => {
+  const bell = (freq: number, start: number, decay: number) => {
+    const dt = t - start;
+    if (dt < 0) return 0;
+    const env = Math.min(1, dt / 0.01) * Math.exp(-dt * decay);
+    return (
+      (Math.sin(2 * Math.PI * freq * dt) * 0.72 + Math.sin(2 * Math.PI * freq * 2.01 * dt) * 0.22) *
+      env
+    );
+  };
+  const tailFade = p > 0.85 ? (1 - p) / 0.15 : 1;
+  return (
+    (bell(659.25, 0, 6.5) + bell(987.77, 0.045, 6.0) + bell(1318.51, 0.095, 5.5)) * 0.28 * tailFade
+  );
 });
 
 // Punchy low-end "ドン！" impact + crisp upper transient for opening hook reveal after 0.3s silence
@@ -70,7 +110,7 @@ export const SE_IMPACT = synth(0.42, (t, p) => {
   return (sub * 0.85 + punch + click + sparkle) * attack * tailFade * 0.85;
 });
 
-// Warm uplifting 3-note outro arpeggio for Ending screen
+// Warm uplifting 4-note outro arpeggio reserved exclusively for EndingOutroSlide
 export const SE_OUTRO = synth(0.75, (t, p) => {
   const note = (freq: number, start: number) => {
     const dt = t - start;
@@ -88,11 +128,45 @@ export const SE_OUTRO = synth(0.75, (t, p) => {
   );
 });
 
+// Calm, grounded two-step cadence for the Closing ("まとめ") chapter — sets up Ending without repeating outro
+export const SE_RESOLVE = synth(0.46, (t, p) => {
+  const warmTone = (freq: number, start: number) => {
+    const dt = t - start;
+    if (dt < 0) return 0;
+    const env = Math.min(1, dt / 0.018) * Math.exp(-dt * 5.8);
+    return (
+      (Math.sin(2 * Math.PI * freq * dt) * 0.78 + Math.sin(2 * Math.PI * freq * 0.5 * dt) * 0.22) *
+      env
+    );
+  };
+  const tailFade = p > 0.82 ? (1 - p) / 0.18 : 1;
+  return (warmTone(587.33, 0) + warmTone(440.0, 0.09) + warmTone(523.25, 0.17)) * 0.28 * tailFade;
+});
+
 // Light UI pop for progressive reveal & focus switches
 export const SE_POP = synth(0.14, (t, p) => {
   const freq = 520 + 380 * Math.exp(-t * 28);
   const env = Math.min(1, p * 20) * Math.exp(-t * 22);
   return Math.sin(2 * Math.PI * freq * t) * env * 0.35;
+});
+
+// Crisp tactile UI tick (alternated with pop so consecutive lines feel varied, not repetitive)
+export const SE_TICK = synth(0.09, (t, p) => {
+  const freq = 1180 + 620 * Math.exp(-t * 60);
+  const env = Math.min(1, p * 30) * Math.exp(-t * 42);
+  return Math.sin(2 * Math.PI * freq * t) * env * 0.32;
+});
+
+// Subtle terminal double-tap for Quickstart / CLI commands
+export const SE_TYPE = synth(0.16, (t, p) => {
+  const tap = (start: number, freq: number) => {
+    const dt = t - start;
+    if (dt < 0) return 0;
+    const env = Math.min(1, dt / 0.003) * Math.exp(-dt * 55);
+    return (Math.sin(2 * Math.PI * freq * dt) * 0.65 + Math.sin(dt * 14500) * 0.35) * env;
+  };
+  const tailFade = p > 0.88 ? (1 - p) / 0.12 : 1;
+  return (tap(0, 860) + tap(0.065, 1140)) * 0.38 * tailFade;
 });
 
 // Bright two-note sparkle for insights & OK reveals
@@ -129,33 +203,69 @@ export const resolveSeSrc = (override: string | undefined, fallbackDataUri: stri
 
 const SE_FALLBACKS: Record<SeKind, string> = {
   whoosh: SE_WHOOSH,
+  swoosh: SE_SWOOSH,
+  riser: SE_RISER,
   chime: SE_CHIME,
+  shimmer: SE_SHIMMER,
   impact: SE_IMPACT,
   outro: SE_OUTRO,
+  resolve: SE_RESOLVE,
   pop: SE_POP,
+  tick: SE_TICK,
+  type: SE_TYPE,
   sparkle: SE_SPARKLE,
   alert: SE_ALERT,
 };
 
 const SE_DEFAULT_VOLUMES: Record<SeKind, number> = {
   whoosh: 0.28,
+  swoosh: 0.28,
+  riser: 0.3,
   chime: 0.32,
+  shimmer: 0.32,
   impact: 0.56,
   outro: 0.42,
+  resolve: 0.32,
   pop: 0.26,
+  tick: 0.22,
+  type: 0.26,
   sparkle: 0.32,
   alert: 0.44,
 };
 
 const SE_DURATION_FRAMES: Record<SeKind, number> = {
   whoosh: 15,
+  swoosh: 16,
+  riser: 18,
   chime: 22,
+  shimmer: 24,
   impact: 22,
   outro: 36,
+  resolve: 24,
   pop: 12,
+  tick: 10,
+  type: 12,
   sparkle: 18,
   alert: 22,
 };
+
+/**
+ * Distinct chapter-transition SE mapping so consecutive chapters never play
+ * the same transition sound, and Closing ("resolve") sets up Ending ("outro")
+ * cleanly without back-to-back repetition.
+ */
+const CHAPTER_TRANSITION_SE: Partial<Record<ChapterId, {kind: SeKind; volume: number}>> = {
+  intro: {kind: 'chime', volume: 0.3},
+  hook: {kind: 'riser', volume: 0.28},
+  problem: {kind: 'whoosh', volume: 0.26},
+  features: {kind: 'swoosh', volume: 0.28},
+  quickstart: {kind: 'type', volume: 0.28},
+  evaluation: {kind: 'shimmer', volume: 0.28},
+  closing: {kind: 'resolve', volume: 0.3},
+};
+
+export const getChapterTransitionSe = (chapterId: ChapterId): {kind: SeKind; volume: number} =>
+  CHAPTER_TRANSITION_SE[chapterId] ?? {kind: 'whoosh', volume: 0.26};
 
 export const getSeSource = (kind: SeKind, config?: SeAudioConfig): string =>
   resolveSeSrc(config?.[kind], SE_FALLBACKS[kind]);

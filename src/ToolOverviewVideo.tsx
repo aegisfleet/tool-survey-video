@@ -50,7 +50,7 @@ import {
   UiSpotlightFrame,
 } from './components/VisualDiagrams';
 import {useLoadFonts} from './fonts';
-import {resolveSeSrc, SE_CHIME, SE_WHOOSH} from './se';
+import {getChapterTransitionSe, getSeDurationFrames, getSeSource} from './se';
 import {THEME} from './theme';
 import {
   computeChapterTimings,
@@ -2178,6 +2178,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
             >
               {renderMainScene(ch, mainIdx)}
               <DialogueCueLayer
+                chapterId={ch.id}
                 dialogue={lineList}
                 narrationOffset={ch.narrationOffset}
                 narrationFrames={ch.narrationFrames}
@@ -2204,15 +2205,17 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
                 durationFrames={18}
               />
             ) : null}
-            {mainIdx > 0 ? (
-              <Sequence from={0} durationInFrames={15}>
-                <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.28} />
-              </Sequence>
-            ) : (
-              <Sequence from={4} durationInFrames={22}>
-                <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.32} />
-              </Sequence>
-            )}
+            {(() => {
+              const trSe = getChapterTransitionSe(ch.id);
+              return (
+                <Sequence
+                  from={mainIdx > 0 ? 0 : 4}
+                  durationInFrames={getSeDurationFrames(trSe.kind)}
+                >
+                  <Audio src={getSeSource(trSe.kind, props.audio.se)} volume={trSe.volume} />
+                </Sequence>
+              );
+            })()}
             {hasLineAudio ? (
               computeLineTimings(lineList, ch.narrationOffset, ch.narrationFrames).map(
                 (lt, lineIdx) =>
