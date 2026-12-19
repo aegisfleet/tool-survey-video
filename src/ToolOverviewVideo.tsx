@@ -2185,7 +2185,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
                 lead={props.characters.lead}
                 junior={props.characters.junior}
                 seConfig={props.audio.se}
-                enableAutoStepPop={ch.id !== 'intro' && ch.id !== 'closing'}
+                enableAutoStepPop
               />
               <CharacterStage
                 lead={props.characters.lead}
