@@ -10,7 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {resolveSeSrc, SE_OUTRO} from '../se';
+import {getSeDefaultVolume, getSeDurationFrames, getSeSource} from '../se';
 import {THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {PlayIcon} from './Icons';
@@ -57,8 +57,8 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
         dimOpacity={0.58}
       />
 
-      <Sequence from={4} durationInFrames={36}>
-        <Audio src={resolveSeSrc(props.audio.se?.outro, SE_OUTRO)} volume={0.42} />
+      <Sequence from={4} durationInFrames={getSeDurationFrames('outro')}>
+        <Audio src={getSeSource('outro', props.audio.se)} volume={getSeDefaultVolume('outro')} />
       </Sequence>
 
       <svg
