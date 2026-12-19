@@ -10,7 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {getSeDefaultVolume, getSeDurationFrames, getSeSource} from '../se';
+import {getSeDurationFrames, getSeSource, inferLineSe} from '../se';
 import {THEME} from '../theme';
 import {computeLineTimings} from '../timing';
 import {
@@ -21,7 +21,6 @@ import {
   type DialogueStamp,
   resolveCharacterAvatar,
   type SeAudioConfig,
-  type SeKind,
 } from '../types';
 import {CutIn3DBurst} from './CutIn3DBurst';
 
@@ -320,43 +319,6 @@ const StampOverlay: React.FC<{
       </div>
     </div>
   );
-};
-
-const inferLineSe = (
-  line: DialogueLine,
-  lineIdx: number,
-  enableAutoStepPop: boolean,
-  chapterId?: ChapterId,
-): {kind: SeKind; volume: number} | null => {
-  if (line.se) {
-    // Reserve "outro" exclusively for EndingOutroSlide so Closing never plays the ending jingle twice
-    const safeKind: SeKind = chapterId === 'closing' && line.se === 'outro' ? 'shimmer' : line.se;
-    return {kind: safeKind, volume: getSeDefaultVolume(safeKind)};
-  }
-  if (line.stamp) {
-    const kind: SeKind = line.stamp.tone === 'warning' ? 'alert' : 'impact';
-    return {kind, volume: getSeDefaultVolume(kind)};
-  }
-  if (line.cutIn) {
-    const kind: SeKind =
-      line.cutIn.tone === 'warning'
-        ? 'alert'
-        : line.cutIn.tone === 'ok'
-          ? 'sparkle'
-          : line.cutIn.tone === 'surprise'
-            ? 'riser'
-            : lineIdx % 2 === 0
-              ? 'chime'
-              : 'shimmer';
-    return {kind, volume: getSeDefaultVolume(kind)};
-  }
-  if (enableAutoStepPop && lineIdx > 0) {
-    if (chapterId === 'quickstart') {
-      return {kind: lineIdx % 2 === 1 ? 'type' : 'tick', volume: 0.16};
-    }
-    return {kind: lineIdx % 2 === 1 ? 'pop' : 'tick', volume: 0.16};
-  }
-  return null;
 };
 
 export const DialogueCueLayer: React.FC<{

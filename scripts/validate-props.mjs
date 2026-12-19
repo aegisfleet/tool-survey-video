@@ -37,6 +37,9 @@ export const VALID_FOCUS_TARGETS = new Set([
 export const VALID_DIAGRAM_TONES = new Set(['accent', 'emerald', 'sky', 'indigo', 'rose']);
 
 export const VALID_SE_KINDS = new Set([
+  'pageFlip',
+  'good',
+  'bad',
   'whoosh',
   'swoosh',
   'riser',
@@ -232,10 +235,6 @@ export function validateProps(props) {
         } else if (line.se === 'outro') {
           errors.push(
             `${p}.se is "outro", which is reserved exclusively for EndingOutroSlide. Using "outro" in "${sceneKey}" causes the ending sound to play twice in a row; use "resolve" or "shimmer" instead.`,
-          );
-        } else if (idx > 0 && dialogue[idx - 1]?.se === line.se) {
-          warnings.push(
-            `${p}.se ("${line.se}") repeats the exact same SE as dialogue[${idx - 1}]. Vary SE kinds (e.g. shimmer, sparkle, chime, tick, type, riser) for richer pacing.`,
           );
         }
       }

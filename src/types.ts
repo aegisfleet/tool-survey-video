@@ -18,6 +18,9 @@ export type CharacterEmotion =
   | (string & {});
 
 export type SeKind =
+  | 'pageFlip'
+  | 'good'
+  | 'bad'
   | 'whoosh'
   | 'swoosh'
   | 'riser'

@@ -1,5 +1,5 @@
 import {staticFile} from 'remotion';
-import type {ChapterId, SeAudioConfig, SeKind} from './types';
+import type {ChapterId, DialogueLine, SeAudioConfig, SeKind} from './types';
 
 const SAMPLE_RATE = 44100;
 
@@ -201,7 +201,23 @@ export const resolveSeSrc = (override: string | undefined, fallbackDataUri: stri
   return fallbackDataUri;
 };
 
+const SE_DEFAULT_FILES: Partial<Record<SeKind, string>> = {
+  pageFlip: 'media/se/page-flip.mp3',
+  good: 'media/se/good.mp3',
+  bad: 'media/se/bad.mp3',
+  whoosh: 'media/se/whoosh.mp3',
+  chime: 'media/se/chime.mp3',
+  impact: 'media/se/impact.mp3',
+  outro: 'media/se/outro.mp3',
+  pop: 'media/se/pop.mp3',
+  sparkle: 'media/se/sparkle.mp3',
+  alert: 'media/se/alert.mp3',
+};
+
 const SE_FALLBACKS: Record<SeKind, string> = {
+  pageFlip: SE_WHOOSH,
+  good: SE_SPARKLE,
+  bad: SE_ALERT,
   whoosh: SE_WHOOSH,
   swoosh: SE_SWOOSH,
   riser: SE_RISER,
@@ -218,26 +234,32 @@ const SE_FALLBACKS: Record<SeKind, string> = {
 };
 
 const SE_DEFAULT_VOLUMES: Record<SeKind, number> = {
+  pageFlip: 0.36,
+  good: 0.34,
+  bad: 0.34,
   whoosh: 0.28,
   swoosh: 0.28,
   riser: 0.3,
   chime: 0.32,
   shimmer: 0.32,
-  impact: 0.56,
+  impact: 0.46,
   outro: 0.42,
   resolve: 0.32,
-  pop: 0.26,
+  pop: 0.24,
   tick: 0.22,
   type: 0.26,
   sparkle: 0.32,
-  alert: 0.44,
+  alert: 0.36,
 };
 
 const SE_DURATION_FRAMES: Record<SeKind, number> = {
+  pageFlip: 18,
+  good: 28,
+  bad: 28,
   whoosh: 15,
   swoosh: 16,
   riser: 18,
-  chime: 22,
+  chime: 20,
   shimmer: 24,
   impact: 22,
   outro: 36,
@@ -250,25 +272,69 @@ const SE_DURATION_FRAMES: Record<SeKind, number> = {
 };
 
 /**
- * Distinct chapter-transition SE mapping so consecutive chapters never play
- * the same transition sound, and Closing ("resolve") sets up Ending ("outro")
- * cleanly without back-to-back repetition.
+ * Single unified page-transition SE (Kenney RPG Audio bookFlip2) across all chapters
+ * so page turns stay consistent instead of changing sound on every slide.
  */
-const CHAPTER_TRANSITION_SE: Partial<Record<ChapterId, {kind: SeKind; volume: number}>> = {
-  intro: {kind: 'chime', volume: 0.3},
-  hook: {kind: 'riser', volume: 0.28},
-  problem: {kind: 'whoosh', volume: 0.26},
-  features: {kind: 'swoosh', volume: 0.28},
-  quickstart: {kind: 'type', volume: 0.28},
-  evaluation: {kind: 'shimmer', volume: 0.28},
-  closing: {kind: 'resolve', volume: 0.3},
+export const getChapterTransitionSe = (_chapterId: ChapterId): {kind: SeKind; volume: number} => ({
+  kind: 'pageFlip',
+  volume: SE_DEFAULT_VOLUMES.pageFlip,
+});
+
+/**
+ * 1-to-1 effect-to-SE mapper shared by both 16:9 Overview and 9:16 Shorts:
+ * - Page transition -> pageFlip (bookFlip2)
+ * - Pros / ok cue   -> good (jingles_PIZZI10)
+ * - Cons / warning  -> bad (jingles_PIZZI11)
+ * - Standard cut-in -> chime (confirmation_002)
+ * - Impact stamp    -> impact (impactPunch_heavy_001)
+ * - Step / popup    -> pop (drop_003)
+ * - Ending          -> outro (jingles_STEEL10, reserved for EndingOutroSlide)
+ */
+export const inferLineSe = (
+  line: DialogueLine,
+  lineIdx: number,
+  enableAutoStepPop: boolean,
+  chapterId?: ChapterId,
+): {kind: SeKind; volume: number} | null => {
+  if (line.se) {
+    const safeKind: SeKind = chapterId === 'closing' && line.se === 'outro' ? 'good' : line.se;
+    return {kind: safeKind, volume: getSeDefaultVolume(safeKind)};
+  }
+  if (line.stamp) {
+    const kind: SeKind =
+      line.stamp.tone === 'warning' ? 'bad' : line.stamp.tone === 'ok' ? 'good' : 'impact';
+    return {kind, volume: getSeDefaultVolume(kind)};
+  }
+  if (line.cutIn) {
+    const kind: SeKind =
+      line.cutIn.tone === 'warning' ? 'bad' : line.cutIn.tone === 'ok' ? 'good' : 'chime';
+    return {kind, volume: getSeDefaultVolume(kind)};
+  }
+  if (chapterId === 'evaluation') {
+    if (line.focus === 'pros') {
+      return {kind: 'good', volume: getSeDefaultVolume('good')};
+    }
+    if (line.focus === 'cons') {
+      return {kind: 'bad', volume: getSeDefaultVolume('bad')};
+    }
+  }
+  if (enableAutoStepPop && lineIdx > 0) {
+    return {kind: 'pop', volume: 0.2};
+  }
+  return null;
 };
 
-export const getChapterTransitionSe = (chapterId: ChapterId): {kind: SeKind; volume: number} =>
-  CHAPTER_TRANSITION_SE[chapterId] ?? {kind: 'whoosh', volume: 0.26};
-
-export const getSeSource = (kind: SeKind, config?: SeAudioConfig): string =>
-  resolveSeSrc(config?.[kind], SE_FALLBACKS[kind]);
+export const getSeSource = (kind: SeKind, config?: SeAudioConfig): string => {
+  const override = config?.[kind];
+  if (typeof override === 'string' && override.trim().length > 0) {
+    return resolveSeSrc(override, SE_FALLBACKS[kind]);
+  }
+  const defaultFile = SE_DEFAULT_FILES[kind];
+  if (defaultFile) {
+    return staticFile(defaultFile);
+  }
+  return SE_FALLBACKS[kind];
+};
 
 export const getSeDefaultVolume = (kind: SeKind): number => SE_DEFAULT_VOLUMES[kind];
 

@@ -1,4 +1,4 @@
-import type React from 'react';
+import React from 'react';
 import {
   AbsoluteFill,
   Audio,
@@ -40,7 +40,7 @@ import {
   AnimatedSplitComparison,
   CodePreviewCard,
 } from './components/VisualDiagrams';
-import {getChapterTransitionSe, getSeDurationFrames, getSeSource} from './se';
+import {getChapterTransitionSe, getSeDurationFrames, getSeSource, inferLineSe} from './se';
 import {
   computeLineTimings,
   computeShortsChapterTimings,
@@ -1777,14 +1777,27 @@ const ShortsChapterView: React.FC<{
         </MicroShakeContainer>
       </GlitchEffect>
 
-      {/* Per-line speech audio */}
+      {/* Per-line speech audio + effect-mapped SEs */}
       {timings.map((t, i) => {
         const src = assetSrc(t.line.audioFile);
-        if (!src) return null;
+        const seSpec = inferLineSe(t.line, i, true, chapterId);
+        const seDelay = Math.round((t.line.cutIn?.delaySec ?? t.line.stamp?.delaySec ?? 0) * FPS);
         return (
-          <Sequence key={i} from={t.startFrame} durationInFrames={t.audioFrames + 4}>
-            <Audio src={src} volume={1.0} />
-          </Sequence>
+          <React.Fragment key={i}>
+            {src && (
+              <Sequence from={t.startFrame} durationInFrames={t.audioFrames + 4}>
+                <Audio src={src} volume={1.0} />
+              </Sequence>
+            )}
+            {seSpec && (
+              <Sequence
+                from={t.startFrame + seDelay}
+                durationInFrames={getSeDurationFrames(seSpec.kind)}
+              >
+                <Audio src={getSeSource(seSpec.kind, props.audio?.se)} volume={seSpec.volume} />
+              </Sequence>
+            )}
+          </React.Fragment>
         );
       })}
     </AbsoluteFill>
