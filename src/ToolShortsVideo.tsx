@@ -14,6 +14,7 @@ import {
 } from 'remotion';
 import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm} from './components/Bgm';
+import {ChapterTransition3D} from './components/ChapterTransition3D';
 import {CutIn3DBurst} from './components/CutIn3DBurst';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
@@ -1914,6 +1915,13 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
                 />
               </ChapterSlideIn>
             </ShortsWipeIn>
+            <ChapterTransition3D
+              width={1080}
+              height={1920}
+              accentHex={S.accent}
+              secondaryHex={S.cyan}
+              durationFrames={18}
+            />
             {whooshSrc && (
               <Sequence from={0} durationInFrames={Math.min(20, FPS)}>
                 <Audio src={whooshSrc} volume={isFirstAfterOpener ? 0.3 : 0.22} />

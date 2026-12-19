@@ -87,7 +87,7 @@ Colab の既定環境では `/usr/share/glvnd/egl_vendor.d/` に `50_mesa.json` 
 | **Phase 1.5** | `3D Mesh Pipeline Viewport` (`MeshPipeline3DViewport`) | 台詞同期 4 段階 3D ターンテーブル（クレイ形状→クアッドワイヤー→8K PBR メタリック→自動リギング X 線骨格＋ホログラム走査、16:9・9:16 両対応） | ✅ **実装完了** | `src/components/MeshPipeline3DViewport.tsx`（Tripo Studio 回で初導入） |
 | **Phase 1.6** | `3D Audio Wave Stage` (`AudioWave3DStage`) | 台詞同期 4 段階 3D 音響・CPU 推論ステージ（テキスト正規化→CPU SIMD 並列バー＆RF-DiT コア→48kHz 立体波形＆スペクトラム→マルチ形式/API パルス出力、16:9・9:16 両対応） | ✅ **実装完了** | `src/components/AudioWave3DStage.tsx`（irodori-cpu 回で初導入） |
 | **Phase 1.7** | `3D Cut-In & Stamp Burst` (`CutIn3DBurst`) | テキスト画面に動きと迫力を足す透過 WebGL 3D 演出エフェクト（カットイン／スタンプ発動時の立体光線・衝撃リング・3D メタリック破片バースト＋3D パース傾き、16:9・9:16 標準統合） | ✅ **実装完了（標準有効）** | `src/components/CutIn3DBurst.tsx`（`DialogueCueLayer` / `ShortsCutIn` に統合） |
-| **Phase 2** | `3D Chapter Transition` | チャプター見出し・空間カメラ移動トランジション | 🎯 **次回以降の追加候補** | Phase 1 実装後の次ステップ |
+| **Phase 2** | `3D Chapter Transition` (`ChapterTransition3D`) | チャプター切替時の 18f 高速 3D トンネルゲート＆斜めネオンスラッシュ＆Z 深度破片ワイプ（16:9・9:16 標準有効） | ✅ **実装完了（標準有効）** | `src/components/ChapterTransition3D.tsx`（Opensky 回より本番稼働） |
 | **Phase 3** | `3D Architecture Stack` | フロストガラス立体階層＋光ファイバーデータフロー図解 | ⏳ 予定 | 技術構成・仕組み解説シーンの 3D 化 |
 | **Phase 4** | `3D Metric / Comparison Stage` | 比較表・実測データの立体ビジュアルステージ | ⏳ 予定 | 競合比較・検証結果シーンの強化 |
 | **Phase 5** | `3D Device / UI Showcase` | 端末・ターミナル・実画面の 3D カメラワーク演出 | ⏳ 予定 | 実演デモシーンの立体演出 |
