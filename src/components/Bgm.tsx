@@ -1,5 +1,5 @@
 import type React from 'react';
-import {Audio, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Audio, interpolate, Sequence, staticFile, useVideoConfig} from 'remotion';
 
 /**
  * Keep a gentle ducking floor instead of hard-muting to 0 so BGM never drops
@@ -8,13 +8,18 @@ import {Audio, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfi
 const DUCK_FLOOR_RATIO = 0.25;
 
 /**
- * Default trimmed length of `public/media/bgm-theme.mp3` (116.1s).
- * Crossfading slightly before the track tail eliminates loop-boundary volume dips
- * in long-form (5+ min) videos.
+ * Beat- and phrase-aligned seamless loop points for `public/media/bgm-theme.mp3`
+ * (120 BPM, 1 bar = 2.0s, 32-bar repeat cycle = 64.0s, total track = 116.05s):
+ * - Segment 0 plays 0.0s -> 102.0s (full intro + Chorus + Verse + Chorus).
+ * - Segments 1+ start at 34.0s and play 34.0s -> 102.0s (68.0s), crossfading
+ *   98.0s..102.0s into 34.0s..38.0s over 4.0s (2 bars) with equal-power gain.
+ * - Stride is 64.0s (exact 32 bars, 0.89 spectral/rhythmic correlation), avoiding
+ *   both off-beat skips and the 112s..116s outro fadeout.
  */
-const DEFAULT_LOOP_SEC = 100.0;
-const LOOP_START_OFFSET_SEC = 15.0;
-const CROSSFADE_SEC = 2.0;
+const DEFAULT_FIRST_SEG_SEC = 102.0;
+const LOOP_START_OFFSET_SEC = 34.0;
+const DEFAULT_LOOP_SEG_SEC = DEFAULT_FIRST_SEG_SEC - LOOP_START_OFFSET_SEC; // 68.0s
+const CROSSFADE_SEC = 4.0;
 
 const computeGlobalVolume = (
   frame: number,
@@ -35,11 +40,11 @@ const computeGlobalVolume = (
       vol *= DUCK_FLOOR_RATIO;
       break;
     }
-    if (frame >= mStart - 2 && frame < mStart) {
-      const t = (mStart - frame) / 2;
+    if (frame >= mStart - 4 && frame < mStart) {
+      const t = (mStart - frame) / 4;
       vol *= DUCK_FLOOR_RATIO + (1 - DUCK_FLOOR_RATIO) * t;
-    } else if (frame > mEnd && frame <= mEnd + 2) {
-      const t = (frame - mEnd) / 2;
+    } else if (frame > mEnd && frame <= mEnd + 4) {
+      const t = (frame - mEnd) / 4;
       vol *= DUCK_FLOOR_RATIO + (1 - DUCK_FLOOR_RATIO) * t;
     }
   }
@@ -56,6 +61,7 @@ const BgmSegment: React.FC<{
   totalDurationFrames: number;
   volume: number;
   ranges: Array<[number, number]>;
+  loopStartOffsetSec: number;
 }> = ({
   resolvedSrc,
   segStartFrame,
@@ -66,33 +72,38 @@ const BgmSegment: React.FC<{
   totalDurationFrames,
   volume,
   ranges,
+  loopStartOffsetSec,
 }) => {
-  const localFrame = useCurrentFrame();
-  const globalFrame = segStartFrame + localFrame;
-  const globalVol = computeGlobalVolume(globalFrame, totalDurationFrames, volume, ranges);
-
-  let segGain = 1;
-  if (!isFirst && localFrame < crossfadeFrames) {
-    segGain *= interpolate(localFrame, [0, crossfadeFrames], [0, 1], {
-      extrapolateLeft: 'clamp',
-      extrapolateRight: 'clamp',
-    });
-  }
-  if (!isLast && localFrame > segDurationFrames - crossfadeFrames) {
-    segGain *= interpolate(
-      localFrame,
-      [segDurationFrames - crossfadeFrames, segDurationFrames],
-      [1, 0],
-      {
-        extrapolateLeft: 'clamp',
-        extrapolateRight: 'clamp',
-      },
-    );
-  }
-
   const {fps} = useVideoConfig();
-  const startFrom = isFirst ? 0 : Math.round(LOOP_START_OFFSET_SEC * fps);
-  return <Audio src={resolvedSrc} startFrom={startFrom} volume={globalVol * segGain} />;
+  const startFrom = isFirst ? 0 : Math.round(loopStartOffsetSec * fps);
+
+  return (
+    <Audio
+      src={resolvedSrc}
+      startFrom={startFrom}
+      volume={(localFrame) => {
+        const globalFrame = segStartFrame + localFrame;
+        const globalVol = computeGlobalVolume(globalFrame, totalDurationFrames, volume, ranges);
+
+        let segGain = 1;
+        if (!isFirst && localFrame < crossfadeFrames) {
+          const t = Math.max(0, Math.min(1, localFrame / Math.max(1, crossfadeFrames)));
+          segGain *= Math.sin((t * Math.PI) / 2);
+        }
+        if (!isLast && localFrame > segDurationFrames - crossfadeFrames) {
+          const t = Math.max(
+            0,
+            Math.min(
+              1,
+              (localFrame - (segDurationFrames - crossfadeFrames)) / Math.max(1, crossfadeFrames),
+            ),
+          );
+          segGain *= Math.cos((t * Math.PI) / 2);
+        }
+        return globalVol * segGain;
+      }}
+    />
+  );
 };
 
 export const Bgm: React.FC<{
@@ -101,7 +112,15 @@ export const Bgm: React.FC<{
   muteRange?: [number, number];
   muteRanges?: Array<[number, number]>;
   loopDurationSec?: number;
-}> = ({src, volume = 0.14, muteRange, muteRanges, loopDurationSec = DEFAULT_LOOP_SEC}) => {
+  loopStartOffsetSec?: number;
+}> = ({
+  src,
+  volume = 0.14,
+  muteRange,
+  muteRanges,
+  loopDurationSec,
+  loopStartOffsetSec = LOOP_START_OFFSET_SEC,
+}) => {
   const {durationInFrames, fps} = useVideoConfig();
   if (!src) return null;
 
@@ -110,40 +129,50 @@ export const Bgm: React.FC<{
   if (muteRange) ranges.push(muteRange);
   if (muteRanges) ranges.push(...muteRanges);
 
-  const segFrames = Math.max(Math.round(loopDurationSec * fps), 120);
-  const crossfadeFrames = Math.min(Math.round(CROSSFADE_SEC * fps), Math.floor(segFrames / 4));
-  const stride = segFrames - crossfadeFrames;
+  const firstSegSec = loopDurationSec ?? DEFAULT_FIRST_SEG_SEC;
+  const repeatSegSec = loopDurationSec
+    ? Math.max(10, loopDurationSec - loopStartOffsetSec)
+    : DEFAULT_LOOP_SEG_SEC;
 
-  // Build overlapping loop segments covering the entire composition without gaps
-  const segmentStarts: number[] = [];
+  const firstSegFrames = Math.max(Math.round(firstSegSec * fps), 120);
+  const repeatSegFrames = Math.max(Math.round(repeatSegSec * fps), 120);
+  const crossfadeFrames = Math.min(
+    Math.round(CROSSFADE_SEC * fps),
+    Math.floor(Math.min(firstSegFrames, repeatSegFrames) / 4),
+  );
+
+  // Build overlapping beat-aligned loop segments covering the entire composition
+  const segments: Array<{start: number; dur: number; isFirst: boolean}> = [];
   let cursor = 0;
+  let isFirst = true;
   while (cursor < durationInFrames) {
-    segmentStarts.push(cursor);
-    if (cursor + segFrames >= durationInFrames) break;
-    cursor += stride;
+    const nominalFrames = isFirst ? firstSegFrames : repeatSegFrames;
+    const remaining = durationInFrames - cursor;
+    const dur = Math.min(nominalFrames, remaining);
+    segments.push({start: cursor, dur, isFirst});
+    if (cursor + nominalFrames >= durationInFrames) break;
+    cursor += nominalFrames - crossfadeFrames;
+    isFirst = false;
   }
 
   return (
     <>
-      {segmentStarts.map((start, idx) => {
-        const remaining = durationInFrames - start;
-        const segDur = Math.min(segFrames, remaining);
-        return (
-          <Sequence key={start} from={start} durationInFrames={segDur}>
-            <BgmSegment
-              resolvedSrc={resolvedSrc}
-              segStartFrame={start}
-              segDurationFrames={segDur}
-              crossfadeFrames={crossfadeFrames}
-              isFirst={idx === 0}
-              isLast={idx === segmentStarts.length - 1}
-              totalDurationFrames={durationInFrames}
-              volume={volume}
-              ranges={ranges}
-            />
-          </Sequence>
-        );
-      })}
+      {segments.map((seg, idx) => (
+        <Sequence key={seg.start} from={seg.start} durationInFrames={seg.dur}>
+          <BgmSegment
+            resolvedSrc={resolvedSrc}
+            segStartFrame={seg.start}
+            segDurationFrames={seg.dur}
+            crossfadeFrames={crossfadeFrames}
+            isFirst={seg.isFirst}
+            isLast={idx === segments.length - 1}
+            totalDurationFrames={durationInFrames}
+            volume={volume}
+            ranges={ranges}
+            loopStartOffsetSec={loopStartOffsetSec}
+          />
+        </Sequence>
+      ))}
     </>
   );
 };
