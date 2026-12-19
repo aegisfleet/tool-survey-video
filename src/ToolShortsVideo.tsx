@@ -14,6 +14,7 @@ import {
 } from 'remotion';
 import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm} from './components/Bgm';
+import {CutIn3DBurst} from './components/CutIn3DBurst';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
@@ -365,29 +366,43 @@ const ShortsCutIn: React.FC<{
   const tone = line.cutIn.tone ?? 'accent';
   const bg = tone === 'warning' ? S.ng : tone === 'ok' ? S.ok : S.accent;
 
+  const rotX = interpolate(prog, [0, 1], [18, 0]);
   return (
     <div
       style={{
         position: 'absolute',
-        top: 230,
-        left: 44,
-        right: 44,
+        top: 170,
+        left: 0,
+        right: 0,
+        height: 200,
         zIndex: 40,
         display: 'flex',
+        alignItems: 'center',
         justifyContent: 'center',
-        opacity: fade,
-        transform: `scale(${interpolate(prog, [0, 1], [0.85, 1])})`,
+        pointerEvents: 'none',
       }}
     >
+      <CutIn3DBurst
+        mode="cutin"
+        tone={tone}
+        fromLeft
+        width={1080}
+        height={200}
+        durationFrames={52}
+        relativeFrame={rel}
+      />
       <div
         style={{
+          position: 'relative',
+          opacity: fade,
+          transform: `perspective(1000px) rotateX(${rotX}deg) scale(${interpolate(prog, [0, 1], [0.85, 1])})`,
           backgroundColor: bg,
           color: '#111216',
           fontSize: 30,
           fontWeight: 900,
           padding: '12px 30px',
           borderRadius: 14,
-          boxShadow: '0 10px 28px rgba(0,0,0,0.45)',
+          boxShadow: '0 14px 36px rgba(0,0,0,0.55)',
           letterSpacing: '0.03em',
         }}
       >

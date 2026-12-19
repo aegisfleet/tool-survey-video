@@ -9,6 +9,9 @@
 - **1 動画 1 表現の漸進進化（自発的推進）**:
   - 既存の動画パイプラインを一度に全面刷新するのではなく、**新しい動画を 1 本制作するたびに、少なくとも 1 つの新たな 3D 表現（新規部品の追加、または既存 3D 部品の表現拡張）を、ユーザーからの都度指示を待たずに自発的に組み込む**こと。
   - 追加した表現は単発で使い捨てず、次以降の動画でも props 切替で再利用できる **部品（コンポーネント／テンプレート）** として設計する。
+- **3D 表現の役割原則（演出・パーツ特化／意味のない抽象 3D の禁止）**:
+  - **目的**: 単純なテキスト画面だけだと動きがなく飽きてしまうため、**各パーツの演出・カットイン・スタンプ・トランジション・追加効果として 3D 表現を組み込み、視聴者を飽きさせないメリハリを作る**こと。
+  - **図解との使い分け**: 仕組み解説やアーキテクチャ説明など情報伝達が主目的の箇所は、文字・矢印・データフローが一目でわかる **2D SVG 図解（`layeredArchitecture` 等）を優先**し、説明と脈絡のない抽象 3D オブジェクトで置き換えないこと（Tripo Studio のような 3D 生成ツール自体を解説する場合の `MeshPipeline3DViewport` のみ例外）。
 - **初回ターゲット（次回動画）**:
   - 最初の実戦導入は **オープニング部分の 3D 表現（`3D Opening`）** とする。既存の 2 話者冒頭フック（`opener`）やタイトルイン（`hook`）の流れ・テンポを損なわず、冒頭の数秒で視聴者の目を引き込む商用クオリティの 3D モーションを組み込む。
 - **品質ゲート（中途半端な 3D の採用禁止）**:
@@ -82,6 +85,7 @@ Colab の既定環境では `/usr/share/glvnd/egl_vendor.d/` に `50_mesa.json` 
 | **Phase 1** | `3D Opening` (`Opener3DStage`) | 2 話者フック（NG→割り込み→OK 結論）と完全同期する Three.js/WebGL 3D オープニング部品（16:9・9:16 両対応） | ✅ **実装完了（標準有効）** | `src/components/Opener3DStage.tsx`（L4 実機 180f / 11.6s・15.5 fps 実証、Tripo Studio 回より本番稼働） |
 | **Phase 1.5** | `3D Mesh Pipeline Viewport` (`MeshPipeline3DViewport`) | 台詞同期 4 段階 3D ターンテーブル（クレイ形状→クアッドワイヤー→8K PBR メタリック→自動リギング X 線骨格＋ホログラム走査、16:9・9:16 両対応） | ✅ **実装完了** | `src/components/MeshPipeline3DViewport.tsx`（Tripo Studio 回で初導入） |
 | **Phase 1.6** | `3D Audio Wave Stage` (`AudioWave3DStage`) | 台詞同期 4 段階 3D 音響・CPU 推論ステージ（テキスト正規化→CPU SIMD 並列バー＆RF-DiT コア→48kHz 立体波形＆スペクトラム→マルチ形式/API パルス出力、16:9・9:16 両対応） | ✅ **実装完了** | `src/components/AudioWave3DStage.tsx`（irodori-cpu 回で初導入） |
+| **Phase 1.7** | `3D Cut-In & Stamp Burst` (`CutIn3DBurst`) | テキスト画面に動きと迫力を足す透過 WebGL 3D 演出エフェクト（カットイン／スタンプ発動時の立体光線・衝撃リング・3D メタリック破片バースト＋3D パース傾き、16:9・9:16 標準統合） | ✅ **実装完了（標準有効）** | `src/components/CutIn3DBurst.tsx`（`DialogueCueLayer` / `ShortsCutIn` に統合） |
 | **Phase 2** | `3D Chapter Transition` | チャプター見出し・空間カメラ移動トランジション | 🎯 **次回以降の追加候補** | Phase 1 実装後の次ステップ |
 | **Phase 3** | `3D Architecture Stack` | フロストガラス立体階層＋光ファイバーデータフロー図解 | ⏳ 予定 | 技術構成・仕組み解説シーンの 3D 化 |
 | **Phase 4** | `3D Metric / Comparison Stage` | 比較表・実測データの立体ビジュアルステージ | ⏳ 予定 | 競合比較・検証結果シーンの強化 |

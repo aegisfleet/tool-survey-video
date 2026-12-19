@@ -1539,66 +1539,83 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 </span>
                 <span style={{width: 56}} />
               </div>
-              <div
-                style={{padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 14}}
-              >
-                {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
+              {(() => {
+                const cmds = (quickstart.commands ?? []).slice(0, 4);
+                const dense = cmds.length >= 4 || cmds.some((c) => c.length > 56);
+                const cmdFont = dense ? 21 : 27;
+                return (
                   <div
-                    key={i}
                     style={{
-                      background: THEME.bgCard,
-                      border: `1px solid ${THEME.border}`,
-                      borderRadius: 12,
-                      padding: '14px 20px',
+                      padding: dense ? '16px 20px' : '22px 26px',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 6,
+                      gap: dense ? 10 : 14,
                     }}
                   >
-                    <div
-                      style={{
-                        fontFamily: THEME.monoFamily,
-                        fontSize: 18,
-                        fontWeight: 700,
-                        color: THEME.accentText,
-                        letterSpacing: '0.06em',
-                      }}
-                    >
-                      STEP 0{i + 1}
-                    </div>
-                    <div
-                      style={{
-                        fontFamily: THEME.monoFamily,
-                        fontSize: 30,
-                        fontWeight: 600,
-                        color: THEME.textPrimary,
-                        lineHeight: 1.28,
-                      }}
-                    >
-                      <span style={{color: THEME.accent, marginRight: 10}}>$</span>
-                      <TypewriterCommand
-                        command={cmd}
-                        startFrame={8 + i * 18}
-                        charsPerFrame={1.5}
-                        fontSize={30}
-                      />
-                    </div>
+                    {cmds.map((cmd, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          background: THEME.bgCard,
+                          border: `1px solid ${THEME.border}`,
+                          borderRadius: 12,
+                          padding: dense ? '10px 16px' : '14px 20px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: dense ? 4 : 6,
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontFamily: THEME.monoFamily,
+                            fontSize: dense ? 15 : 18,
+                            fontWeight: 700,
+                            color: THEME.accentText,
+                            letterSpacing: '0.06em',
+                          }}
+                        >
+                          STEP 0{i + 1}
+                        </div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 10,
+                            fontFamily: THEME.monoFamily,
+                            fontSize: cmdFont,
+                            fontWeight: 600,
+                            color: THEME.textPrimary,
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          <span style={{color: THEME.accent, flexShrink: 0}}>$</span>
+                          <div style={{flex: 1, minWidth: 0}}>
+                            <TypewriterCommand
+                              command={cmd}
+                              startFrame={8 + i * 18}
+                              charsPerFrame={1.6}
+                              fontSize={cmdFont}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    {quickstart.note ? (
+                      <div
+                        style={{
+                          color: THEME.textSecondary,
+                          fontSize: dense ? 19 : 24,
+                          fontWeight: 600,
+                          marginTop: 2,
+                          lineHeight: 1.34,
+                        }}
+                      >
+                        ※ {quickstart.note}
+                      </div>
+                    ) : null}
                   </div>
-                ))}
-                {quickstart.note ? (
-                  <div
-                    style={{
-                      color: THEME.textSecondary,
-                      fontSize: 24,
-                      fontWeight: 600,
-                      marginTop: 4,
-                      lineHeight: 1.38,
-                    }}
-                  >
-                    ※ {quickstart.note}
-                  </div>
-                ) : null}
-              </div>
+                );
+              })()}
             </div>
           )}
         </div>
