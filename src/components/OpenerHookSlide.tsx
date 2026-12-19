@@ -605,10 +605,14 @@ export const OpenerHookSlide: React.FC<{
                     style={{
                       background: THEME.accent,
                       color: '#121316',
-                      fontSize: 32,
+                      fontSize:
+                        `${props.meta.toolName}（${props.meta.toolReading}）`.length >= 26
+                          ? 26
+                          : 32,
                       fontWeight: 800,
                       padding: '10px 24px',
                       borderRadius: 12,
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     {props.meta.toolName}（{props.meta.toolReading}）

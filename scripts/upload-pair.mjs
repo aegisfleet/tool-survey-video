@@ -613,6 +613,36 @@ async function runPairUpload(args) {
     });
   }
 
+  // Shift-left preflight: validate all job titles upfront before uploading video 1/2
+  const titleErrors = [];
+  for (const job of jobs) {
+    if (!job.title) continue;
+    if (job.isShorts) {
+      if (job.title.length > 50) {
+        titleErrors.push(
+          `Shorts title is too long (${job.title.length} chars; max 50 chars): ${job.title}`,
+        );
+      }
+      if (!/#shorts\b/i.test(job.title)) {
+        titleErrors.push(`Shorts title must include #Shorts: ${job.title}`);
+      }
+    } else {
+      if (job.title.length > 60) {
+        titleErrors.push(
+          `16:9 title is too long (${job.title.length} chars; max 60 chars): ${job.title}`,
+        );
+      }
+      if (!job.title.includes('｜') && !job.title.includes('|')) {
+        titleErrors.push(`16:9 title must include a separator (｜): ${job.title}`);
+      }
+    }
+  }
+  if (titleErrors.length > 0) {
+    throw new Error(
+      `Upload preflight failed (shift-left title check):\n  - ${titleErrors.join('\n  - ')}`,
+    );
+  }
+
   for (const job of jobs) {
     if (job.rawThumb) {
       job.thumbnail = ensureYoutubeJpeg(job.rawThumb, {

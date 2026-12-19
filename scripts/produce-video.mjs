@@ -173,8 +173,10 @@ function preflight(opts) {
       const propsDir = path.dirname(propsAbs);
       const checkAudio = (relPath, label) => {
         if (!relPath) return;
-        const abs = path.isAbsolute(relPath) ? relPath : path.resolve(propsDir, relPath);
-        if (!fs.existsSync(abs)) {
+        const candidates = path.isAbsolute(relPath)
+          ? [relPath]
+          : [path.resolve(propsDir, relPath), path.resolve(REPO_ROOT, 'public', relPath)];
+        if (!candidates.some((p) => fs.existsSync(p))) {
           errors.push(`Missing audio file (${label}): ${relPath}`);
         }
       };
