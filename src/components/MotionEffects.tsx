@@ -142,36 +142,53 @@ export const TypewriterCommand: React.FC<{
   const cursorVisible = !done || Math.floor(frame / 10) % 2 === 0;
 
   return (
-    <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, fontSize}}>
-      <span>{command.slice(0, visibleCount)}</span>
-      {!done && cursorVisible && (
-        <span
-          style={{
-            display: 'inline-block',
-            width: Math.max(8, Math.round(fontSize * 0.42)),
-            height: Math.round(fontSize * 1.05),
-            backgroundColor: '#F59E0B',
-            verticalAlign: 'middle',
-          }}
-        />
-      )}
-      {done && (
-        <span
-          style={{
-            marginLeft: 6,
-            fontSize: Math.max(14, Math.round(fontSize * 0.68)),
-            fontWeight: 800,
-            color: '#34D399',
-          }}
-        >
-          <CheckIcon
-            size={Math.max(14, Math.round(fontSize * 0.68))}
-            color="#34D399"
-            strokeWidth={3.2}
-            style={{display: 'inline-block', verticalAlign: 'middle'}}
+    <span
+      style={{
+        position: 'relative',
+        display: 'inline-block',
+        fontSize,
+        maxWidth: '100%',
+        overflowWrap: 'anywhere',
+        wordBreak: 'break-word',
+      }}
+    >
+      {/* Invisible full-text ghost reserves final wrapped height from frame 0 (prevents mid-scene reflow) */}
+      <span aria-hidden style={{visibility: 'hidden'}}>
+        {command}
+        <span style={{display: 'inline-block', width: Math.round(fontSize * 0.9)}} />
+      </span>
+      <span style={{position: 'absolute', inset: 0}}>
+        <span>{command.slice(0, visibleCount)}</span>
+        {!done && cursorVisible && (
+          <span
+            style={{
+              display: 'inline-block',
+              width: Math.max(7, Math.round(fontSize * 0.4)),
+              height: Math.round(fontSize * 1.0),
+              backgroundColor: '#F59E0B',
+              verticalAlign: 'text-bottom',
+              marginLeft: 4,
+            }}
           />
-        </span>
-      )}
+        )}
+        {done && (
+          <span
+            style={{
+              marginLeft: 6,
+              fontSize: Math.max(14, Math.round(fontSize * 0.68)),
+              fontWeight: 800,
+              color: '#34D399',
+            }}
+          >
+            <CheckIcon
+              size={Math.max(14, Math.round(fontSize * 0.68))}
+              color="#34D399"
+              strokeWidth={3.2}
+              style={{display: 'inline-block', verticalAlign: 'middle'}}
+            />
+          </span>
+        )}
+      </span>
     </span>
   );
 };
