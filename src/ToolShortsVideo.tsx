@@ -240,7 +240,7 @@ const ShortsDialogueDock: React.FC<{
         position: 'absolute',
         left: 36,
         right: 92, // keep clear of YouTube Shorts right-side action buttons
-        bottom: 330, // keep clear of YouTube Shorts bottom handle/title/description overlay
+        bottom: 430, // keep clear of YouTube Shorts bottom handle/title/description overlay
         zIndex: 25,
         display: 'flex',
         flexDirection: 'column',
@@ -431,7 +431,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
   const pulse = interpolate(Math.sin(frame * 0.22), [-1, 1], [0.55, 1]);
 
   const leadSrc = resolveAvatar(props.characters.lead, isPhase2 ? 'explain' : 'caution');
-  const juniorSrc = resolveAvatar(props.characters.junior, isPhase2 ? 'sparkle' : 'surprised');
+  const juniorSrc = resolveAvatar(props.characters.junior, isPhase2 ? 'sparkle' : 'thinking');
   const activeSpeaker = isPhase2 ? props.characters.lead : props.characters.junior;
   const activeSpeakerColor = isPhase2 ? S.accent : S.cyan;
   const speakerBounceY = Math.sin(phaseFrame * 0.28) * 4;
@@ -483,7 +483,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
           top: 88,
           left: 30,
           right: 30,
-          bottom: 314,
+          bottom: 414,
           pointerEvents: 'none',
         }}
       >
@@ -537,14 +537,14 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
         />
       </div>
 
-      {/* Main 3-zone vertical layout inside Shorts safe area (top: 108px, bottom: 330px) */}
+      {/* Main 3-zone vertical layout inside Shorts safe area (top: 108px, bottom: 430px) */}
       <div
         style={{
           position: 'absolute',
           top: 108,
           left: 44,
           right: 44,
-          bottom: 330,
+          bottom: 430,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',

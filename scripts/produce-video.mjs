@@ -1,0 +1,246 @@
+#!/usr/bin/env node
+/**
+ * One-shot production runner for aegisfleet/tool-survey-video.
+ * Chains:
+ *   1. Voice loudness normalization (-14 LUFS) + props duration sync
+ *   2. Static props validation + pre-render audio QA
+ *   3. Single-runtime Google Colab L4 batch render (16:9 Overview + 9:16 Shorts)
+ *   4. Automated QA contact sheet extraction (16:9 & 9:16)
+ *   5. Thumbnail conversion (1920x1080 & 1080x1920 JPEG < 2 MB)
+ *   6. Optional private YouTube upload pair (--upload) with both 16:9 & 9:16 thumbnails
+ */
+import {spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+function parseArgs(argv) {
+  const opts = {
+    slug: '',
+    props: '',
+    outDir: '/tmp/tool-survey-out',
+    title: '',
+    shortsTitle: '',
+    overviewThumb: '',
+    shortsThumb: '',
+    accelerator: 'L4',
+    privacy: 'private',
+    upload: false,
+    skipNormalize: false,
+    skipAudioReview: false,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const next = () => {
+      const v = argv[++i];
+      if (!v) throw new Error(`Missing value for ${a}`);
+      return v;
+    };
+    switch (a) {
+      case '--slug':
+        opts.slug = next();
+        break;
+      case '--props':
+        opts.props = next();
+        break;
+      case '--out-dir':
+        opts.outDir = next();
+        break;
+      case '--title':
+        opts.title = next();
+        break;
+      case '--shorts-title':
+        opts.shortsTitle = next();
+        break;
+      case '--overview-thumb':
+      case '--overview-thumbnail':
+        opts.overviewThumb = next();
+        break;
+      case '--shorts-thumb':
+      case '--shorts-thumbnail':
+        opts.shortsThumb = next();
+        break;
+      case '--accelerator':
+        opts.accelerator = next();
+        break;
+      case '--privacy':
+        opts.privacy = next();
+        break;
+      case '--upload':
+        opts.upload = true;
+        break;
+      case '--skip-normalize':
+        opts.skipNormalize = true;
+        break;
+      case '--skip-audio-review':
+        opts.skipAudioReview = true;
+        break;
+      case '-h':
+      case '--help':
+        console.log(`Usage:
+  npm run produce -- --slug <slug> --props <props.json> \\
+    [--out-dir /tmp/tool-survey-out] [--accelerator L4] \\
+    [--overview-thumb <img16x9>] [--shorts-thumb <img9x16>] \\
+    [--title "<16:9 title>"] [--shorts-title "<9:16 title>"] \\
+    [--upload] [--privacy private] [--skip-normalize] [--skip-audio-review]`);
+        process.exit(0);
+        break;
+      default:
+        throw new Error(`Unknown argument: ${a}`);
+    }
+  }
+  if (!opts.slug || !opts.props) {
+    throw new Error('--slug and --props are required.');
+  }
+  return opts;
+}
+
+function run(cmd, args, label) {
+  console.log(`\n[produce] >>> ${label}`);
+  const res = spawnSync(cmd, args, {cwd: REPO_ROOT, stdio: 'inherit'});
+  if (res.status !== 0) {
+    throw new Error(`Step failed (${label}): exit ${res.status}`);
+  }
+}
+
+function convertThumb(srcPath, dstPath, width, height) {
+  run(
+    'ffmpeg',
+    ['-y', '-i', srcPath, '-vf', `scale=${width}:${height}:flags=lanczos`, '-q:v', '2', dstPath],
+    `Convert thumbnail (${width}x${height} JPEG): ${path.basename(dstPath)}`,
+  );
+}
+
+function extractQaSheets(overviewMp4, shortsMp4, qaDir) {
+  fs.mkdirSync(qaDir, {recursive: true});
+  const ovTimes = [1.5, 4.7, 7.8, 36.0, 84.0, 108.0];
+  const ovFrames = ovTimes.map((t, idx) => {
+    const out = path.join(qaDir, `ov_${idx}.png`);
+    spawnSync('ffmpeg', ['-y', '-ss', String(t), '-i', overviewMp4, '-frames:v', '1', out], {
+      stdio: 'ignore',
+    });
+    return out;
+  });
+  if (ovFrames.every((f) => fs.existsSync(f))) {
+    spawnSync(
+      'ffmpeg',
+      [
+        '-y',
+        ...ovFrames.flatMap((f) => ['-i', f]),
+        '-filter_complex',
+        'xstack=inputs=6:layout=0_0|w0_0|w0+w1_0|0_h0|w0_h0|w0+w1_h0,scale=1920:-1',
+        path.join(qaDir, 'qa_overview.jpg'),
+      ],
+      {stdio: 'ignore'},
+    );
+  }
+  const shTimes = [1.5, 7.8, 60.0, 130.0];
+  const shFrames = shTimes.map((t, idx) => {
+    const out = path.join(qaDir, `sh_${idx}.png`);
+    spawnSync('ffmpeg', ['-y', '-ss', String(t), '-i', shortsMp4, '-frames:v', '1', out], {
+      stdio: 'ignore',
+    });
+    return out;
+  });
+  if (shFrames.every((f) => fs.existsSync(f))) {
+    spawnSync(
+      'ffmpeg',
+      [
+        '-y',
+        ...shFrames.flatMap((f) => ['-i', f]),
+        '-filter_complex',
+        'hstack=inputs=4,scale=1920:-1',
+        path.join(qaDir, 'qa_shorts.jpg'),
+      ],
+      {stdio: 'ignore'},
+    );
+  }
+  console.log(`[produce] QA contact sheets written to ${qaDir}`);
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  fs.mkdirSync(opts.outDir, {recursive: true});
+
+  const overviewMp4 = path.join(opts.outDir, `${opts.slug}-overview.mp4`);
+  const shortsMp4 = path.join(opts.outDir, `${opts.slug}-shorts.mp4`);
+  const qaDir = path.join(opts.outDir, `${opts.slug}-qa`);
+
+  if (!opts.skipNormalize) {
+    run(
+      'node',
+      ['scripts/normalize-voice.mjs', '--props', opts.props, '--update-props'],
+      '1/5 Voice loudness normalization (-14 LUFS)',
+    );
+  }
+  run('node', ['scripts/validate-props.mjs', opts.props], '2/5 Static props validation');
+  run(
+    'node',
+    ['scripts/review-audio.mjs', '--props', opts.props],
+    '2b/5 Pre-render audio quality review',
+  );
+
+  const colabArgs = [
+    'scripts/render-colab.py',
+    '--props',
+    opts.props,
+    '--variant',
+    'gpu',
+    '--accelerator',
+    opts.accelerator,
+    '--job',
+    `ToolOverviewVideo:${overviewMp4}`,
+    '--job',
+    `ToolShortsVideo:${shortsMp4}`,
+  ];
+  if (opts.skipAudioReview) colabArgs.push('--skip-audio-review');
+  run('python3', colabArgs, `3/5 Colab ${opts.accelerator} batch render (16:9 + 9:16)`);
+
+  extractQaSheets(overviewMp4, shortsMp4, qaDir);
+
+  let ovThumbJpg = '';
+  if (opts.overviewThumb) {
+    ovThumbJpg = path.join(opts.outDir, `${opts.slug}-thumb-16x9.jpg`);
+    convertThumb(opts.overviewThumb, ovThumbJpg, 1920, 1080);
+  }
+  let shThumbJpg = '';
+  if (opts.shortsThumb) {
+    shThumbJpg = path.join(opts.outDir, `${opts.slug}-thumb-9x16.jpg`);
+    convertThumb(opts.shortsThumb, shThumbJpg, 1080, 1920);
+  }
+
+  if (opts.upload) {
+    const uploadArgs = [
+      'scripts/upload-pair.mjs',
+      '--slug',
+      opts.slug,
+      '--props',
+      opts.props,
+      '--overview-video',
+      overviewMp4,
+      '--shorts-video',
+      shortsMp4,
+      '--privacy',
+      opts.privacy,
+    ];
+    if (opts.title) uploadArgs.push('--title', opts.title);
+    if (opts.shortsTitle) uploadArgs.push('--shorts-title', opts.shortsTitle);
+    if (ovThumbJpg) uploadArgs.push('--overview-thumbnail', ovThumbJpg);
+    if (shThumbJpg) uploadArgs.push('--shorts-thumbnail', shThumbJpg);
+    if (opts.skipAudioReview) uploadArgs.push('--skip-audio-review');
+    run('node', uploadArgs, '5/5 Upload 16:9 + 9:16 pair to YouTube');
+  } else {
+    console.log('\n[produce] Render & QA sheets complete (pass --upload to upload private pair).');
+  }
+}
+
+try {
+  main();
+} catch (err) {
+  console.error(`[produce ERROR] ${err.message}`);
+  process.exit(1);
+}
