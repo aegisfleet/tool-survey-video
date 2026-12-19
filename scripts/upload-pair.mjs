@@ -101,9 +101,11 @@ function parseArgs(argv) {
         args.chapters = next();
         break;
       case '--overview-thumbnail':
+      case '--overview-thumb':
         args.overviewThumbnail = next();
         break;
       case '--shorts-thumbnail':
+      case '--shorts-thumb':
         args.shortsThumbnail = next();
         break;
       case '--title':
@@ -525,14 +527,24 @@ async function runPairUpload(args) {
     const video = args.overviewVideo
       ? path.resolve(args.overviewVideo)
       : outDir && args.slug
-        ? path.join(outDir, `${args.slug}.mp4`)
+        ? firstExisting([
+            path.join(outDir, `${args.slug}-overview.mp4`),
+            path.join(outDir, `${args.slug}.mp4`),
+          ]) || path.join(outDir, `${args.slug}-overview.mp4`)
         : '';
     if (!video || !fs.existsSync(video)) {
       throw new Error(`16:9 overview video not found: ${video || '(unset)'}`);
     }
     const chapters = args.chapters
       ? path.resolve(args.chapters)
-      : firstExisting([outDir && args.slug ? path.join(outDir, `${args.slug}.chapters.txt`) : '']);
+      : firstExisting(
+          outDir && args.slug
+            ? [
+                path.join(outDir, `${args.slug}-overview.chapters.txt`),
+                path.join(outDir, `${args.slug}.chapters.txt`),
+              ]
+            : [],
+        );
     const rawThumb = args.noThumbnail
       ? ''
       : args.overviewThumbnail
@@ -540,6 +552,9 @@ async function runPairUpload(args) {
         : firstExisting(
             outDir && args.slug
               ? [
+                  path.join(outDir, `${args.slug}-thumb-16x9.jpg`),
+                  path.join(outDir, `${args.slug}-thumb-16x9.jpeg`),
+                  path.join(outDir, `${args.slug}-thumb-16x9.png`),
                   path.join(outDir, `${args.slug}_thumbnail.jpg`),
                   path.join(outDir, `${args.slug}_thumbnail.jpeg`),
                   path.join(outDir, `${args.slug}_thumbnail.png`),
@@ -562,7 +577,10 @@ async function runPairUpload(args) {
     const video = args.shortsVideo
       ? path.resolve(args.shortsVideo)
       : outDir && args.slug
-        ? path.join(outDir, `${args.slug}_shorts.mp4`)
+        ? firstExisting([
+            path.join(outDir, `${args.slug}-shorts.mp4`),
+            path.join(outDir, `${args.slug}_shorts.mp4`),
+          ]) || path.join(outDir, `${args.slug}-shorts.mp4`)
         : '';
     if (!video || !fs.existsSync(video)) {
       throw new Error(`9:16 Shorts video not found: ${video || '(unset)'}`);
@@ -574,6 +592,9 @@ async function runPairUpload(args) {
         : firstExisting(
             outDir && args.slug
               ? [
+                  path.join(outDir, `${args.slug}-thumb-9x16.jpg`),
+                  path.join(outDir, `${args.slug}-thumb-9x16.jpeg`),
+                  path.join(outDir, `${args.slug}-thumb-9x16.png`),
                   path.join(outDir, `${args.slug}_shorts_thumbnail.jpg`),
                   path.join(outDir, `${args.slug}_shorts_thumbnail.jpeg`),
                   path.join(outDir, `${args.slug}_shorts_thumbnail.png`),

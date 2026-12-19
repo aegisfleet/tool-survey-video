@@ -140,7 +140,9 @@ export const OpenerHookSlide: React.FC<{
 
   return (
     <GlitchEffect triggerFrame={silenceStart} durationFrames={7} intensity={1.0}>
-      <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden'}}>
+      <AbsoluteFill
+        style={{backgroundColor: THEME.bgDark, overflow: 'hidden', lineBreak: 'strict'}}
+      >
         {opener.audioFile ? (
           <Sequence from={2} durationInFrames={Math.max(1, durationInFrames - 2)}>
             <Audio src={staticFile(opener.audioFile)} volume={1.02} />

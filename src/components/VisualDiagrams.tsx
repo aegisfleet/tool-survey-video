@@ -1697,11 +1697,13 @@ export const AnimatedArchitectureDiagram: React.FC<{
 
   const groupTopExtra = hasGroupBox ? (compact ? 30 : 28) : 0;
   const groupBottomExtra = hasGroupBox ? (compact ? 14 : 12) : 0;
-  const gapY = compact ? 44 : 38;
+  const gapY = compact ? 44 : layers.length >= 5 ? 20 : layers.length >= 4 ? 28 : 38;
   const topY = headerH + 8;
+  const bottomPad = compact ? 12 : 16;
   const usableH =
-    H - topY - 12 - groupTopExtra - groupBottomExtra - gapY * Math.max(0, layers.length - 1);
-  const rowH = Math.max(compact ? 94 : 74, Math.floor(usableH / Math.max(1, layers.length)));
+    H - topY - bottomPad - groupTopExtra - groupBottomExtra - gapY * Math.max(0, layers.length - 1);
+  const minRowH = compact ? 94 : layers.length >= 5 ? 56 : layers.length >= 4 ? 64 : 74;
+  const rowH = Math.max(minRowH, Math.floor(usableH / Math.max(1, layers.length)));
 
   const leftChannelW = compact ? 26 : 36;
   const layerLabelW = compact ? 0 : 186;
