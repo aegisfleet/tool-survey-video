@@ -162,8 +162,76 @@ function extractQaSheets(overviewMp4, shortsMp4, qaDir) {
   console.log(`[produce] QA contact sheets written to ${qaDir}`);
 }
 
+function preflight(opts) {
+  const errors = [];
+  const propsAbs = path.resolve(REPO_ROOT, opts.props);
+  if (!fs.existsSync(propsAbs)) {
+    errors.push(`Props file not found: ${opts.props}`);
+  } else {
+    try {
+      const props = JSON.parse(fs.readFileSync(propsAbs, 'utf8'));
+      const propsDir = path.dirname(propsAbs);
+      const checkAudio = (relPath, label) => {
+        if (!relPath) return;
+        const abs = path.isAbsolute(relPath) ? relPath : path.resolve(propsDir, relPath);
+        if (!fs.existsSync(abs)) {
+          errors.push(`Missing audio file (${label}): ${relPath}`);
+        }
+      };
+      checkAudio(props.scenes?.opener?.audioFile, 'opener');
+      for (const sk of [
+        'intro',
+        'hook',
+        'problem',
+        'features',
+        'quickstart',
+        'evaluation',
+        'closing',
+      ]) {
+        const dialogue = props.scenes?.[sk]?.dialogue;
+        if (!Array.isArray(dialogue)) continue;
+        dialogue.forEach((line, idx) => {
+          checkAudio(line?.audioFile, `${sk}[${idx}]`);
+          checkAudio(line?.shortsAudioFile, `${sk}[${idx}].shorts`);
+        });
+      }
+    } catch (e) {
+      errors.push(`Invalid JSON in props file ${opts.props}: ${e.message}`);
+    }
+  }
+
+  if (opts.overviewThumb && !fs.existsSync(path.resolve(REPO_ROOT, opts.overviewThumb))) {
+    errors.push(`16:9 thumbnail file not found: ${opts.overviewThumb}`);
+  }
+  if (opts.shortsThumb && !fs.existsSync(path.resolve(REPO_ROOT, opts.shortsThumb))) {
+    errors.push(`9:16 thumbnail file not found: ${opts.shortsThumb}`);
+  }
+  if (opts.title) {
+    if (opts.title.length > 60) {
+      errors.push(`--title is ${opts.title.length} chars (max 60 chars).`);
+    }
+    if (!opts.title.includes('｜') && !opts.title.includes('|')) {
+      errors.push('--title must include a separator (｜) between benefit hook and tool name.');
+    }
+  }
+  if (opts.shortsTitle) {
+    if (opts.shortsTitle.length > 50) {
+      errors.push(`--shorts-title is ${opts.shortsTitle.length} chars (max 50 chars).`);
+    }
+    if (!/#shorts\b/i.test(opts.shortsTitle)) {
+      errors.push('--shorts-title must include #Shorts.');
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Preflight failed (shift-left check):\n  - ${errors.join('\n  - ')}`);
+  }
+  console.log('[produce] 0/5 Preflight check passed (props, audio files, thumbnails, titles OK).');
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
+  preflight(opts);
   fs.mkdirSync(opts.outDir, {recursive: true});
 
   const overviewMp4 = path.join(opts.outDir, `${opts.slug}-overview.mp4`);
@@ -173,8 +241,8 @@ function main() {
   if (!opts.skipNormalize) {
     run(
       'node',
-      ['scripts/normalize-voice.mjs', '--props', opts.props, '--update-props'],
-      '1/5 Voice loudness normalization (-14 LUFS)',
+      ['scripts/normalize-voice.mjs', '--props', opts.props, '--update-props', '--auto-fit-opener'],
+      '1/5 Voice loudness normalization (-14 LUFS) + opener pace fit',
     );
   }
   run('node', ['scripts/validate-props.mjs', opts.props], '2/5 Static props validation');

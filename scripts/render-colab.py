@@ -640,6 +640,11 @@ def main() -> int:
         timings["download"] = time.time() - t0
         print(f"[6/6] All downloads complete ({timings['download']:.1f}s)", flush=True)
 
+        # Release the Colab GPU/CPU runtime immediately once downloads are verified,
+        # before local post-processing (chapters, ffmpeg volume/audio review), so a
+        # late caller timeout can never leave an idle runtime behind.
+        cleanup_runtime("post-download")
+
         for j in jobs:
             if j["comp"] == "ToolOverviewVideo" and chapters_txt:
                 chapters_path = j["local_out"].with_suffix(".chapters.txt")

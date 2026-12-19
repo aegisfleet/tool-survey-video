@@ -226,13 +226,14 @@ if (isMain) {
   const propsArg = getArg('props');
   const dirArg = getArg('dir');
   const updateProps = args.includes('--update-props');
+  const autoFitOpener = args.includes('--auto-fit-opener');
   const noTrim = args.includes('--no-trim');
   const targetLufs = getArg('target-lufs') ? Number(getArg('target-lufs')) : TARGET_LUFS;
 
   if (!propsArg && !dirArg) {
     console.error(
       'Usage:\n' +
-        '  node scripts/normalize-voice.mjs --props <props.json> [--update-props] [--no-trim] [--target-lufs -14]\n' +
+        '  node scripts/normalize-voice.mjs --props <props.json> [--update-props] [--auto-fit-opener] [--no-trim] [--target-lufs -14]\n' +
         '  node scripts/normalize-voice.mjs --dir <wav-dir> [--no-trim] [--target-lufs -14]',
     );
     process.exit(1);
@@ -262,6 +263,35 @@ if (isMain) {
       }
       if (updateProps) {
         t.updateDuration(result.durationSec);
+      }
+    }
+
+    if (autoFitOpener && props.scenes?.opener?.audioFile) {
+      const opener = props.scenes.opener;
+      const openerPath = path.isAbsolute(opener.audioFile)
+        ? opener.audioFile
+        : path.resolve(path.dirname(propsAbs), opener.audioFile);
+      const curDur =
+        typeof opener.durationSec === 'number' && Number.isFinite(opener.durationSec)
+          ? opener.durationSec
+          : probeDuration(openerPath);
+      const switchRatio =
+        typeof opener.audioSwitchRatio === 'number' && Number.isFinite(opener.audioSwitchRatio)
+          ? opener.audioSwitchRatio
+          : 0.46;
+      const switchSec = curDur * switchRatio;
+      if (switchSec > 6.4 || curDur > 15.8) {
+        const neededFactor = Math.max(switchSec / 6.2, curDur / 15.5);
+        const factor = Math.min(1.18, Math.max(1.02, Math.ceil(neededFactor * 1000) / 1000));
+        const ext = path.extname(openerPath);
+        const tmpPath = `${openerPath}.tempo_tmp${ext}`;
+        runFfmpegNormalize(openerPath, [`atempo=${factor.toFixed(3)}`], tmpPath);
+        fs.renameSync(tmpPath, openerPath);
+        const fittedDur = probeDuration(openerPath);
+        opener.durationSec = fittedDur;
+        console.log(
+          `[normalize-voice] Auto-fitted opener pace (${factor.toFixed(3)}x): ${curDur.toFixed(2)}s -> ${fittedDur.toFixed(2)}s (switch ${(fittedDur * switchRatio).toFixed(2)}s)`,
+        );
       }
     }
 
