@@ -57,7 +57,8 @@ export type SlideFocusTarget =
   | 'code'
   | 'frameseek'
   | 'diffreview'
-  | 'remotedesktop';
+  | 'remotedesktop'
+  | 'mesh3d';
 
 export type DialogueLine = {
   speaker: SpeakerRole;
@@ -303,6 +304,21 @@ export type CodePreviewSpec = {
   metrics?: Array<{label: string; value: string}>;
 };
 
+export type MeshPipeline3DStageSpec = {
+  id: string;
+  step: string;
+  label: string;
+  sublabel: string;
+  accent: string;
+};
+
+export type MeshPipeline3DSpec = {
+  title?: string;
+  stages?: MeshPipeline3DStageSpec[];
+  /** Dialogue line index -> 3D stage index (0: Clay, 1: Quad, 2: PBR, 3: Rig X-Ray) */
+  stageByLine?: number[];
+};
+
 export type RemoteDesktopDemoSpec = {
   title?: string;
   fpsBadge?: string;
@@ -486,6 +502,8 @@ export type ToolVideoProps = {
       diffReview?: DiffReviewSpec;
       /** P2P remote desktop streaming & browser mirror demo */
       remoteDesktopDemo?: RemoteDesktopDemoSpec;
+      /** Interactive Three.js/WebGL 4-stage 3D mesh pipeline viewport */
+      meshPipeline3D?: MeshPipeline3DSpec;
       uiSpotlight?: UiSpotlightSpec;
       codePreview?: CodePreviewSpec;
       illustration?: string;

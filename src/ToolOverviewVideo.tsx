@@ -15,6 +15,7 @@ import {CharacterStage} from './components/CharacterStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
 import {EndingOutroSlide} from './components/EndingOutroSlide';
 import {CheckIcon, CrossIcon} from './components/Icons';
+import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
   BurstAccent,
   ChapterSlideIn,
@@ -890,7 +891,13 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {activeLine?.focus === 'remotedesktop' && features.remoteDesktopDemo ? (
+        {activeLine?.focus === 'mesh3d' && features.meshPipeline3D ? (
+          <MeshPipeline3DViewport
+            spec={features.meshPipeline3D}
+            activeLineIndex={activeIndex}
+            startFrame={4}
+          />
+        ) : activeLine?.focus === 'remotedesktop' && features.remoteDesktopDemo ? (
           <AnimatedRemoteDesktopDemo spec={features.remoteDesktopDemo} startFrame={4} />
         ) : activeLine?.focus === 'diffreview' && features.diffReview ? (
           <AnimatedDiffReview spec={features.diffReview} startFrame={4} />
