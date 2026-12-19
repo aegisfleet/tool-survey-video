@@ -12,6 +12,7 @@ import {
 } from 'remotion';
 import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm} from './components/Bgm';
+import {ChapterTransition3D} from './components/ChapterTransition3D';
 import {CharacterStage} from './components/CharacterStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
 import {EndingOutroSlide} from './components/EndingOutroSlide';
@@ -2194,6 +2195,15 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
                 hideAvatars={ch.id === 'intro'}
               />
             </OverviewChapterShell>
+            {mainIdx > 0 ? (
+              <ChapterTransition3D
+                width={1920}
+                height={1080}
+                accentHex={THEME.accent}
+                secondaryHex="#38BDF8"
+                durationFrames={18}
+              />
+            ) : null}
             {mainIdx > 0 ? (
               <Sequence from={0} durationInFrames={15}>
                 <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.28} />
