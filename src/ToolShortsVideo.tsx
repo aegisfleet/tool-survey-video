@@ -40,6 +40,7 @@ import {
   AnimatedSplitComparison,
   CodePreviewCard,
 } from './components/VisualDiagrams';
+import {getChapterTransitionSe, getSeDurationFrames, getSeSource} from './se';
 import {
   computeLineTimings,
   computeShortsChapterTimings,
@@ -1829,7 +1830,6 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const totalFrames = totalVideoFrames(chapters);
   const progressPct = Math.min(100, Math.max(0, (frame / Math.max(1, totalFrames - 1)) * 100));
 
-  const whooshSrc = resolveSe(props.audio?.se, 'whoosh', 'media/se/whoosh.mp3');
   const impactSrc = resolveSe(props.audio?.se, 'impact', 'media/se/impact.mp3');
   const alertSrc = resolveSe(props.audio?.se, 'alert', 'media/se/alert.mp3');
   const sparkleSrc = resolveSe(props.audio?.se, 'sparkle', 'media/se/sparkle.mp3');
@@ -1922,11 +1922,17 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
               secondaryHex={S.cyan}
               durationFrames={18}
             />
-            {whooshSrc && (
-              <Sequence from={0} durationInFrames={Math.min(20, FPS)}>
-                <Audio src={whooshSrc} volume={isFirstAfterOpener ? 0.3 : 0.22} />
-              </Sequence>
-            )}
+            {(() => {
+              const trSe = getChapterTransitionSe(ch.id);
+              const vol = isFirstAfterOpener
+                ? Math.min(0.32, trSe.volume + 0.04)
+                : Math.max(0.2, trSe.volume - 0.04);
+              return (
+                <Sequence from={0} durationInFrames={Math.min(getSeDurationFrames(trSe.kind), FPS)}>
+                  <Audio src={getSeSource(trSe.kind, props.audio?.se)} volume={vol} />
+                </Sequence>
+              );
+            })()}
           </Sequence>
         );
       })}

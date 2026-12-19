@@ -47,6 +47,7 @@
 
 - レンダリング前・レンダリング後・アップロード前の 3 段階で `scripts/review-audio.mjs` が自動実行される。`--skip-audio-review` は原則使用しないこと。
 - BGM 素材を差し替える場合は事前に `npm run review:audio -- --bgm <file>` で先頭・内部・末尾の無音がないことを確認すること。
+- **効果音（SE）バリエーション＆まとめ／エンディング重複禁止ルール**: チャプター切替はシーン別に異なる SE（`intro`: `chime`、`hook`: `riser`、`problem`: `whoosh`、`features`: `swoosh`、`quickstart`: `type`、`evaluation`: `shimmer`、`closing`: `resolve`、`ending`: `outro`）を自動割り当てし、セリフ内の自動ステップ SE も `pop`/`tick`/`type` を交互使用する。`outro` ジングルは `EndingOutroSlide` 専用とし、直前の `closing`（まとめ）シーンでは絶対に使用しない（`scripts/validate-props.mjs` が自動エラー検知。同一シーン内の連続同一 `se` 指定も警告）。
 - TTS 音声クリップは `npm run review:audio -- --voice <file_or_dir>`（および `render.mjs` ステージング時）でクリッピング・DC オフセット・デジタルクリックを自動検査すること。
 - **TTS ボイス・`style` 指定ルール（白石美咲 `Leda` の声質劣化・読み揺れ防止）**:
   - 白石美咲（`voice: "Leda"`）を生成する際は、必ず `characters.lead.ttsStyle` 準拠の若年・高エネルギー指定（`"Young, energetic, bright, and friendly 28-year-old Japanese female tech mentor. Clear articulation, brisk upbeat pace, lively cheerful tone, youthful pitch. Maintain high energy throughout."`）をそのまま渡すこと。`28-year-old` / `Young, energetic, bright` を省略したり、`at moderate volume` / `Warm` 等を含めると年配・低速な声質へ変化するため禁止。

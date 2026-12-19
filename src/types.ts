@@ -17,7 +17,20 @@ export type CharacterEmotion =
   | 'sparkle'
   | (string & {});
 
-export type SeKind = 'whoosh' | 'chime' | 'impact' | 'outro' | 'pop' | 'sparkle' | 'alert';
+export type SeKind =
+  | 'whoosh'
+  | 'swoosh'
+  | 'riser'
+  | 'chime'
+  | 'shimmer'
+  | 'impact'
+  | 'outro'
+  | 'resolve'
+  | 'pop'
+  | 'tick'
+  | 'type'
+  | 'sparkle'
+  | 'alert';
 
 export type SeAudioConfig = Partial<Record<SeKind, string>>;
 

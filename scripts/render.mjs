@@ -234,7 +234,21 @@ if (props.audio?.bgm) {
   }
 }
 if (props.audio?.se && typeof props.audio.se === 'object') {
-  for (const key of ['whoosh', 'chime', 'impact', 'outro', 'pop', 'sparkle', 'alert']) {
+  for (const key of [
+    'whoosh',
+    'swoosh',
+    'riser',
+    'chime',
+    'shimmer',
+    'impact',
+    'outro',
+    'resolve',
+    'pop',
+    'tick',
+    'type',
+    'sparkle',
+    'alert',
+  ]) {
     if (typeof props.audio.se[key] === 'string' && props.audio.se[key].trim()) {
       props.audio.se[key] = stage(props.audio.se[key]);
     }

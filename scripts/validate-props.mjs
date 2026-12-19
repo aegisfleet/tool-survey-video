@@ -36,6 +36,22 @@ export const VALID_FOCUS_TARGETS = new Set([
 
 export const VALID_DIAGRAM_TONES = new Set(['accent', 'emerald', 'sky', 'indigo', 'rose']);
 
+export const VALID_SE_KINDS = new Set([
+  'whoosh',
+  'swoosh',
+  'riser',
+  'chime',
+  'shimmer',
+  'impact',
+  'outro',
+  'resolve',
+  'pop',
+  'tick',
+  'type',
+  'sparkle',
+  'alert',
+]);
+
 const PROS_CUE_RE = /強み|メリット|良い点|おすすめ|魅力|強固|抜群/;
 const CONS_CUE_RE =
   /注意点|弱み|デメリット|制限|制約|限定的|良いことばかりじゃない|気をつけ|未実装|重くなりがち/;
@@ -207,6 +223,21 @@ export function validateProps(props) {
         errors.push(
           `${p}.focus ("${line.focus}") is invalid. Allowed: ${[...VALID_FOCUS_TARGETS].join(', ')}`,
         );
+      }
+      if (line.se !== undefined) {
+        if (!VALID_SE_KINDS.has(line.se)) {
+          errors.push(
+            `${p}.se ("${line.se}") is invalid. Allowed: ${[...VALID_SE_KINDS].join(', ')}`,
+          );
+        } else if (line.se === 'outro') {
+          errors.push(
+            `${p}.se is "outro", which is reserved exclusively for EndingOutroSlide. Using "outro" in "${sceneKey}" causes the ending sound to play twice in a row; use "resolve" or "shimmer" instead.`,
+          );
+        } else if (idx > 0 && dialogue[idx - 1]?.se === line.se) {
+          warnings.push(
+            `${p}.se ("${line.se}") repeats the exact same SE as dialogue[${idx - 1}]. Vary SE kinds (e.g. shimmer, sparkle, chime, tick, type, riser) for richer pacing.`,
+          );
+        }
       }
       if (
         line.audioFile &&

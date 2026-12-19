@@ -14,6 +14,7 @@ import {getSeDefaultVolume, getSeDurationFrames, getSeSource} from '../se';
 import {THEME} from '../theme';
 import {computeLineTimings} from '../timing';
 import {
+  type ChapterId,
   type CharacterProfile,
   type DialogueCutIn,
   type DialogueLine,
@@ -325,9 +326,12 @@ const inferLineSe = (
   line: DialogueLine,
   lineIdx: number,
   enableAutoStepPop: boolean,
+  chapterId?: ChapterId,
 ): {kind: SeKind; volume: number} | null => {
   if (line.se) {
-    return {kind: line.se, volume: getSeDefaultVolume(line.se)};
+    // Reserve "outro" exclusively for EndingOutroSlide so Closing never plays the ending jingle twice
+    const safeKind: SeKind = chapterId === 'closing' && line.se === 'outro' ? 'shimmer' : line.se;
+    return {kind: safeKind, volume: getSeDefaultVolume(safeKind)};
   }
   if (line.stamp) {
     const kind: SeKind = line.stamp.tone === 'warning' ? 'alert' : 'impact';
@@ -335,16 +339,28 @@ const inferLineSe = (
   }
   if (line.cutIn) {
     const kind: SeKind =
-      line.cutIn.tone === 'warning' ? 'alert' : line.cutIn.tone === 'ok' ? 'sparkle' : 'chime';
+      line.cutIn.tone === 'warning'
+        ? 'alert'
+        : line.cutIn.tone === 'ok'
+          ? 'sparkle'
+          : line.cutIn.tone === 'surprise'
+            ? 'riser'
+            : lineIdx % 2 === 0
+              ? 'chime'
+              : 'shimmer';
     return {kind, volume: getSeDefaultVolume(kind)};
   }
   if (enableAutoStepPop && lineIdx > 0) {
-    return {kind: 'pop', volume: 0.16};
+    if (chapterId === 'quickstart') {
+      return {kind: lineIdx % 2 === 1 ? 'type' : 'tick', volume: 0.16};
+    }
+    return {kind: lineIdx % 2 === 1 ? 'pop' : 'tick', volume: 0.16};
   }
   return null;
 };
 
 export const DialogueCueLayer: React.FC<{
+  chapterId?: ChapterId;
   dialogue?: DialogueLine[];
   narrationOffset: number;
   narrationFrames: number;
@@ -353,6 +369,7 @@ export const DialogueCueLayer: React.FC<{
   seConfig?: SeAudioConfig;
   enableAutoStepPop?: boolean;
 }> = ({
+  chapterId,
   dialogue = [],
   narrationOffset,
   narrationFrames,
@@ -370,7 +387,7 @@ export const DialogueCueLayer: React.FC<{
       {timings.map((lt, idx) => {
         const line = lt.line;
         const profile = line.speaker === 'lead' ? lead : junior;
-        const seSpec = inferLineSe(line, idx, enableAutoStepPop);
+        const seSpec = inferLineSe(line, idx, enableAutoStepPop, chapterId);
 
         const cutInDelay = Math.round((line.cutIn?.delaySec ?? 0.04) * fps);
         const cutInDuration = Math.min(
