@@ -350,18 +350,38 @@ const ShortsDialogueDock: React.FC<{
   );
 };
 
+// Shared timing window for ShortsCutIn visual + SE so audio and animation stay frame-locked.
+// Shorts body audio runs at 1.10x tempo, so delaySec is scaled by 1/1.10.
+const SHORTS_TEMPO_FACTOR = 1.1;
+const computeShortsCutInWindow = (
+  line: DialogueLine | null,
+  lineDurationFrames: number,
+  fps: number,
+): {delayFrames: number; durationFrames: number} | null => {
+  if (!line?.cutIn) return null;
+  const maxDelay = Math.max(0, lineDurationFrames - 45);
+  const rawDelay = Math.round(((line.cutIn.delaySec ?? 0) / SHORTS_TEMPO_FACTOR) * fps);
+  const delayFrames = Math.min(Math.max(0, rawDelay), maxDelay);
+  const desiredDur = Math.max(45, Math.round((line.cutIn.durationSec ?? 3.0) * fps));
+  const durationFrames = Math.min(desiredDur, Math.max(36, lineDurationFrames - delayFrames));
+  return {delayFrames, durationFrames};
+};
+
 // Cut-in banner overlay for Shorts
 const ShortsCutIn: React.FC<{
   line: DialogueLine | null;
   localFrame: number;
   lineStartFrame: number;
-}> = ({line, localFrame, lineStartFrame}) => {
+  lineDurationFrames: number;
+}> = ({line, localFrame, lineStartFrame, lineDurationFrames}) => {
   const {fps} = useVideoConfig();
-  if (!line?.cutIn) return null;
-  const rel = localFrame - lineStartFrame;
-  if (rel < 0 || rel > 52) return null;
+  const win = computeShortsCutInWindow(line, lineDurationFrames, fps);
+  if (!line?.cutIn || !win) return null;
+  const rel = localFrame - (lineStartFrame + win.delayFrames);
+  if (rel < 0 || rel > win.durationFrames) return null;
   const prog = spring({frame: rel, fps, config: {damping: 14, stiffness: 220}});
-  const fade = interpolate(rel, [40, 52], [1, 0], {
+  const fadeStart = Math.max(12, win.durationFrames - 12);
+  const fade = interpolate(rel, [fadeStart, win.durationFrames], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -390,7 +410,7 @@ const ShortsCutIn: React.FC<{
         fromLeft
         width={1080}
         height={200}
-        durationFrames={52}
+        durationFrames={win.durationFrames}
         relativeFrame={rel}
       />
       <div
@@ -1766,7 +1786,12 @@ const ShortsChapterView: React.FC<{
           )}
           {chapterId === 'closing' && <ShortsClosingSlide props={props} />}
 
-          <ShortsCutIn line={activeLine} localFrame={localFrame} lineStartFrame={lineStart} />
+          <ShortsCutIn
+            line={activeLine}
+            localFrame={localFrame}
+            lineStartFrame={lineStart}
+            lineDurationFrames={timings[activeIndex]?.durationFrames ?? 90}
+          />
 
           <ShortsDialogueDock
             characters={props.characters}
@@ -1777,11 +1802,13 @@ const ShortsChapterView: React.FC<{
         </MicroShakeContainer>
       </GlitchEffect>
 
-      {/* Per-line speech audio + effect-mapped SEs */}
+      {/* Per-line speech audio + frame-synced SEs (Shorts renders ShortsCutIn, not StampOverlay) */}
       {timings.map((t, i) => {
         const src = assetSrc(t.line.audioFile);
-        const seSpec = inferLineSe(t.line, i, true, chapterId);
-        const seDelay = Math.round((t.line.cutIn?.delaySec ?? t.line.stamp?.delaySec ?? 0) * FPS);
+        const cutInWin = computeShortsCutInWindow(t.line, t.durationFrames, FPS);
+        const shortsLine = t.line.cutIn ? t.line : {...t.line, stamp: undefined};
+        const seSpec = inferLineSe(shortsLine, i, true, chapterId);
+        const seDelay = cutInWin ? cutInWin.delayFrames : 0;
         return (
           <React.Fragment key={i}>
             {src && (
