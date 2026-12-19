@@ -14,6 +14,7 @@ import {
 } from 'remotion';
 import {Bgm} from './components/Bgm';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
+import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
   BurstAccent,
   ChapterSlideIn,
@@ -1287,7 +1288,14 @@ const ShortsFeaturesSlide: React.FC<{
         {features.title}
       </div>
 
-      {features.remoteDesktopDemo && focus === 'remotedesktop' ? (
+      {features.meshPipeline3D && focus === 'mesh3d' ? (
+        <MeshPipeline3DViewport
+          spec={features.meshPipeline3D}
+          activeLineIndex={activeIndex}
+          startFrame={4}
+          compact
+        />
+      ) : features.remoteDesktopDemo && focus === 'remotedesktop' ? (
         <AnimatedRemoteDesktopDemo spec={features.remoteDesktopDemo} startFrame={4} compact />
       ) : features.diffReview && focus === 'diffreview' ? (
         <AnimatedDiffReview spec={features.diffReview} startFrame={4} compact />
@@ -1304,7 +1312,8 @@ const ShortsFeaturesSlide: React.FC<{
         />
       ) : null}
 
-      {!(features.remoteDesktopDemo && focus === 'remotedesktop') &&
+      {!(features.meshPipeline3D && focus === 'mesh3d') &&
+        !(features.remoteDesktopDemo && focus === 'remotedesktop') &&
         !(features.diffReview && focus === 'diffreview') &&
         !(features.frameSeekDiagram && focus === 'frameseek') &&
         !(features.codePreview && focus === 'code') &&
