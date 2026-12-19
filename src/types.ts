@@ -58,7 +58,8 @@ export type SlideFocusTarget =
   | 'frameseek'
   | 'diffreview'
   | 'remotedesktop'
-  | 'mesh3d';
+  | 'mesh3d'
+  | 'audio3d';
 
 export type DialogueLine = {
   speaker: SpeakerRole;
@@ -304,6 +305,22 @@ export type CodePreviewSpec = {
   metrics?: Array<{label: string; value: string}>;
 };
 
+export type AudioWave3DStageSpec = {
+  id: string;
+  step: string;
+  label: string;
+  sublabel: string;
+  accent: string;
+};
+
+export type AudioWave3DSpec = {
+  title?: string;
+  telemetryBadge?: string;
+  stages?: AudioWave3DStageSpec[];
+  /** Dialogue line index -> 3D stage index (0: Text, 1: CPU SIMD DiT, 2: DACVAE Decode, 3: Multi-format/API Output) */
+  stageByLine?: number[];
+};
+
 export type MeshPipeline3DStageSpec = {
   id: string;
   step: string;
@@ -504,6 +521,8 @@ export type ToolVideoProps = {
       remoteDesktopDemo?: RemoteDesktopDemoSpec;
       /** Interactive Three.js/WebGL 4-stage 3D mesh pipeline viewport */
       meshPipeline3D?: MeshPipeline3DSpec;
+      /** Interactive Three.js/WebGL 4-stage 3D acoustic/CPU-inference pipeline stage */
+      audioWave3D?: AudioWave3DSpec;
       uiSpotlight?: UiSpotlightSpec;
       codePreview?: CodePreviewSpec;
       illustration?: string;

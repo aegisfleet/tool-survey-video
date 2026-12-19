@@ -12,6 +12,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm} from './components/Bgm';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
@@ -1288,7 +1289,14 @@ const ShortsFeaturesSlide: React.FC<{
         {features.title}
       </div>
 
-      {features.meshPipeline3D && focus === 'mesh3d' ? (
+      {features.audioWave3D && focus === 'audio3d' ? (
+        <AudioWave3DStage
+          spec={features.audioWave3D}
+          activeLineIndex={activeIndex}
+          startFrame={4}
+          compact
+        />
+      ) : features.meshPipeline3D && focus === 'mesh3d' ? (
         <MeshPipeline3DViewport
           spec={features.meshPipeline3D}
           activeLineIndex={activeIndex}
@@ -1312,7 +1320,8 @@ const ShortsFeaturesSlide: React.FC<{
         />
       ) : null}
 
-      {!(features.meshPipeline3D && focus === 'mesh3d') &&
+      {!(features.audioWave3D && focus === 'audio3d') &&
+        !(features.meshPipeline3D && focus === 'mesh3d') &&
         !(features.remoteDesktopDemo && focus === 'remotedesktop') &&
         !(features.diffReview && focus === 'diffreview') &&
         !(features.frameSeekDiagram && focus === 'frameseek') &&
