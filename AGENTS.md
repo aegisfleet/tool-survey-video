@@ -55,7 +55,7 @@
   - **短尺クリップのノーマライズ**: `npm run audio:normalize`（`scripts/normalize-voice.mjs`）は 3.2 秒未満の短尺クリップで 2-pass `loudnorm` が音量を落とす問題を回避するため、自動的に `volumedetect`＋リミッター経路へフォールバックする。
 - **レンダリング前 TTS 直接聴取チェック（必須）**: ニューラル TTS 特有のボコーダー歪み（ザラつき・金属音）や読み間違いは DSP のみでは日本語の破裂音・摩擦音と分離しきれないため、Colab レンダリング前に必ず冒頭音声（`*_opener.wav`）および Hook 音声（`*_hook_*.wav`）、カタカナ専門用語が密集するセリフを直接聴取検品し、ノイズがあれば読点（`、`）追加などで息継ぎを入れて該当クリップのみ再生成すること。
 - 背景動画（`<OffthreadVideo>` / `OmniClipLayer` / `ShortsBackdrop`）は必ず `<Loop durationInFrames={...}>` でラップし、途中表示シーンでは `<Sequence from={...}>` 内に配置して 0 秒目から再生・ループさせること（`render.mjs` が `ffprobe` で `omniVideoDurationSec` を自動計測・注入する）。
-- Shorts 動画は `SafeZoneShorts` 静止画で上部 `108px`・右端 `92px`・下部 `330px` の UI 被りがないことを確認し、サムネイルは JPEG 2 MB 未満かつ文字切れ・不自然な改行がないことを目視確認すること。
+- Shorts 動画は `SafeZoneShorts` 静止画で上部 `108px`・右端 `92px`・下部 `430px` の UI 被りがないことを確認し、サムネイルは JPEG 2 MB 未満かつ文字切れ・不自然な改行がないことを目視確認すること。
 - **ツール固有SVG図解の原則（動画編集UI等の無関係パーツ流用禁止）**: `CodePreviewCard` のデフォルト動画編集タイムライン（`FRAME 0000`・音声レベルメーター・`TSX / GPU / BGM` 3トラック）は動画生成ツール専用。CLI・ネットワーク・セキュリティ・リモートデスクトップ等の非動画ツールでは必ず `previewKind: 'terminal'` を指定するか、`AnimatedRemoteDesktopDemo` / `AnimatedDiffReview` / `AnimatedArchitectureDiagram` のように対象ツールの仕組みを直接描写する専用SVGコンポーネントを作成・接続すること。
 - **見出しディセンダー見切れ・図解ヘッダー重なり防止（必須QA）**: `MaskRevealText` 等のアニメーションラッパーやツール名大見出しは、英字ディセンダー（`g`・`p`・`y`・`q`・`j` 等）が下部で見切れないよう `lineHeight >= 1.15` とアニメーション完了後の `overflow: 'visible'` を維持し、`layeredArchitecture.title` は Shorts コンパクト表示で右側のフェーズバッジと重ならない **18 文字以内** を目安にする（`scripts/validate-props.mjs` が自動警告）。アップロード前のフレーム検品では必ず `02 / OVERVIEW`（Hook）のツール名見出しと Shorts の図解フレームを抽出して文字見切れがないか目視確認すること。
 
@@ -63,7 +63,7 @@
 
 - コード変更時は `npm run lint`（Biome）および `npm run typecheck` の通過を確認し、PR 経由（squash merge）で `main` に反映すること。CI がすべて通過した PR は `npm run pr:merge -- --create --title "..." --body "..."`（または `--pr <番号>`）で CI 通過監視＋自動 squash merge まで 1 コマンドで完了してよい。
 - YouTube チャンネル ID、OAuth クライアントシークレット、リフレッシュトークンは絶対にリポジトリや PR・チャット履歴へコミット／出力しないこと（公開ハンドル `https://youtube.com/@pochitools` は可。チャンネル ID は `--channel-id` または `YOUTUBE_CHANNEL_ID` で実行時のみ渡す）。
-- YouTube へのアップロードは既定の `--privacy private` のまま行い、ユーザーが YouTube Studio で確認したうえで公開する運用とする。承認回数を減らすため、16:9 本編と 9:16 Shorts の一括アップロード（サムネイル自動 JPEG 2 MB 未満圧縮込み）には `npm run upload:pair` を、動画公開後の再生リスト同期＋`tool-survey-report` への動画リンク PR 作成・CI 通過後自動マージには `npm run upload:pair -- --post-publish --slug <slug> --overview-id <id> --shorts-id <id>` を標準使用する。
+- YouTube へのアップロードは既定の `--privacy private` のまま行い、ユーザーが YouTube Studio で確認したうえで公開する運用とする。承認回数を最小化するため、音声ノーマライズ・props 検証・Colab L4 一括レンダリング・QA コンタクトシート抽出・16:9／9:16 両サムネイル JPEG 変換・非公開一括アップロードまでは 1 コマンド `npm run produce`（`scripts/produce-video.mjs`）に統合して実行し（個別アップロード時は `npm run upload:pair` に必ず `--overview-thumbnail` と `--shorts-thumbnail` の両方を渡す）、動画公開後の再生リスト同期＋`tool-survey-report` への動画リンク PR 作成・CI 通過後自動マージには `npm run upload:pair -- --post-publish --slug <slug> --overview-id <id> --shorts-id <id>` を標準使用する。
 - **再生リスト追加のタイミング（公開後・レポート反映とセット）**: 削除済み・非公開の空枠が再生リストに残るのを防ぐため、非公開アップロード時には再生リストへ追加せず、**YouTube Studio で公開した後、`tool-survey-report` の `_reports/<slug>.md` へ動画リンクを反映するタイミングで** `node scripts/upload-youtube.mjs --add-to-playlist <videoId>`（Shorts は `--shorts` 付与）を実行して公開再生リストへ追加する。これによりレポート反映 PR のマージ時の Pages ビルドでホーム画面の「新着解説動画」にも即座に反映される。
 
 ## 5. 3D モーション部品の段階的導入・自発的クオリティ向上ルール（必須）

@@ -5,7 +5,7 @@ import type {ToolVideoProps} from './types';
 
 /**
  * QA Still composition overlaying YouTube Shorts UI danger zones
- * (top status bar 108px, right action buttons 92px, bottom title/channel overlay 330px)
+ * (top status bar 108px, right action buttons 92px, bottom title/channel overlay 430px)
  * so text clipping or overlap can be spotted before rendering.
  */
 export const SafeZoneShorts: React.FC<ToolVideoProps> = (props) => {
@@ -42,7 +42,7 @@ export const SafeZoneShorts: React.FC<ToolVideoProps> = (props) => {
           position: 'absolute',
           top: 108,
           right: 0,
-          bottom: 330,
+          bottom: 430,
           width: 92,
           backgroundColor: 'rgba(239, 68, 68, 0.24)',
           borderLeft: '3px dashed rgba(248, 113, 113, 0.95)',
@@ -60,14 +60,14 @@ export const SafeZoneShorts: React.FC<ToolVideoProps> = (props) => {
         RIGHT UI (92px)
       </div>
 
-      {/* Bottom title/description safe zone (330px) */}
+      {/* Bottom title/description safe zone (430px) */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           bottom: 0,
-          height: 330,
+          height: 430,
           backgroundColor: 'rgba(239, 68, 68, 0.28)',
           borderTop: '3px dashed rgba(248, 113, 113, 0.95)',
           display: 'flex',
@@ -80,7 +80,7 @@ export const SafeZoneShorts: React.FC<ToolVideoProps> = (props) => {
           pointerEvents: 'none',
         }}
       >
-        BOTTOM SHORTS UI DANGER ZONE (330px)
+        BOTTOM SHORTS UI DANGER ZONE (430px)
       </div>
     </AbsoluteFill>
   );
