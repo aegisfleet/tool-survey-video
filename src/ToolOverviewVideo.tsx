@@ -10,6 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm} from './components/Bgm';
 import {CharacterStage} from './components/CharacterStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
@@ -891,7 +892,13 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {activeLine?.focus === 'mesh3d' && features.meshPipeline3D ? (
+        {activeLine?.focus === 'audio3d' && features.audioWave3D ? (
+          <AudioWave3DStage
+            spec={features.audioWave3D}
+            activeLineIndex={activeIndex}
+            startFrame={4}
+          />
+        ) : activeLine?.focus === 'mesh3d' && features.meshPipeline3D ? (
           <MeshPipeline3DViewport
             spec={features.meshPipeline3D}
             activeLineIndex={activeIndex}
