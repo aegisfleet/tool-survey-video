@@ -115,6 +115,12 @@ export function validateProps(props) {
     return {errors: ['props.scenes is required.'], warnings};
   }
 
+  if (typeof props.audio?.bgm !== 'string' || props.audio.bgm.trim().length === 0) {
+    errors.push(
+      'props.audio.bgm is required (e.g. "media/bgm-cyber-tech.mp3"). Omitting BGM causes silent gaps during post-render audio review.',
+    );
+  }
+
   // Required scene string arrays
   checkStringArray(errors, scenes.hook?.highlights, 'scenes.hook.highlights');
   if (scenes.hook?.kpis !== undefined) {
