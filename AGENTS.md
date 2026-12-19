@@ -47,7 +47,7 @@
 
 - レンダリング前・レンダリング後・アップロード前の 3 段階で `scripts/review-audio.mjs` が自動実行される。`--skip-audio-review` は原則使用しないこと。
 - BGM 素材を差し替える場合は事前に `npm run review:audio -- --bgm <file>` で先頭・内部・末尾の無音がないことを確認すること。
-- **効果音（SE）エフェクト別1対1マッピング（Kenney CC0）＆エンディング重複禁止ルール**: ページ遷移ごとに音を変えず、エフェクト種別ごとに Kenney CC0 音源（`public/media/se/`）を1対1で固定割り当てする（ページ遷移＝`page-flip.mp3` (`bookFlip2.ogg`)、良い点・`ok`＝`good.mp3` (`jingles_PIZZI10.ogg`)、悪い点・`warning`＝`bad.mp3` (`jingles_PIZZI11.ogg`)、ポップアップ／ステップ＝`pop.mp3` (`drop_003.ogg`)、通常カットイン＝`chime.mp3` (`confirmation_002.ogg`)、スタンプ＝`impact.mp3` (`impactPunch_heavy_001.ogg`)、エンディング＝`outro.mp3` (`jingles_STEEL10.ogg`)。オープニングは現行維持）。`outro` ジングルは `EndingOutroSlide` 専用とし、直前の `closing`（まとめ）シーンでは絶対に使用しない（`scripts/validate-props.mjs` が自動エラー検知）。
+- **効果音（SE）基本方針＆エンディング重複禁止ルール**: チャプター遷移は Opensky 準拠の単一音（16:9 は `intro`: `chime`・その他: `whoosh`、Shorts は全チャプター `whoosh`）に統一し、ポップアップ（`pop`）・カットイン（`chime`/`sparkle`/`alert`）・スタンプ（`impact`/`alert`）など演出ごとに 16:9／Shorts 共通の `inferLineSe` で SE を付与する。`outro` ジングルは `EndingOutroSlide` 専用とし、直前の `closing`（まとめ）シーンでは絶対に使用しない（`scripts/validate-props.mjs` が自動エラー検知）。
 - TTS 音声クリップは `npm run review:audio -- --voice <file_or_dir>`（および `render.mjs` ステージング時）でクリッピング・DC オフセット・デジタルクリックを自動検査すること。
 - **TTS ボイス・`style` 指定ルール（白石美咲 `Leda` の声質劣化・読み揺れ防止）**:
   - 白石美咲（`voice: "Leda"`）を生成する際は、必ず `characters.lead.ttsStyle` 準拠の若年・高エネルギー指定（`"Young, energetic, bright, and friendly 28-year-old Japanese female tech mentor. Clear articulation, brisk upbeat pace, lively cheerful tone, youthful pitch. Maintain high energy throughout."`）をそのまま渡すこと。`28-year-old` / `Young, energetic, bright` を省略したり、`at moderate volume` / `Warm` 等を含めると年配・低速な声質へ変化するため禁止。
