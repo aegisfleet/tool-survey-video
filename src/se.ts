@@ -298,8 +298,27 @@ export const inferLineSe = (
   return null;
 };
 
-export const getSeSource = (kind: SeKind, config?: SeAudioConfig): string =>
-  resolveSeSrc(config?.[kind], SE_FALLBACKS[kind]);
+const DEFAULT_SE_FILES: Partial<Record<SeKind, string>> = {
+  whoosh: 'media/se/whoosh.mp3',
+  chime: 'media/se/chime.mp3',
+  impact: 'media/se/impact.mp3',
+  outro: 'media/se/outro.mp3',
+  pop: 'media/se/pop.mp3',
+  sparkle: 'media/se/sparkle.mp3',
+  alert: 'media/se/alert.mp3',
+};
+
+export const getSeSource = (kind: SeKind, config?: SeAudioConfig): string => {
+  const override = config?.[kind];
+  if (typeof override === 'string' && override.trim().length > 0) {
+    return resolveSeSrc(override, SE_FALLBACKS[kind]);
+  }
+  const bundled = DEFAULT_SE_FILES[kind];
+  if (bundled) {
+    return staticFile(bundled);
+  }
+  return SE_FALLBACKS[kind];
+};
 
 export const getSeDefaultVolume = (kind: SeKind): number => SE_DEFAULT_VOLUMES[kind];
 
