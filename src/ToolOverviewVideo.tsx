@@ -162,7 +162,7 @@ const CharacterIntroCard: React.FC<{
   active: boolean;
   emotion?: string;
 }> = ({profile, isLead, active, emotion}) => {
-  const roleAccent = isLead ? THEME.accent : '#D4D4D8';
+  const roleAccent = isLead ? THEME.accent : '#38BDF8';
   return (
     <div
       style={{
@@ -244,7 +244,7 @@ const CharacterIntroCard: React.FC<{
               style={{
                 fontSize: 22,
                 fontWeight: 600,
-                color: isLead ? THEME.accentText : THEME.textSecondary,
+                color: isLead ? THEME.accentText : '#7DD3FC',
                 marginTop: 6,
                 letterSpacing: '0.04em',
               }}
@@ -584,8 +584,8 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                     <span
                       style={{
                         fontFamily: THEME.monoFamily,
-                        fontSize: 20,
-                        fontWeight: 700,
+                        fontSize: 23,
+                        fontWeight: 800,
                         color: THEME.accentText,
                         letterSpacing: '0.08em',
                       }}
@@ -1348,10 +1348,10 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                     display: 'flex',
                     alignItems: 'flex-start',
                     gap: 12,
-                    fontSize: 30,
+                    fontSize: 33,
                     fontWeight: 700,
                     color: THEME.textPrimary,
-                    lineHeight: 1.36,
+                    lineHeight: 1.32,
                   }}
                 >
                   <CheckIcon
@@ -1799,10 +1799,10 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                       display: 'flex',
                       alignItems: 'flex-start',
                       gap: 14,
-                      fontSize: 30,
+                      fontSize: 33,
                       fontWeight: 700,
                       color: THEME.textPrimary,
-                      lineHeight: 1.38,
+                      lineHeight: 1.34,
                     }}
                   >
                     <span style={{color: THEME.emerald, fontWeight: 800, flexShrink: 0}}>●</span>
@@ -1855,10 +1855,10 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                       display: 'flex',
                       alignItems: 'flex-start',
                       gap: 14,
-                      fontSize: 30,
+                      fontSize: 33,
                       fontWeight: 700,
                       color: THEME.textPrimary,
-                      lineHeight: 1.38,
+                      lineHeight: 1.34,
                     }}
                   >
                     <span style={{color: THEME.rose, fontWeight: 800, flexShrink: 0}}>●</span>

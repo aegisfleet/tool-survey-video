@@ -89,8 +89,8 @@ const CutInBanner: React.FC<{
     interpolate(enter, [0, 1], [dir * 1200, 0]) +
     interpolate(exitProgress, [0, 1], [0, dir * 1200]);
   const rotY =
-    interpolate(enter, [0, 1], [dir * -18, dir * 2.5]) +
-    interpolate(exitProgress, [0, 1], [0, dir * 14]);
+    interpolate(enter, [0, 1], [dir * -28, dir * 3.5]) +
+    interpolate(exitProgress, [0, 1], [0, dir * 18]);
   const opacity = interpolate(enter, [0, 0.4, 1], [0, 1, 1]) * (1 - exitProgress);
   const avatar = resolveCharacterAvatar(profile, emotion);
 
@@ -243,8 +243,8 @@ const StampOverlay: React.FC<{
     {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
   );
 
-  const scale = interpolate(slam, [0, 1], [1.24, 1]) * interpolate(exitProgress, [0, 1], [1, 0.94]);
-  const rotX = interpolate(slam, [0, 1], [16, 0]);
+  const scale = interpolate(slam, [0, 1], [1.38, 1]) * interpolate(exitProgress, [0, 1], [1, 0.92]);
+  const rotX = interpolate(slam, [0, 1], [24, 0]);
   const opacity = interpolate(slam, [0, 0.35, 1], [0, 1, 1]) * (1 - exitProgress);
   const blurPx = interpolate(opacity, [0, 1], [0, 6]);
 

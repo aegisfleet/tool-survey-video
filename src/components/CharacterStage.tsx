@@ -34,7 +34,7 @@ export const CharacterStage: React.FC<{
   const isRightSpeaker = speaking === 'junior';
   const activeProfile = speaking === 'lead' ? lead : junior;
   // Studio Minimal speaker indicator: Amber Gold for lead (left), crisp Silver-Zinc for junior (right)
-  const speakerAccent = speaking === 'lead' ? THEME.accent : '#D4D4D8';
+  const speakerAccent = speaking === 'lead' ? THEME.accent : '#38BDF8';
   const speakerBadgeText = '#121316';
 
   const leadAvatar = resolveCharacterAvatar(
