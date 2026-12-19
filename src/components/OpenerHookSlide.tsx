@@ -10,7 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {resolveSeSrc, SE_CHIME, SE_IMPACT, SE_WHOOSH} from '../se';
+import {getSeSource} from '../se';
 import {resolveThemeAccent, THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {CheckIcon, CrossIcon} from './Icons';
@@ -149,13 +149,13 @@ export const OpenerHookSlide: React.FC<{
           </Sequence>
         ) : null}
         <Sequence from={silenceStart} durationInFrames={9}>
-          <Audio src={resolveSeSrc(props.audio.se?.whoosh, SE_WHOOSH)} volume={0.34} />
+          <Audio src={getSeSource('whoosh', props.audio.se)} volume={0.34} />
         </Sequence>
         <Sequence from={dropFrame} durationInFrames={22}>
-          <Audio src={resolveSeSrc(props.audio.se?.impact, SE_IMPACT)} volume={0.52} />
+          <Audio src={getSeSource('impact', props.audio.se)} volume={0.52} />
         </Sequence>
         <Sequence from={dropFrame + 2} durationInFrames={22}>
-          <Audio src={resolveSeSrc(props.audio.se?.chime, SE_CHIME)} volume={0.28} />
+          <Audio src={getSeSource('chime', props.audio.se)} volume={0.28} />
         </Sequence>
 
         {/* Continuous 3D WebGL stage spanning NG -> Interrupt -> OK Drop without unmounting */}
