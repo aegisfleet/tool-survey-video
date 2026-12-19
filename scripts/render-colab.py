@@ -154,12 +154,14 @@ if not os.path.exists(remotion_bin):
             check=True,
         )
 
-if os.path.exists("/usr/lib64-nvidia/libEGL_nvidia.so.0"):
+_egl_candidates = ["/usr/lib64-nvidia/libEGL_nvidia.so.0", "/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.0"]
+_egl_lib = next((c for c in _egl_candidates if os.path.exists(c)), None)
+if _egl_lib:
     import json as _json
     os.makedirs("/usr/share/glvnd/egl_vendor.d", exist_ok=True)
     with open("/usr/share/glvnd/egl_vendor.d/10_nvidia.json", "w", encoding="utf-8") as _ef:
-        _json.dump({{"file_format_version": "1.0.0", "ICD": {{"library_path": "/usr/lib64-nvidia/libEGL_nvidia.so.0"}}}}, _ef)
-    print("CONFIGURED_NVIDIA_EGL_ICD=10_nvidia.json")
+        _json.dump({{"file_format_version": "1.0.0", "ICD": {{"library_path": _egl_lib}}}}, _ef)
+    print(f"CONFIGURED_NVIDIA_EGL_ICD=10_nvidia.json ({{_egl_lib}})")
 
 subprocess.run([remotion_bin, "browser", "ensure"], cwd=runner_dir, check=True)
 print(f"SETUP_DONE elapsed={{time.time() - t0:.1f}}s")
@@ -238,11 +240,11 @@ runner_code = (
     "        f.write(f'=== JOB {idx}/{len(job_cmds)}: {j[\"comp\"]} ===\\n')\n"
     "        f.write('CMD: ' + ' '.join(j['cmd']) + '\\n')\n"
     "        t0 = time.time()\n"
-    "        env = os.environ.copy()
-        if os.path.exists('/usr/share/glvnd/egl_vendor.d/10_nvidia.json'):
-            env['LD_LIBRARY_PATH'] = '/usr/lib64-nvidia:' + env.get('LD_LIBRARY_PATH', '')
-            env['__EGL_VENDOR_LIBRARY_FILENAMES'] = '/usr/share/glvnd/egl_vendor.d/10_nvidia.json'
-        p = subprocess.Popen(j['cmd'], cwd='/content/remotion-runner', env=env, stdout=f, stderr=subprocess.STDOUT)\n"
+    "        env = os.environ.copy()\n"
+    "        if os.path.exists('/usr/share/glvnd/egl_vendor.d/10_nvidia.json'):\n"
+    "            env['LD_LIBRARY_PATH'] = '/usr/lib64-nvidia:' + env.get('LD_LIBRARY_PATH', '')\n"
+    "            env['__EGL_VENDOR_LIBRARY_FILENAMES'] = '/usr/share/glvnd/egl_vendor.d/10_nvidia.json'\n"
+    "        p = subprocess.Popen(j['cmd'], cwd='/content/remotion-runner', env=env, stdout=f, stderr=subprocess.STDOUT)\n"
     "        rc = p.wait()\n"
     "        elapsed = time.time() - t0\n"
     "        results.append({'comp': j['comp'], 'rc': rc, 'elapsed': round(elapsed, 2)})\n"
