@@ -652,8 +652,8 @@ function createOpener3DEngine(
     lockCageMat.opacity = (1.0 - shatter) * (0.52 + charge * 0.4);
     lockCageMat.color.copy(ngColor).lerp(chargeColor, charge);
 
-    // Gyroscope rings accelerate during interrupt and transform into theme palette on OK drop
-    const spinBoost = 1.0 + charge * 2.2;
+    // Gyroscope rings accelerate aggressively during interrupt for high-impact YouTube punch
+    const spinBoost = 1.0 + charge * 4.5;
     ring1.group.rotation.set(0.55 + Math.sin(t * 0.5) * 0.18, 0.25, t * 0.62 * spinBoost);
     ring2.group.rotation.set(-0.62, 0.85 - t * 0.48 * spinBoost, 0.3 + Math.cos(t * 0.4) * 0.22);
     ring3.group.rotation.set(1.12 + t * 0.34 * spinBoost, -0.45 + Math.sin(t * 0.35) * 0.25, 0.5);
@@ -679,9 +679,12 @@ function createOpener3DEngine(
     let waveR = 0;
     let waveA = 0;
     if (dropDt >= 0 && dropDt < 2.6) {
-      waveR = dropDt * 6.2;
-      waveA = Math.exp(-dropDt * 1.55) * smoothstep(0, 0.1, dropDt);
+      waveR = dropDt * 8.6;
+      waveA = Math.exp(-dropDt * 1.35) * smoothstep(0, 0.06, dropDt) * 1.65;
     }
+    // Dynamic bloom surge right at the interrupt/OK impact drop
+    const impactFlash = dropDt >= 0 && dropDt < 0.45 ? Math.exp(-dropDt * 9.0) : 0;
+    bloomPass.strength = 0.48 + charge * 0.36 + impactFlash * 0.44;
     floorUniforms.uPhaseMix.value = phaseMix;
     floorUniforms.uWaveRadius.value = waveR;
     floorUniforms.uWaveAlpha.value = waveA;
@@ -703,13 +706,22 @@ function createOpener3DEngine(
       : 1.15 + ngProgress * 0.15 + phaseMix * (0.65 - okProgress * 0.25);
     const camZ = baseZ - ngProgress * 0.95 - charge * 1.1 + phaseMix * (0.9 + okProgress * 0.85);
 
-    camera.position.set(camX, camY, camZ);
+    // Deterministic micro camera-shake on impact drop (frames 0..8 after dropFrame)
+    const shakeEnv = dropDt >= 0 && dropDt < 0.28 ? Math.exp(-dropDt * 12.0) : 0;
+    const shakeX = shakeEnv * Math.sin(frame * 2.7) * 0.24;
+    const shakeY = shakeEnv * Math.cos(frame * 3.3) * 0.18;
+
+    camera.position.set(camX + shakeX, camY + shakeY, camZ - impactFlash * 0.85);
     camera.lookAt(
-      heroGroup.position.x - (isShorts ? 0 : 0.62 * (1 - phaseMix * 0.25)),
-      heroGroup.position.y + (isShorts ? 0.15 : 0.08),
+      heroGroup.position.x - (isShorts ? 0 : 0.62 * (1 - phaseMix * 0.25)) + shakeX * 0.35,
+      heroGroup.position.y + (isShorts ? 0.15 : 0.08) + shakeY * 0.35,
       0,
     );
-    const fov = (isShorts ? 44 : 38) - charge * 3.5 + phaseMix * 2.0 * Math.sin(u * Math.PI);
+    const fov =
+      (isShorts ? 44 : 38) -
+      charge * 6.5 -
+      impactFlash * 5.0 +
+      phaseMix * 2.4 * Math.sin(u * Math.PI);
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

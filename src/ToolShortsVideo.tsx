@@ -1158,7 +1158,7 @@ const ShortsProblemSlide: React.FC<{
         gap: 20,
       }}
     >
-      <div style={{fontSize: 38, fontWeight: 900, color: S.text, lineHeight: 1.25}}>
+      <div style={{fontSize: 44, fontWeight: 900, color: S.text, lineHeight: 1.22}}>
         {problem.title}
       </div>
 
@@ -1300,7 +1300,7 @@ const ShortsFeaturesSlide: React.FC<{
         gap: 18,
       }}
     >
-      <div style={{fontSize: 38, fontWeight: 900, color: S.text, lineHeight: 1.25}}>
+      <div style={{fontSize: 44, fontWeight: 900, color: S.text, lineHeight: 1.22}}>
         {features.title}
       </div>
 
@@ -1371,9 +1371,9 @@ const ShortsFeaturesSlide: React.FC<{
                 >
                   0{i + 1}
                 </span>
-                <span style={{fontSize: 29, fontWeight: 800, color: S.text}}>{item.title}</span>
+                <span style={{fontSize: 33, fontWeight: 800, color: S.text}}>{item.title}</span>
               </div>
-              <div style={{fontSize: 24, fontWeight: 600, color: S.textSub, lineHeight: 1.4}}>
+              <div style={{fontSize: 27, fontWeight: 600, color: S.textSub, lineHeight: 1.36}}>
                 {item.summary}
               </div>
             </div>
@@ -1405,7 +1405,7 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
         gap: 20,
       }}
     >
-      <div style={{fontSize: 38, fontWeight: 900, color: S.text}}>{quickstart.title}</div>
+      <div style={{fontSize: 44, fontWeight: 900, color: S.text}}>{quickstart.title}</div>
 
       <div
         style={{
@@ -1420,7 +1420,7 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
           前提条件
         </div>
         {(quickstart.prerequisites ?? []).slice(0, 3).map((p, i) => (
-          <div key={i} style={{fontSize: 24, fontWeight: 700, color: S.text, marginBottom: 6}}>
+          <div key={i} style={{fontSize: 27, fontWeight: 700, color: S.text, marginBottom: 6}}>
             • {p}
           </div>
         ))}
@@ -1443,12 +1443,12 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
             </div>
             {quickstart.steps.slice(0, 4).map((st, i) => (
               <div key={i} style={{marginBottom: 12, fontFamily: 'sans-serif'}}>
-                <div style={{fontSize: 23, fontWeight: 800, color: '#F8FAFC', lineHeight: 1.3}}>
+                <div style={{fontSize: 26, fontWeight: 800, color: '#F8FAFC', lineHeight: 1.28}}>
                   <span style={{color: S.accent, marginRight: 8}}>0{i + 1}.</span>
                   {st.title}
                 </div>
                 {st.detail ? (
-                  <div style={{fontSize: 18, color: '#CBD5E1', marginTop: 2, paddingLeft: 36}}>
+                  <div style={{fontSize: 21, color: '#CBD5E1', marginTop: 2, paddingLeft: 36}}>
                     {st.detail}
                   </div>
                 ) : null}
@@ -1463,7 +1463,7 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
             {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
               <div
                 key={i}
-                style={{fontSize: 23, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}
+                style={{fontSize: 26, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}
               >
                 <span style={{color: S.accent}}>$ </span>
                 <TypewriterCommand
@@ -1529,7 +1529,7 @@ const ShortsEvaluationSlide: React.FC<{
         gap: 20,
       }}
     >
-      <div style={{fontSize: 38, fontWeight: 900, color: S.text}}>{evaluation.title}</div>
+      <div style={{fontSize: 44, fontWeight: 900, color: S.text}}>{evaluation.title}</div>
 
       {/* Top card: PROS */}
       <div
@@ -1567,7 +1567,7 @@ const ShortsEvaluationSlide: React.FC<{
               style={{
                 display: 'flex',
                 gap: 12,
-                fontSize: 25,
+                fontSize: 29,
                 fontWeight: 700,
                 color: S.text,
                 lineHeight: 1.35,
@@ -1616,7 +1616,7 @@ const ShortsEvaluationSlide: React.FC<{
               style={{
                 display: 'flex',
                 gap: 12,
-                fontSize: 25,
+                fontSize: 29,
                 fontWeight: 700,
                 color: S.text,
                 lineHeight: 1.35,
@@ -1649,7 +1649,7 @@ const ShortsClosingSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
           gap: 28,
         }}
       >
-        <div style={{fontSize: 44, fontWeight: 900, color: S.text, lineHeight: 1.25}}>
+        <div style={{fontSize: 48, fontWeight: 900, color: S.text, lineHeight: 1.22}}>
           {meta.toolName} まとめ
         </div>
         <div
