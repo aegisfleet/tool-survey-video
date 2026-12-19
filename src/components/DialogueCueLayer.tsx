@@ -351,21 +351,28 @@ export const DialogueCueLayer: React.FC<{
         const profile = line.speaker === 'lead' ? lead : junior;
         const seSpec = inferLineSe(line, idx, enableAutoStepPop, chapterId);
 
-        const cutInDelay = Math.round((line.cutIn?.delaySec ?? 0.04) * fps);
+        const cutInDelay = Math.min(
+          Math.max(0, Math.round((line.cutIn?.delaySec ?? 0.04) * fps)),
+          Math.max(0, lt.durationFrames - 45),
+        );
         const cutInDuration = Math.min(
-          Math.max(18, Math.round((line.cutIn?.durationSec ?? 1.2) * fps)),
-          Math.max(18, lt.durationFrames - cutInDelay),
+          Math.max(45, Math.round((line.cutIn?.durationSec ?? 3.4) * fps)),
+          Math.max(30, lt.durationFrames - cutInDelay),
         );
         const cutInFromLeft =
           line.cutIn?.side !== undefined ? line.cutIn.side === 'left' : line.speaker === 'lead';
 
-        const stampDelay = Math.round((line.stamp?.delaySec ?? 0.06) * fps);
+        const stampDelay = Math.min(
+          Math.max(0, Math.round((line.stamp?.delaySec ?? 0.06) * fps)),
+          Math.max(0, lt.durationFrames - 45),
+        );
         const stampDuration = Math.min(
-          Math.max(20, Math.round((line.stamp?.durationSec ?? 1.15) * fps)),
-          Math.max(20, lt.durationFrames - stampDelay),
+          Math.max(45, Math.round((line.stamp?.durationSec ?? 3.0) * fps)),
+          Math.max(30, lt.durationFrames - stampDelay),
         );
 
-        const seStart = Math.max(0, lt.startFrame + (line.bgmDropSec ? 0 : 1));
+        const visualDelay = line.stamp ? stampDelay : line.cutIn ? cutInDelay : 0;
+        const seStart = Math.max(0, lt.startFrame + visualDelay);
 
         return (
           <React.Fragment key={idx}>
