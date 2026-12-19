@@ -158,7 +158,7 @@ if os.path.exists("/usr/lib64-nvidia/libEGL_nvidia.so.0"):
     import json as _json
     os.makedirs("/usr/share/glvnd/egl_vendor.d", exist_ok=True)
     with open("/usr/share/glvnd/egl_vendor.d/10_nvidia.json", "w", encoding="utf-8") as _ef:
-        _json.dump({"file_format_version": "1.0.0", "ICD": {"library_path": "/usr/lib64-nvidia/libEGL_nvidia.so.0"}}, _ef)
+        _json.dump({{"file_format_version": "1.0.0", "ICD": {{"library_path": "/usr/lib64-nvidia/libEGL_nvidia.so.0"}}}}, _ef)
     print("CONFIGURED_NVIDIA_EGL_ICD=10_nvidia.json")
 
 subprocess.run([remotion_bin, "browser", "ensure"], cwd=runner_dir, check=True)
