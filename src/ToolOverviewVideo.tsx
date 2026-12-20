@@ -130,6 +130,13 @@ const getActiveLineState = (
   };
 };
 
+const TV_PANEL_CLIP =
+  'polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%)';
+
+const TV_PANEL_SHADOW_ACTIVE = '8px 8px 0 rgba(0, 0, 0, 0.58), 0 22px 54px rgba(0, 0, 0, 0.52)';
+
+const TV_PANEL_SHADOW_IDLE = '5px 5px 0 rgba(0, 0, 0, 0.42)';
+
 const SceneBox: React.FC<{
   children: React.ReactNode;
   cameraScale?: number;
@@ -178,12 +185,13 @@ const CharacterIntroCard: React.FC<{
         gap: 28,
         background: active ? THEME.bgCardElevated : THEME.bgCard,
         border: `1.5px solid ${active ? roleAccent : THEME.border}`,
-        borderTop: `4px solid ${roleAccent}`,
-        borderRadius: 20,
+        borderTop: `5px solid ${roleAccent}`,
+        borderRadius: 3,
+        clipPath: TV_PANEL_CLIP,
         padding: '28px 34px 0 22px',
         height: 560,
         overflow: 'hidden',
-        boxShadow: active ? '0 22px 54px rgba(0, 0, 0, 0.52)' : '0 12px 30px rgba(0, 0, 0, 0.34)',
+        boxShadow: active ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
         transform: `scale(${active ? 1.015 : 0.985})`,
         opacity: active ? 1 : 0.72,
       }}
@@ -212,30 +220,38 @@ const CharacterIntroCard: React.FC<{
         <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
           <span
             style={{
-              backgroundColor: roleAccent,
-              color: '#121316',
+              background: isLead
+                ? 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 60%, #D97706 100%)'
+                : 'linear-gradient(180deg, #7DD3FC 0%, #38BDF8 60%, #0284C7 100%)',
+              color: '#080C16',
               fontSize: 23,
-              fontWeight: 800,
-              padding: '5px 18px',
-              borderRadius: 8,
+              fontWeight: 900,
+              padding: '5px 20px',
+              transform: 'skewX(-12deg)',
+              border: '2px solid #080C16',
+              boxShadow: '4px 4px 0 rgba(0, 0, 0, 0.65)',
             }}
           >
-            {profile.roleLabel}
+            <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+              {profile.roleLabel}
+            </span>
           </span>
           {profile.age ? (
             <span
               style={{
-                background: THEME.bgDeep,
-                border: `1px solid ${THEME.border}`,
-                color: THEME.textSecondary,
+                background: '#0A1120',
+                border: `1.5px solid ${roleAccent}88`,
+                color: THEME.textPrimary,
                 fontFamily: THEME.monoFamily,
                 fontSize: 21,
-                fontWeight: 700,
-                padding: '5px 14px',
-                borderRadius: 8,
+                fontWeight: 800,
+                padding: '5px 15px',
+                transform: 'skewX(-12deg)',
               }}
             >
-              {profile.age}
+              <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                {profile.age}
+              </span>
             </span>
           ) : null}
         </div>
@@ -273,8 +289,8 @@ const CharacterIntroCard: React.FC<{
               marginTop: 4,
               background: THEME.bgDeep,
               border: `1px solid ${THEME.border}`,
-              borderLeft: `4px solid ${roleAccent}`,
-              borderRadius: 10,
+              borderLeft: `6px solid ${roleAccent}`,
+              borderRadius: 2,
               padding: '14px 20px',
               fontSize: 26,
               fontWeight: 700,
@@ -385,32 +401,38 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
         <div style={{display: 'flex', gap: 14, marginBottom: 18, flexWrap: 'wrap'}}>
           <span
             style={{
-              background: THEME.accentSoft,
-              border: `1.5px solid ${THEME.accentBorder}`,
-              color: THEME.accentText,
+              background: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 60%, #D97706 100%)',
+              border: '2px solid #080C16',
+              color: '#080C16',
               fontFamily: THEME.monoFamily,
-              fontSize: 24,
-              fontWeight: 700,
-              padding: '6px 20px',
-              borderRadius: 999,
+              fontSize: 23,
+              fontWeight: 900,
+              padding: '5px 22px',
+              transform: 'skewX(-12deg)',
+              boxShadow: '4px 4px 0 rgba(0, 0, 0, 0.72)',
             }}
           >
-            {meta.category}
+            <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+              {meta.category}
+            </span>
           </span>
           {meta.isOss ? (
             <span
               style={{
-                background: THEME.emeraldSoft,
-                border: `1.5px solid ${THEME.emerald}`,
+                background: 'linear-gradient(180deg, #16302B 0%, #0D1E1B 100%)',
+                border: `2px solid ${THEME.emerald}`,
                 color: THEME.emeraldText,
                 fontFamily: THEME.monoFamily,
-                fontSize: 24,
-                fontWeight: 700,
-                padding: '6px 20px',
-                borderRadius: 999,
+                fontSize: 23,
+                fontWeight: 900,
+                padding: '5px 22px',
+                transform: 'skewX(-12deg)',
+                boxShadow: '4px 4px 0 rgba(0, 0, 0, 0.65)',
               }}
             >
-              OSS · {meta.startingPrice}
+              <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                OSS · {meta.startingPrice}
+              </span>
             </span>
           ) : null}
         </div>
@@ -498,8 +520,9 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                         gap: 16,
                         background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
                         border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
-                        borderLeft: `5px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
-                        borderRadius: 14,
+                        borderLeft: `7px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
+                        borderRadius: 2,
+                        boxShadow: highlightsActive ? '5px 5px 0 rgba(0,0,0,0.52)' : 'none',
                         padding: '14px 20px',
                         opacity: cardOpacity,
                         transform: `translateY(${cardY}px)`,
@@ -578,8 +601,10 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                     style={{
                       background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
                       border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
-                      borderTop: `4px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
-                      borderRadius: 16,
+                      borderTop: `5px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
+                      borderRadius: 3,
+                      clipPath: TV_PANEL_CLIP,
+                      boxShadow: highlightsActive ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
                       padding: '22px 26px',
                       display: 'flex',
                       flexDirection: 'column',
@@ -694,30 +719,34 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
               style={{
                 background: THEME.bgCard,
                 border: `1.5px solid ${showSolution ? THEME.border : 'rgba(251, 113, 133, 0.55)'}`,
-                borderTop: `5px solid ${THEME.rose}`,
-                borderRadius: 16,
+                borderTop: `6px solid ${THEME.rose}`,
+                borderRadius: 3,
+                clipPath: TV_PANEL_CLIP,
                 padding: '26px 30px',
                 opacity: ngOpacity,
                 transform: `scale(${ngScale})`,
-                boxShadow: showSolution ? 'none' : '0 18px 44px rgba(0, 0, 0, 0.45)',
+                boxShadow: showSolution ? TV_PANEL_SHADOW_IDLE : TV_PANEL_SHADOW_ACTIVE,
               }}
             >
               <div style={{marginBottom: 22}}>
                 <span
                   style={{
                     display: 'inline-block',
-                    background: THEME.roseSoft,
-                    border: `1px solid rgba(251, 113, 133, 0.45)`,
-                    color: THEME.roseText,
+                    background: 'linear-gradient(180deg, #FDA4AF 0%, #FB7185 58%, #E11D48 100%)',
+                    border: '2px solid #080C16',
+                    color: '#1A060B',
                     fontFamily: THEME.monoFamily,
                     fontSize: 22,
-                    fontWeight: 700,
-                    padding: '6px 16px',
-                    borderRadius: 8,
+                    fontWeight: 900,
+                    padding: '5px 18px',
+                    transform: 'skewX(-12deg)',
+                    boxShadow: '4px 4px 0 rgba(0, 0, 0, 0.65)',
                     letterSpacing: '0.04em',
                   }}
                 >
-                  {problem.ngLabel ?? 'NG · 従来の課題'}
+                  <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                    {problem.ngLabel ?? 'NG · 従来の課題'}
+                  </span>
                 </span>
               </div>
               <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
@@ -763,31 +792,35 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
               style={{
                 background: showSolution ? THEME.bgCardElevated : THEME.bgCard,
                 border: `1.5px solid ${showSolution ? 'rgba(52, 211, 153, 0.5)' : THEME.border}`,
-                borderTop: `5px solid ${THEME.emerald}`,
-                borderRadius: 16,
+                borderTop: `6px solid ${THEME.emerald}`,
+                borderRadius: 3,
+                clipPath: TV_PANEL_CLIP,
                 padding: '26px 30px',
                 opacity: okOpacity,
                 filter: okBlur > 0.1 ? `blur(${okBlur}px)` : 'none',
                 transform: `translateX(${okTranslateX}px) scale(${okScale})`,
-                boxShadow: showSolution ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
+                boxShadow: showSolution ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
               }}
             >
               <div style={{marginBottom: 20}}>
                 <span
                   style={{
                     display: 'inline-block',
-                    background: THEME.emeraldSoft,
-                    border: `1px solid rgba(52, 211, 153, 0.45)`,
-                    color: THEME.emeraldText,
+                    background: 'linear-gradient(180deg, #6EE7B7 0%, #34D399 58%, #059669 100%)',
+                    border: '2px solid #080C16',
+                    color: '#051510',
                     fontFamily: THEME.monoFamily,
                     fontSize: 22,
-                    fontWeight: 700,
-                    padding: '6px 16px',
-                    borderRadius: 8,
+                    fontWeight: 900,
+                    padding: '5px 18px',
+                    transform: 'skewX(-12deg)',
+                    boxShadow: '4px 4px 0 rgba(0, 0, 0, 0.65)',
                     letterSpacing: '0.04em',
                   }}
                 >
-                  OK · {props.meta.toolName} のアプローチ
+                  <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                    OK · {props.meta.toolName} のアプローチ
+                  </span>
                 </span>
               </div>
               {problem.flowDiagram ? (
@@ -807,9 +840,10 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                         display: 'flex',
                         alignItems: 'center',
                         gap: 16,
-                        background: 'rgba(13, 14, 18, 0.52)',
+                        background: 'rgba(10, 16, 30, 0.72)',
                         border: `1px solid ${THEME.border}`,
-                        borderRadius: 12,
+                        borderLeft: `5px solid ${THEME.accent}`,
+                        borderRadius: 2,
                         padding: '12px 18px',
                       }}
                     >
@@ -951,7 +985,9 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                       flex: 1,
                       background: focused ? THEME.bgCardElevated : THEME.bgCard,
                       border: `2px solid ${focused ? THEME.accent : THEME.border}`,
-                      borderRadius: 16,
+                      borderLeft: `6px solid ${focused ? THEME.accent : THEME.borderStrong}`,
+                      borderRadius: 3,
+                      clipPath: TV_PANEL_CLIP,
                       padding: '16px 20px',
                       display: 'flex',
                       flexDirection: 'column',
@@ -1043,7 +1079,9 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                       overflow: 'hidden',
                       background: focused ? THEME.bgCardElevated : THEME.bgCard,
                       border: `2px solid ${focused ? THEME.accent : THEME.border}`,
-                      borderRadius: 16,
+                      borderTop: `5px solid ${focused ? THEME.accent : THEME.borderStrong}`,
+                      borderRadius: 3,
+                      clipPath: TV_PANEL_CLIP,
                       padding: '18px 22px',
                       display: 'flex',
                       flexDirection: 'column',
@@ -1115,7 +1153,9 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                   overflow: 'hidden',
                   background: isCardFocused(0) ? THEME.bgCardElevated : THEME.bgCard,
                   border: `2px solid ${isCardFocused(0) ? THEME.accent : THEME.border}`,
-                  borderRadius: 18,
+                  borderTop: `6px solid ${isCardFocused(0) ? THEME.accent : THEME.borderStrong}`,
+                  borderRadius: 3,
+                  clipPath: TV_PANEL_CLIP,
                   padding: '26px 30px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1223,7 +1263,9 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                       flex: 1,
                       background: focused ? THEME.bgCardElevated : THEME.bgCard,
                       border: `2px solid ${focused ? THEME.accent : THEME.border}`,
-                      borderRadius: 18,
+                      borderTop: `5px solid ${focused ? THEME.accent : THEME.borderStrong}`,
+                      borderRadius: 3,
+                      clipPath: TV_PANEL_CLIP,
                       padding: '24px 28px',
                       display: 'flex',
                       flexDirection: 'column',
@@ -1322,8 +1364,9 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
             style={{
               background: focusLeft ? THEME.bgCardElevated : THEME.bgCard,
               border: `1.5px solid ${focusLeft ? THEME.emerald : THEME.border}`,
-              borderTop: `5px solid ${THEME.emerald}`,
-              borderRadius: 16,
+              borderTop: `6px solid ${THEME.emerald}`,
+              borderRadius: 3,
+              clipPath: TV_PANEL_CLIP,
               padding: '26px 28px',
               opacity: focusRight ? 0.52 : 1,
               transform: `scale(${focusLeft ? 1.02 : focusRight ? 0.985 : 1})`,
@@ -1511,7 +1554,8 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
               style={{
                 background: THEME.bgDeep,
                 border: `1.5px solid ${focusRight ? THEME.accent : THEME.border}`,
-                borderRadius: 16,
+                borderTop: `5px solid ${focusRight ? THEME.accent : THEME.borderStrong}`,
+                borderRadius: 3,
                 overflow: 'hidden',
                 opacity: focusLeft ? 0.46 : 1,
                 filter: focusLeft ? 'blur(1.5px)' : 'none',
@@ -1695,8 +1739,9 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 style={{
                   background: focusPros ? THEME.bgCardElevated : THEME.bgCard,
                   border: `1.5px solid ${focusPros ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
-                  borderTop: `4px solid ${THEME.emerald}`,
-                  borderRadius: 14,
+                  borderTop: `5px solid ${THEME.emerald}`,
+                  borderRadius: 3,
+                  clipPath: TV_PANEL_CLIP,
                   padding: '12px 20px',
                   opacity: focusCons ? 0.52 : 1,
                 }}
@@ -1726,8 +1771,9 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 style={{
                   background: focusCons ? THEME.bgCardElevated : THEME.bgCard,
                   border: `1.5px solid ${focusCons ? 'rgba(251, 113, 133, 0.55)' : THEME.border}`,
-                  borderTop: `4px solid ${THEME.rose}`,
-                  borderRadius: 14,
+                  borderTop: `5px solid ${THEME.rose}`,
+                  borderRadius: 3,
+                  clipPath: TV_PANEL_CLIP,
                   padding: '12px 20px',
                   opacity: focusPros ? 0.52 : 1,
                 }}
@@ -1769,8 +1815,9 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 overflow: 'hidden',
                 background: focusPros ? THEME.bgCardElevated : THEME.bgCard,
                 border: `1.5px solid ${focusPros ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
-                borderTop: `5px solid ${THEME.emerald}`,
-                borderRadius: 16,
+                borderTop: `6px solid ${THEME.emerald}`,
+                borderRadius: 3,
+                clipPath: TV_PANEL_CLIP,
                 padding: '26px 30px',
                 opacity: focusCons ? 0.42 : 1,
                 filter: focusCons ? 'blur(2px)' : 'none',
@@ -1826,8 +1873,9 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 overflow: 'hidden',
                 background: focusCons ? THEME.bgCardElevated : THEME.bgCard,
                 border: `1.5px solid ${focusCons ? 'rgba(251, 113, 133, 0.55)' : THEME.border}`,
-                borderTop: `5px solid ${THEME.rose}`,
-                borderRadius: 16,
+                borderTop: `6px solid ${THEME.rose}`,
+                borderRadius: 3,
+                clipPath: TV_PANEL_CLIP,
                 padding: '26px 30px',
                 opacity: focusPros ? 0.54 : 1,
                 transform: `scale(${focusCons ? 1.02 : focusPros ? 0.985 : 1})`,
@@ -1940,10 +1988,12 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
-            background: THEME.bgCard,
-            border: `1.5px solid ${THEME.borderStrong}`,
-            borderTop: `5px solid ${THEME.accent}`,
-            borderRadius: 22,
+            background:
+              'linear-gradient(180deg, rgba(22, 34, 58, 0.96) 0%, rgba(12, 19, 34, 0.98) 100%)',
+            border: `2px solid ${THEME.accentBorder}`,
+            borderTop: `6px solid ${THEME.accent}`,
+            borderRadius: 3,
+            clipPath: TV_PANEL_CLIP,
             padding: '54px 74px',
             width: '100%',
             maxWidth: 1680,
@@ -1954,7 +2004,7 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
             justifyContent: 'center',
             alignItems: 'center',
             textAlign: 'center',
-            boxShadow: '0 24px 60px rgba(0, 0, 0, 0.56)',
+            boxShadow: '10px 10px 0 rgba(0, 0, 0, 0.65), 0 24px 60px rgba(0, 0, 0, 0.56)',
           }}
         >
           <div style={{marginBottom: 28}}>
@@ -1995,17 +2045,17 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
           <div
             style={{
               display: 'inline-block',
-              background: THEME.accent,
-              color: '#121316',
+              background: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 55%, #D97706 100%)',
+              color: '#080C16',
               fontSize: 38,
-              fontWeight: 800,
-              padding: '22px 54px',
-              borderRadius: 14,
-              transform: `scale(${ctaPulse})`,
-              boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
+              fontWeight: 900,
+              padding: '20px 58px',
+              border: '3px solid #080C16',
+              transform: `scale(${ctaPulse}) skewX(-10deg)`,
+              boxShadow: '7px 7px 0 rgba(0, 0, 0, 0.78), 0 14px 32px rgba(0, 0, 0, 0.5)',
             }}
           >
-            {closing.cta}
+            <span style={{transform: 'skewX(10deg)', display: 'inline-block'}}>{closing.cta}</span>
           </div>
         </div>
       </SceneBox>
