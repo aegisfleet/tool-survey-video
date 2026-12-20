@@ -1,6 +1,5 @@
 import type React from 'react';
 import {Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
-import {THEME} from '../theme';
 import {computeLineTimings} from '../timing';
 import {type CharacterProfile, type DialogueLine, resolveCharacterAvatar} from '../types';
 import {computeSquashStretch, KineticSubtitleText} from './MotionEffects';
@@ -33,9 +32,9 @@ export const CharacterStage: React.FC<{
   const speaking = activeLine?.speaker ?? 'lead';
   const isRightSpeaker = speaking === 'junior';
   const activeProfile = speaking === 'lead' ? lead : junior;
-  // Studio Minimal speaker indicator: Amber Gold for lead (left), crisp Silver-Zinc for junior (right)
-  const speakerAccent = speaking === 'lead' ? THEME.accent : '#38BDF8';
-  const speakerBadgeText = '#121316';
+  // Pattern 2 matched speaker colors: Golden Yellow for 白石美咲, Sky Blue for 高橋翔太
+  const speakerAccent = speaking === 'lead' ? '#FFD60A' : '#38BDF8';
+  const speakerBadgeText = '#0B111E';
 
   const leadAvatar = resolveCharacterAvatar(
     lead,
@@ -45,7 +44,6 @@ export const CharacterStage: React.FC<{
     junior,
     speaking === 'junior' ? activeLine?.emotion : 'normal',
   );
-  // Active speaker bounces briskly; listener breathes & nods subtly so the stage feels alive
   const idleBreath = Math.sin(frame * 0.08) * 1.8;
   const idleNodDeg = Math.sin(frame * 0.09) * 0.85;
   const expressiveEmotion =
@@ -77,22 +75,21 @@ export const CharacterStage: React.FC<{
         left: 0,
         right: 0,
         bottom: 0,
-        height: 288,
+        height: 296,
         pointerEvents: 'none',
         opacity: barOpacity,
       }}
     >
-      {/* Subtle studio floor separator band matching Stitch bottom safe zone */}
+      {/* Soft bottom vignette only (no flat opaque SaaS footer bar or 1px borderTop) */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           bottom: 0,
-          height: 212,
+          height: 220,
           background:
-            'linear-gradient(180deg, rgba(13, 14, 18, 0.72) 0%, rgba(13, 14, 18, 0.96) 100%)',
-          borderTop: `1px solid ${THEME.border}`,
+            'linear-gradient(180deg, rgba(9, 14, 24, 0) 0%, rgba(9, 14, 24, 0.72) 55%, rgba(9, 14, 24, 0.94) 100%)',
         }}
       />
 
@@ -104,18 +101,18 @@ export const CharacterStage: React.FC<{
               position: 'absolute',
               left: 10,
               bottom: 0,
-              width: 262,
-              height: 266,
+              width: 268,
+              height: 274,
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'center',
-              transform: `translateY(${bobLead.toFixed(2)}px) rotate(${rotLead.toFixed(2)}deg) scaleX(${((speaking === 'lead' ? 1.03 : 0.96) * ssLead.scaleX).toFixed(3)}) scaleY(${((speaking === 'lead' ? 1.03 : 0.96) * ssLead.scaleY).toFixed(3)})`,
+              transform: `translateY(${bobLead.toFixed(2)}px) rotate(${rotLead.toFixed(2)}deg) scaleX(${((speaking === 'lead' ? 1.04 : 0.95) * ssLead.scaleX).toFixed(3)}) scaleY(${((speaking === 'lead' ? 1.04 : 0.95) * ssLead.scaleY).toFixed(3)})`,
               transformOrigin: 'bottom center',
               opacity: speaking === 'lead' ? 1 : 0.68,
               filter:
                 speaking === 'lead'
-                  ? 'drop-shadow(0 10px 24px rgba(0, 0, 0, 0.65))'
-                  : 'brightness(0.78)',
+                  ? 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.55)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7))'
+                  : 'brightness(0.74)',
             }}
           >
             <Img
@@ -135,18 +132,18 @@ export const CharacterStage: React.FC<{
               position: 'absolute',
               right: 10,
               bottom: 0,
-              width: 268,
-              height: 254,
+              width: 274,
+              height: 262,
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'center',
-              transform: `translateY(${bobJunior.toFixed(2)}px) rotate(${rotJunior.toFixed(2)}deg) scaleX(${((speaking === 'junior' ? 1.03 : 0.96) * ssJunior.scaleX).toFixed(3)}) scaleY(${((speaking === 'junior' ? 1.03 : 0.96) * ssJunior.scaleY).toFixed(3)})`,
+              transform: `translateY(${bobJunior.toFixed(2)}px) rotate(${rotJunior.toFixed(2)}deg) scaleX(${((speaking === 'junior' ? 1.04 : 0.95) * ssJunior.scaleX).toFixed(3)}) scaleY(${((speaking === 'junior' ? 1.04 : 0.95) * ssJunior.scaleY).toFixed(3)})`,
               transformOrigin: 'bottom center',
               opacity: speaking === 'junior' ? 1 : 0.68,
               filter:
                 speaking === 'junior'
-                  ? 'drop-shadow(0 10px 24px rgba(0, 0, 0, 0.65))'
-                  : 'brightness(0.78)',
+                  ? 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.55)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7))'
+                  : 'brightness(0.74)',
             }}
           >
             <Img
@@ -162,73 +159,85 @@ export const CharacterStage: React.FC<{
         </>
       ) : null}
 
-      {/* Center Subtitle Dialogue Box (Accent bar & name aligned to active speaker side) */}
+      {/* Broadcast-Style Dark TV / YouTube Telop Box */}
       {activeLine ? (
         <div
           style={{
             position: 'absolute',
-            left: hideAvatars ? 120 : 276,
-            right: hideAvatars ? 120 : 276,
-            bottom: 18,
-            minHeight: 170,
-            borderRadius: 16,
-            background: THEME.bgPanel,
-            border: `1.5px solid ${THEME.borderStrong}`,
-            borderLeft: isRightSpeaker
-              ? `1.5px solid ${THEME.borderStrong}`
-              : `6px solid ${speakerAccent}`,
-            borderRight: isRightSpeaker
-              ? `6px solid ${speakerAccent}`
-              : `1.5px solid ${THEME.borderStrong}`,
-            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.52)',
-            padding: '16px 28px 18px',
+            left: hideAvatars ? 120 : 282,
+            right: hideAvatars ? 120 : 282,
+            bottom: 20,
+            minHeight: 162,
+            borderRadius: 18,
+            background:
+              'linear-gradient(180deg, rgba(16, 25, 42, 0.96) 0%, rgba(10, 15, 28, 0.98) 100%)',
+            border: `3px solid ${speakerAccent}`,
+            boxShadow: `0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(0, 0, 0, 0.85)`,
+            padding: '28px 30px 18px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
-            gap: 8,
           }}
         >
+          {/* Floating TV-style Speaker Nameplate overlapping top border */}
           <div
             style={{
-              display: 'flex',
+              position: 'absolute',
+              top: -22,
+              left: isRightSpeaker ? undefined : 24,
+              right: isRightSpeaker ? 24 : undefined,
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'flex-start',
               flexDirection: isRightSpeaker ? 'row-reverse' : 'row',
-              gap: 14,
+              gap: 10,
             }}
           >
             <span
               style={{
                 backgroundColor: speakerAccent,
                 color: speakerBadgeText,
-                fontSize: 24,
-                fontWeight: 800,
+                border: '2.5px solid #0B111E',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.55)',
+                fontSize: 23,
+                fontWeight: 900,
                 padding: '3px 18px',
-                borderRadius: 8,
+                borderRadius: 10,
                 letterSpacing: '0.04em',
               }}
             >
               {activeProfile.name}
             </span>
-            <span style={{color: THEME.textSecondary, fontSize: 21, fontWeight: 700}}>
+            <span
+              style={{
+                backgroundColor: '#0B111E',
+                color: '#E2E8F0',
+                border: `1.5px solid ${speakerAccent}`,
+                fontSize: 18,
+                fontWeight: 800,
+                padding: '3px 12px',
+                borderRadius: 8,
+              }}
+            >
               {activeProfile.roleLabel}
             </span>
           </div>
+
           <div
             style={{
-              color: THEME.textPrimary,
-              fontSize: 41,
-              fontWeight: 700,
+              color: '#FFFFFF',
+              fontSize: 42,
+              fontWeight: 800,
               lineHeight: 1.32,
-              letterSpacing: '0.01em',
+              letterSpacing: '0.015em',
+              textShadow: '0 2px 6px rgba(0, 0, 0, 0.85)',
             }}
           >
             <KineticSubtitleText
               text={activeLine.text}
               localFrame={frame}
               lineStartFrame={activeStartFrame}
-              accentColor={THEME.accent}
-              baseColor={THEME.textPrimary}
+              accentColor="#FFD60A"
+              baseColor="#FFFFFF"
             />
           </div>
         </div>

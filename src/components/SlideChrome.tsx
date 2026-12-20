@@ -3,16 +3,6 @@ import {useCurrentFrame, useVideoConfig} from 'remotion';
 import {resolveThemeAccent, THEME, type ThemePreset} from '../theme';
 import type {ChapterTiming} from '../types';
 
-const CHAPTER_EN: Record<string, string> = {
-  intro: 'CAST',
-  hook: 'OVERVIEW',
-  problem: 'PROBLEM → SOLUTION',
-  features: 'CORE FEATURES',
-  quickstart: 'QUICKSTART',
-  evaluation: 'PROS & CAVEATS',
-  closing: 'SUMMARY',
-};
-
 export const SlideChrome: React.FC<{
   toolName: string;
   category: string;
@@ -20,16 +10,15 @@ export const SlideChrome: React.FC<{
   chapters: ChapterTiming[];
   activeIndex: number;
   themePreset?: ThemePreset;
-}> = ({toolName, category, badgeText, chapters, activeIndex, themePreset}) => {
+}> = ({toolName, badgeText, chapters, activeIndex, themePreset}) => {
   const palette = resolveThemeAccent(themePreset);
   const frame = useCurrentFrame();
   const {durationInFrames} = useVideoConfig();
   const current = chapters[activeIndex];
-  // Smooth continuous frame-by-frame playback progress across the full video
   const progressPct =
     durationInFrames > 1 ? Math.min(100, Math.max(0, (frame / (durationInFrames - 1)) * 100)) : 0;
   const chapterCode = String(activeIndex + 1).padStart(2, '0');
-  const chapterTag = (current && CHAPTER_EN[current.id]) || current?.label || 'SLIDE';
+  const chapterTitle = current?.label || '解説';
 
   return (
     <div
@@ -38,133 +27,130 @@ export const SlideChrome: React.FC<{
         top: 0,
         left: 0,
         right: 0,
-        height: 88,
-        padding: '0 48px',
+        height: 92,
+        padding: '18px 44px 0',
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'space-between',
-        background: palette.chromeBg,
-        borderBottom: `1px solid ${THEME.border}`,
+        pointerEvents: 'none',
       }}
     >
-      {/* Top 3px Amber Gold continuous progress hairline */}
+      {/* Top 4px subtle golden progress bar */}
       <div
         style={{
           position: 'absolute',
           top: 0,
           left: 0,
           right: 0,
-          height: 3,
-          background: THEME.border,
+          height: 4,
+          background: 'rgba(255, 255, 255, 0.08)',
         }}
       >
         <div
           style={{
             width: `${progressPct.toFixed(3)}%`,
             height: '100%',
-            background: palette.accent,
+            background: '#FFD60A',
           }}
         />
       </div>
 
-      {/* Left: Monospace Chapter Pill + Category */}
-      <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 10,
-            background: palette.accentSoft,
-            border: `1.5px solid ${palette.accentBorder}`,
-            color: palette.accentText,
-            fontFamily: THEME.monoFamily,
-            fontWeight: 700,
-            fontSize: 22,
-            padding: '7px 18px',
-            borderRadius: 999,
-            letterSpacing: '0.06em',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <span
-            style={{
-              width: 9,
-              height: 9,
-              borderRadius: 999,
-              background: palette.accent,
-              flexShrink: 0,
-            }}
-          />
-          {chapterCode} / {chapterTag}
-        </div>
-        <span
-          style={{
-            color: THEME.textSecondary,
-            fontSize: 22,
-            fontWeight: 600,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {category}
-        </span>
-      </div>
-
-      {/* Center: Compact Minimal Chapter Stepper */}
-      <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-        {chapters.map((ch, idx) => {
-          const active = idx === activeIndex;
-          const done = idx < activeIndex;
-          return (
-            <div
-              key={ch.id}
-              style={{
-                padding: active ? '6px 18px' : '6px 13px',
-                borderRadius: 999,
-                fontSize: active ? 21 : 19,
-                fontFamily: active ? THEME.fontFamily : THEME.monoFamily,
-                fontWeight: 700,
-                background: active
-                  ? THEME.bgCardElevated
-                  : done
-                    ? palette.accentSoft
-                    : 'transparent',
-                color: active ? THEME.textPrimary : done ? palette.accentText : THEME.textMuted,
-                border: active
-                  ? `1.5px solid ${palette.accent}`
-                  : `1px solid ${done ? palette.accentBorder : THEME.border}`,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {active ? `${idx + 1}. ${ch.label}` : `${idx + 1}`}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Right: Monospace Tool & License Pill */}
+      {/* Left: Japanese TV / YouTube Broadcast Corner Zabuton (No English Monospace Web Pill) */}
       <div
         style={{
-          display: 'flex',
+          display: 'inline-flex',
+          alignItems: 'stretch',
+          borderRadius: 12,
+          overflow: 'hidden',
+          border: '2.5px solid #FFD60A',
+          boxShadow: '0 6px 20px rgba(0, 0, 0, 0.55)',
+          background: '#0B111E',
+        }}
+      >
+        <div
+          style={{
+            background: '#FFD60A',
+            color: '#0B111E',
+            fontFamily: THEME.fontFamily,
+            fontWeight: 900,
+            fontSize: 25,
+            padding: '7px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            letterSpacing: '0.02em',
+          }}
+        >
+          {chapterCode}
+        </div>
+        <div
+          style={{
+            background: 'linear-gradient(180deg, #162238 0%, #0D1526 100%)',
+            color: '#FFFFFF',
+            fontFamily: THEME.fontFamily,
+            fontWeight: 900,
+            fontSize: 25,
+            padding: '7px 24px',
+            display: 'flex',
+            alignItems: 'center',
+            letterSpacing: '0.04em',
+            whiteSpace: 'nowrap',
+            textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+          }}
+        >
+          {chapterTitle}
+        </div>
+      </div>
+
+      {/* Right: Clean Broadcast Program Bug (replaces SaaS navbar badge) */}
+      <div
+        style={{
+          display: 'inline-flex',
           alignItems: 'center',
           gap: 10,
-          background: THEME.bgPanel,
-          border: `1px solid ${THEME.border}`,
-          padding: '7px 20px',
-          borderRadius: 10,
-          fontFamily: THEME.monoFamily,
+          background: 'rgba(11, 17, 30, 0.84)',
+          border: '2px solid rgba(255, 255, 255, 0.22)',
+          boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
+          padding: '7px 18px',
+          borderRadius: 12,
         }}
       >
         <span
-          style={{color: THEME.textPrimary, fontSize: 22, fontWeight: 700, whiteSpace: 'nowrap'}}
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: 999,
+            background: palette.accent,
+            boxShadow: `0 0 8px ${palette.accent}`,
+            flexShrink: 0,
+          }}
+        />
+        <span
+          style={{
+            color: '#F8FAFC',
+            fontSize: 22,
+            fontWeight: 900,
+            whiteSpace: 'nowrap',
+            letterSpacing: '0.02em',
+          }}
         >
           {toolName}
         </span>
-        <span style={{color: THEME.textMuted, fontSize: 20}}>·</span>
-        <span
-          style={{color: THEME.emeraldText, fontSize: 21, fontWeight: 700, whiteSpace: 'nowrap'}}
-        >
-          {badgeText}
-        </span>
+        {badgeText ? (
+          <span
+            style={{
+              background: 'rgba(255, 214, 10, 0.16)',
+              color: '#FDE047',
+              border: '1px solid rgba(255, 214, 10, 0.5)',
+              borderRadius: 6,
+              padding: '2px 10px',
+              fontSize: 16,
+              fontWeight: 800,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {badgeText}
+          </span>
+        ) : null}
       </div>
     </div>
   );

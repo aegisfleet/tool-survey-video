@@ -61,23 +61,23 @@ const FONT = '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-ser
 const MONO = '"JetBrains Mono", "Fira Code", ui-monospace, monospace';
 
 const S = {
-  bg: '#121316',
-  surface: '#1B1D23',
-  surfaceHigh: '#22252E',
-  border: '#2E323D',
-  borderBright: '#3F4554',
-  text: '#F3F4F6',
-  textSub: '#C5CAD6',
-  textMuted: '#8B92A5',
-  accent: '#F59E0B',
-  accentSoft: 'rgba(245, 158, 11, 0.14)',
-  accentBorder: 'rgba(245, 158, 11, 0.55)',
+  bg: '#0F1624',
+  surface: '#172133',
+  surfaceHigh: '#1F2C44',
+  border: '#2A3A55',
+  borderBright: '#475D82',
+  text: '#F8FAFC',
+  textSub: '#CBD5E1',
+  textMuted: '#94A3B8',
+  accent: '#FFD60A',
+  accentSoft: 'rgba(255, 214, 10, 0.14)',
+  accentBorder: 'rgba(255, 214, 10, 0.65)',
   ok: '#34D399',
-  okSoft: 'rgba(52, 211, 153, 0.12)',
-  okBorder: 'rgba(52, 211, 153, 0.45)',
-  ng: '#F87171',
-  ngSoft: 'rgba(248, 113, 113, 0.12)',
-  ngBorder: 'rgba(248, 113, 113, 0.45)',
+  okSoft: 'rgba(52, 211, 153, 0.14)',
+  okBorder: 'rgba(52, 211, 153, 0.5)',
+  ng: '#FB7185',
+  ngSoft: 'rgba(251, 113, 133, 0.14)',
+  ngBorder: 'rgba(251, 113, 133, 0.5)',
   cyan: '#38BDF8',
 };
 
@@ -141,12 +141,20 @@ const ShortsBackdrop: React.FC<{omniVideo?: string; omniVideoDurationSec?: numbe
           />
         </>
       ) : (
-        <AbsoluteFill
-          style={{
-            background:
-              'radial-gradient(circle at 50% 18%, rgba(245,158,11,0.10) 0%, rgba(18,19,22,0) 52%), linear-gradient(180deg, #14161B 0%, #121316 65%, #0D0E11 100%)',
-          }}
-        />
+        <>
+          <AbsoluteFill
+            style={{
+              background:
+                'radial-gradient(ellipse at 32% 16%, rgba(255,214,10,0.18) 0%, rgba(15,22,36,0) 50%), radial-gradient(ellipse at 76% 78%, rgba(56,189,248,0.14) 0%, rgba(15,22,36,0) 48%), linear-gradient(180deg, #131D30 0%, #0F1624 62%, #090E18 100%)',
+            }}
+          />
+          <AbsoluteFill
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(135deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 2px, transparent 2px, transparent 22px)',
+            }}
+          />
+        </>
       )}
     </AbsoluteFill>
   );
@@ -173,37 +181,58 @@ const ShortsHeader: React.FC<{
   >
     <div
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: 'rgba(27, 29, 35, 0.92)',
-        border: `1.5px solid ${S.accentBorder}`,
-        borderRadius: 999,
-        padding: '10px 22px',
+        display: 'inline-flex',
+        alignItems: 'stretch',
+        borderRadius: 12,
+        overflow: 'hidden',
+        border: '2.5px solid #FFD60A',
+        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.5)',
+        backgroundColor: '#0B111E',
       }}
     >
-      <span style={{width: 10, height: 10, borderRadius: '50%', backgroundColor: S.accent}} />
-      <span style={{fontSize: 22, fontWeight: 800, color: S.accent, letterSpacing: '0.06em'}}>
+      <div
+        style={{
+          backgroundColor: '#FFD60A',
+          color: '#0B111E',
+          fontSize: 22,
+          fontWeight: 900,
+          padding: '8px 14px',
+          display: 'flex',
+          alignItems: 'center',
+          letterSpacing: '0.02em',
+        }}
+      >
         {stepNum}
-      </span>
-      <span style={{fontSize: 22, fontWeight: 700, color: S.text}}>{stepLabel}</span>
+      </div>
+      <div
+        style={{
+          background: 'linear-gradient(180deg, #162238 0%, #0D1526 100%)',
+          color: '#FFFFFF',
+          fontSize: 22,
+          fontWeight: 900,
+          padding: '8px 18px',
+          display: 'flex',
+          alignItems: 'center',
+          letterSpacing: '0.03em',
+        }}
+      >
+        {stepLabel}
+      </div>
     </div>
     <div
       style={{
         display: 'flex',
         alignItems: 'center',
         gap: 10,
-        backgroundColor: 'rgba(27, 29, 35, 0.92)',
-        border: `1.5px solid ${S.border}`,
-        borderRadius: 999,
-        padding: '10px 20px',
+        backgroundColor: 'rgba(11, 17, 30, 0.86)',
+        border: '2px solid rgba(255, 255, 255, 0.22)',
+        boxShadow: '0 6px 16px rgba(0, 0, 0, 0.45)',
+        borderRadius: 12,
+        padding: '8px 16px',
       }}
     >
-      <span style={{fontSize: 22, fontWeight: 800, color: S.text}}>{meta.toolName}</span>
-      {meta.isOss && <span style={{fontSize: 18, fontWeight: 800, color: S.ok}}>OSS</span>}
-      {meta.startingPrice && (
-        <span style={{fontSize: 18, fontWeight: 700, color: S.textSub}}>{meta.startingPrice}</span>
-      )}
+      <span style={{fontSize: 21, fontWeight: 900, color: S.text}}>{meta.toolName}</span>
+      {meta.isOss && <span style={{fontSize: 17, fontWeight: 800, color: S.ok}}>OSS</span>}
     </div>
   </div>
 );
@@ -299,41 +328,70 @@ const ShortsDialogueDock: React.FC<{
         </div>
       </div>
 
-      {/* Subtitle card */}
+      {/* Broadcast-Style Dark TV / YouTube Telop Card */}
       {activeLine && (
         <div
           style={{
-            backgroundColor: 'rgba(18, 20, 26, 0.95)',
-            border: `2px solid ${accentColor}`,
-            borderLeft: `10px solid ${accentColor}`,
-            borderRadius: 20,
-            padding: '20px 26px',
-            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
+            position: 'relative',
+            marginTop: 14,
+            background:
+              'linear-gradient(180deg, rgba(16, 25, 42, 0.96) 0%, rgba(10, 15, 28, 0.98) 100%)',
+            border: `3px solid ${accentColor}`,
+            borderRadius: 18,
+            padding: '28px 26px 20px',
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(0, 0, 0, 0.85)',
             transform: `translateY(${interpolate(pop, [0, 1], [10, 0])}px)`,
           }}
         >
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10}}>
+          <div
+            style={{
+              position: 'absolute',
+              top: -21,
+              left: isLead ? 22 : undefined,
+              right: isLead ? undefined : 22,
+              display: 'inline-flex',
+              alignItems: 'center',
+              flexDirection: isLead ? 'row' : 'row-reverse',
+              gap: 10,
+            }}
+          >
             <span
               style={{
                 backgroundColor: accentColor,
-                color: '#111216',
+                color: '#0B111E',
+                border: '2.5px solid #0B111E',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.55)',
                 fontSize: 21,
                 fontWeight: 900,
-                padding: '3px 14px',
-                borderRadius: 8,
+                padding: '3px 16px',
+                borderRadius: 10,
+                letterSpacing: '0.03em',
               }}
             >
               {ch.name}
             </span>
-            <span style={{fontSize: 20, fontWeight: 600, color: S.textMuted}}>{ch.roleLabel}</span>
+            <span
+              style={{
+                backgroundColor: '#0B111E',
+                color: '#E2E8F0',
+                border: `1.5px solid ${accentColor}`,
+                fontSize: 17,
+                fontWeight: 800,
+                padding: '3px 11px',
+                borderRadius: 8,
+              }}
+            >
+              {ch.roleLabel}
+            </span>
           </div>
           <div
             style={{
-              fontSize: 34,
-              lineHeight: 1.42,
+              fontSize: 35,
+              lineHeight: 1.4,
               fontWeight: 800,
-              color: S.text,
-              letterSpacing: '0.01em',
+              color: '#FFFFFF',
+              letterSpacing: '0.015em',
+              textShadow: '0 2px 6px rgba(0, 0, 0, 0.85)',
             }}
           >
             <KineticSubtitleText
