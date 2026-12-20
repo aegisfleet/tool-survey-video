@@ -62,6 +62,10 @@
 - **ツール固有SVG図解の原則（動画編集UI等の無関係パーツ流用禁止）**: `CodePreviewCard` のデフォルト動画編集タイムライン（`FRAME 0000`・音声レベルメーター・`TSX / GPU / BGM` 3トラック）は動画生成ツール専用。CLI・ネットワーク・セキュリティ・リモートデスクトップ等の非動画ツールでは必ず `previewKind: 'terminal'` を指定するか、`AnimatedRemoteDesktopDemo` / `AnimatedDiffReview` / `AnimatedArchitectureDiagram` のように対象ツールの仕組みを直接描写する専用SVGコンポーネントを作成・接続すること。
 - **見出しディセンダー見切れ・図解ヘッダー重なり防止（必須QA）**: `MaskRevealText` 等のアニメーションラッパーやツール名大見出しは、英字ディセンダー（`g`・`p`・`y`・`q`・`j` 等）が下部で見切れないよう `lineHeight >= 1.15` とアニメーション完了後の `overflow: 'visible'` を維持し、`layeredArchitecture.title` は Shorts コンパクト表示で右側のフェーズバッジと重ならない **18 文字以内** を目安にする（`scripts/validate-props.mjs` が自動警告）。アップロード前のフレーム検品では必ず `02 / OVERVIEW`（Hook）のツール名見出しと Shorts の図解フレームを抽出して文字見切れがないか目視確認すること。
 
+- **ツールスコアの動画内記載禁止（必須）**: 調査レポートの総合スコア（例：`総合84点`）は次回再調査時に変動する可能性があるため、スライド見出し・テロップ・台本・スタンプのいずれにも記載しない（`scripts/validate-props.mjs` が自動エラー検出）。
+- **OSS動画での「クレカ不要」表現禁止（必須）**: `meta.isOss: true` のOSSツール紹介では「クレジット登録不要」「クレカ不要」を強調しない。代わりに Apache-2.0 / MIT などの商用利用条件、または OSS でも API キー課金・GPU 要件・別途辞書配置が必要な注意点がある場合のみ明示する（`scripts/validate-props.mjs` が自動エラー検出）。
+- **文字揺れ禁止 & ミックス頭上余裕（True-Peak `-2.5 dB`）**: H.264/YouTube 圧縮での文字にじみを防ぐため、テキストを含むステージ全体への微細ドリフト（`computeOrganicDrift`）や Rough.js のフレーム再抽選シードは使わない。また音声ノーマライズは `TARGET_TP = -2.5 dB` で頭上余裕を確保し、`volume={1.15}`＋BGM＋SE ミックス時の `-0.1 dB` クリッピングを事前防止する。
+
 ## 4. コード品質・セキュリティ・公開設定
 
 - コード変更時は `npm run lint`（Biome）および `npm run typecheck` の通過を確認し、PR 経由（squash merge）で `main` に反映すること。CI がすべて通過した PR は `npm run pr:merge -- --create --title "..." --body "..."`（または `--pr <番号>`）で CI 通過監視＋自動 squash merge まで 1 コマンドで完了してよい。

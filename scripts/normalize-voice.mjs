@@ -25,7 +25,7 @@ const resolveAudioPath = (p, propsDir) => {
 };
 
 const TARGET_LUFS = -14.0;
-const TARGET_TP = -1.5;
+const TARGET_TP = -2.5;
 const TARGET_LRA = 7.0;
 const VOICE_EXTENSIONS = new Set(['.wav', '.mp3', '.m4a', '.flac', '.ogg']);
 
