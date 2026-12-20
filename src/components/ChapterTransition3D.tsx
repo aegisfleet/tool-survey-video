@@ -16,11 +16,13 @@ type TransitionEngine = {
   dispose: () => void;
 };
 
+const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+
 function createTransitionEngine(
   canvas: HTMLCanvasElement,
   width: number,
   height: number,
-  fps: number,
+  _fps: number,
   accentHex: string,
   secondaryHex: string,
   durationFrames: number,
@@ -36,150 +38,130 @@ function createTransitionEngine(
   renderer.setPixelRatio(1);
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.35;
+  renderer.toneMappingExposure = 1.15;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const baseFov = 46;
-  const camera = new THREE.PerspectiveCamera(baseFov, width / height, 0.1, 60);
-  camera.position.set(0, 0, 6.2);
+  const aspect = width / height;
+  const camera = new THREE.PerspectiveCamera(38, aspect, 0.1, 60);
+  camera.position.set(0, 0, 7.5);
   camera.lookAt(0, 0, 0);
 
-  const primary = new THREE.Color(accentHex);
-  const secondary = new THREE.Color(secondaryHex);
+  const primary = new THREE.Color('#FFD60A');
+  const secondary = new THREE.Color(accentHex || secondaryHex || '#38BDF8');
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 3.0);
-  keyLight.position.set(2, 4, 6);
+  // Crisp TV studio three-point lighting
+  const ambient = new THREE.AmbientLight(0xdbeafe, 0.9);
+  scene.add(ambient);
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.6);
+  keyLight.position.set(4, 5, 7);
   scene.add(keyLight);
 
-  const neonLight = new THREE.PointLight(primary, 8.0, 20);
-  neonLight.position.set(0, 0, 3.5);
-  scene.add(neonLight);
+  const rimLight = new THREE.DirectionalLight(primary, 2.2);
+  rimLight.position.set(-5, -2, 4);
+  scene.add(rimLight);
 
-  // 1. 3D Tunnel Speed-Gate Frames (3 rectangular beveled neon frames rushing past camera)
-  const gateGroup = new THREE.Group();
-  scene.add(gateGroup);
-  const gates: Array<{mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; zStart: number}> = [];
-  const aspect = width / height;
-  for (let i = 0; i < 3; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: i === 1 ? 0xffffff : i === 0 ? primary : secondary,
+  // 1. Overlapping Brushed-Navy Broadcast Louver Panels (Japanese TV Corner Stinger)
+  const PANEL_COUNT = 5;
+  const panelWidth = aspect > 1 ? 2.4 : 1.5;
+  const panelHeight = aspect > 1 ? 7.2 : 9.0;
+  const panelGeo = new THREE.BoxGeometry(panelWidth, panelHeight, 0.12);
+  const trimGeo = new THREE.BoxGeometry(0.06, panelHeight, 0.14);
+
+  const panels: Array<{
+    group: THREE.Group;
+    bodyMat: THREE.MeshStandardMaterial;
+    trimMat: THREE.MeshBasicMaterial;
+    delay: number;
+    z: number;
+  }> = [];
+
+  for (let i = 0; i < PANEL_COUNT; i++) {
+    const group = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: i % 2 === 0 ? 0x0f172a : 0x162238,
+      metalness: 0.72,
+      roughness: 0.24,
       transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+      opacity: 0.94,
     });
-    const geo = new THREE.TorusGeometry(1.55, 0.045, 8, 4);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.z = Math.PI / 4;
-    mesh.scale.set(aspect > 1 ? 1.45 : 0.85, aspect > 1 ? 0.85 : 1.35, 1);
-    gateGroup.add(mesh);
-    gates.push({mesh, mat, zStart: -4.5 - i * 2.2});
+    const body = new THREE.Mesh(panelGeo, bodyMat);
+    group.add(body);
+
+    const trimColor = i === 0 || i === 2 ? primary : i === 1 ? secondary : 0xf8fafc;
+    const trimMat = new THREE.MeshBasicMaterial({
+      color: trimColor,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const trim = new THREE.Mesh(trimGeo, trimMat);
+    trim.position.set(panelWidth * 0.5 + 0.02, 0, 0.01);
+    group.add(trim);
+
+    group.rotation.z = -0.22;
+    scene.add(group);
+    panels.push({
+      group,
+      bodyMat,
+      trimMat,
+      delay: i * 0.055,
+      z: -0.6 + i * 0.22,
+    });
   }
 
-  // 2. Diagonal High-Velocity 3D Neon Energy Slashes sweeping across screen
-  const SLASH_COUNT = 14;
-  const slashGeo = new THREE.BoxGeometry(4.2, 0.09, 0.09);
-  const slashes: Array<{
+  // 2. Clean Horizontal Broadcast Light-Ribbons (3 sleek sweeping studio bars)
+  const ribbons: Array<{
     mesh: THREE.Mesh;
     mat: THREE.MeshBasicMaterial;
     y: number;
     z: number;
-    speed: number;
     delay: number;
   }> = [];
-  for (let i = 0; i < SLASH_COUNT; i++) {
-    const col = i % 3 === 0 ? 0xffffff : i % 2 === 0 ? primary : secondary;
+  const ribbonSpecs = [
+    {y: 1.55, h: 0.06, col: primary, delay: 0.02},
+    {y: 0.0, h: 0.1, col: 0xffffff, delay: 0.06},
+    {y: -1.55, h: 0.06, col: secondary, delay: 0.1},
+  ];
+  for (const spec of ribbonSpecs) {
     const mat = new THREE.MeshBasicMaterial({
-      color: col,
+      color: spec.col,
       transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.9,
       depthWrite: false,
     });
-    const mesh = new THREE.Mesh(slashGeo, mat);
-    const y = (i / (SLASH_COUNT - 1) - 0.5) * 4.6;
-    const z = -1.2 + (i % 4) * 0.65;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(aspect > 1 ? 6.4 : 4.2, spec.h, 0.04), mat);
+    mesh.rotation.z = -0.04;
     scene.add(mesh);
-    slashes.push({mesh, mat, y, z, speed: 1.0 + (i % 4) * 0.25, delay: (i % 3) * 0.04});
-  }
-
-  // 3. 24 Prism Speed Shards zipping past in Z-depth
-  const SHARD_COUNT = 24;
-  const shardGeo = new THREE.OctahedronGeometry(0.14, 0);
-  const shards: Array<{
-    mesh: THREE.Mesh;
-    mat: THREE.MeshStandardMaterial;
-    x: number;
-    y: number;
-    z0: number;
-    rx: number;
-  }> = [];
-  for (let i = 0; i < SHARD_COUNT; i++) {
-    const col = i % 3 === 0 ? 0xffffff : i % 2 === 0 ? primary : secondary;
-    const mat = new THREE.MeshStandardMaterial({
-      color: col,
-      emissive: col,
-      emissiveIntensity: 1.8,
-      metalness: 0.85,
-      roughness: 0.12,
-      transparent: true,
-      opacity: 0.95,
-    });
-    const mesh = new THREE.Mesh(shardGeo, mat);
-    const angle = (i / SHARD_COUNT) * Math.PI * 2;
-    const rad = 1.6 + (i % 4) * 0.75;
-    scene.add(mesh);
-    shards.push({
-      mesh,
-      mat,
-      x: Math.cos(angle) * rad * (aspect > 1 ? 1.35 : 0.85),
-      y: Math.sin(angle) * rad * (aspect > 1 ? 0.85 : 1.25),
-      z0: -5.5 + (i % 5) * 1.1,
-      rx: 3.5 + (i % 5) * 0.9,
-    });
+    ribbons.push({mesh, mat, y: spec.y, z: 0.85, delay: spec.delay});
   }
 
   const renderAt = (frame: number) => {
     const u = Math.max(0, Math.min(1, frame / Math.max(1, durationFrames - 1)));
-    const t = frame / Math.max(1, fps);
-    // Sharp punch envelope: peaks fast around u=0.25, fades cleanly to 0 at u=1
-    const env = Math.sin(u ** 0.72 * Math.PI);
+    const spanX = aspect > 1 ? 12.5 : 7.8;
 
-    // Camera FOV warp & subtle roll punch
-    camera.fov = baseFov + env * 14.0;
-    camera.rotation.z = (1 - u) * env * 0.045;
-    camera.updateProjectionMatrix();
+    // Gentle broadcast dolly sway (restrained, professional — no dizzy FOV warp)
+    camera.position.x = (u - 0.5) * 0.45;
+    camera.lookAt(0, 0, 0);
 
-    // Rush tunnel gates past the camera
-    for (let i = 0; i < gates.length; i++) {
-      const g = gates[i];
-      const z = g.zStart + u * 12.8;
-      g.mesh.position.set(0, 0, z);
-      g.mesh.rotation.z = Math.PI / 4 + u * (i % 2 === 0 ? 0.35 : -0.35);
-      const vis = z < 5.2 ? env * 0.92 : 0;
-      g.mat.opacity = Math.max(0, vis);
+    for (let i = 0; i < panels.length; i++) {
+      const p = panels[i];
+      const localU = Math.max(0, Math.min(1, (u - p.delay) / Math.max(0.1, 1 - p.delay * 1.4)));
+      const eased = easeInOutCubic(localU);
+      const x = -spanX * 0.65 + eased * spanX * 1.3;
+      p.group.position.set(x, 0, p.z);
+      // Clean Venetian-blind broadcast louver flip as panel passes center
+      p.group.rotation.y = (eased - 0.5) * 0.65;
+      const env = Math.sin(localU * Math.PI);
+      p.bodyMat.opacity = Math.min(0.95, env * 1.35);
+      p.trimMat.opacity = Math.min(1.0, env * 1.5);
     }
 
-    // Diagonal speed slashes sweeping left-to-right
-    for (const sl of slashes) {
-      const su = Math.max(0, Math.min(1, (u - sl.delay) / Math.max(0.1, 1 - sl.delay)));
-      const x = -7.5 + su * 15.0 * sl.speed;
-      sl.mesh.position.set(x, sl.y, sl.z);
-      sl.mesh.rotation.set(0, 0, -0.18);
-      sl.mesh.scale.set(0.6 + env * 1.2, 1, 1);
-      sl.mat.opacity = Math.max(0, Math.sin(su * Math.PI) * 0.92);
-    }
-
-    // Z-depth shards flying outward past camera (with near-lens culling)
-    for (const sh of shards) {
-      const z = sh.z0 + u * 11.5;
-      const spread = 1 + u * 0.65;
-      sh.mesh.position.set(sh.x * spread, sh.y * spread, z);
-      sh.mesh.rotation.set(t * sh.rx, t * sh.rx * 0.8, 0);
-      const tooClose = z > 4.2;
-      sh.mesh.scale.setScalar(tooClose ? 0.0001 : 0.7 + env * 0.7);
-      sh.mat.opacity = tooClose ? 0 : env * 0.95;
+    for (const r of ribbons) {
+      const ru = Math.max(0, Math.min(1, (u - r.delay) / Math.max(0.1, 1 - r.delay)));
+      const eased = easeInOutCubic(ru);
+      r.mesh.position.set(-spanX * 0.7 + eased * spanX * 1.4, r.y, r.z);
+      r.mat.opacity = Math.sin(ru * Math.PI) * 0.88;
     }
 
     renderer.render(scene, camera);
@@ -196,7 +178,7 @@ export const ChapterTransition3D: React.FC<ChapterTransition3DProps> = ({
   width,
   height,
   accentHex = '#38BDF8',
-  secondaryHex = '#F59E0B',
+  secondaryHex = '#FFD60A',
   durationFrames = 18,
 }) => {
   const frame = useCurrentFrame();
@@ -249,7 +231,6 @@ export const ChapterTransition3D: React.FC<ChapterTransition3DProps> = ({
         width: '100%',
         height: '100%',
         pointerEvents: 'none',
-        zIndex: 60,
       }}
     />
   );
