@@ -489,7 +489,46 @@ const computeShortsCutInWindow = (
   return {delayFrames, durationFrames};
 };
 
-// Cut-in banner overlay for Shorts
+const SHORTS_CUTIN_TONES = {
+  accent: {
+    metal:
+      'linear-gradient(115deg, #FFF7CC 0%, #FFD60A 24%, #B45309 50%, #FFE66D 76%, #F59E0B 100%)',
+    bg: 'linear-gradient(135deg, rgba(24,38,70,0.97) 0%, rgba(10,16,32,0.99) 100%)',
+    badgeBg: 'linear-gradient(180deg, #FFF3B0 0%, #FFD60A 50%, #D97706 100%)',
+    badgeText: '#080C16',
+    glow: 'rgba(255, 214, 10, 0.52)',
+    subColor: '#FDE68A',
+  },
+  ok: {
+    metal:
+      'linear-gradient(115deg, #D1FAE5 0%, #34D399 24%, #047857 50%, #6EE7B7 76%, #10B981 100%)',
+    bg: 'linear-gradient(135deg, rgba(14,44,40,0.97) 0%, rgba(6,18,16,0.99) 100%)',
+    badgeBg: 'linear-gradient(180deg, #A7F3D0 0%, #34D399 50%, #059669 100%)',
+    badgeText: '#041611',
+    glow: 'rgba(52, 211, 153, 0.52)',
+    subColor: '#A7F3D0',
+  },
+  warning: {
+    metal:
+      'linear-gradient(115deg, #FFE4E6 0%, #FB7185 24%, #9F1239 50%, #FDA4AF 76%, #E11D48 100%)',
+    bg: 'linear-gradient(135deg, rgba(54,18,30,0.97) 0%, rgba(18,6,12,0.99) 100%)',
+    badgeBg: 'linear-gradient(180deg, #FECDD3 0%, #FB7185 50%, #E11D48 100%)',
+    badgeText: '#1A060B',
+    glow: 'rgba(251, 113, 133, 0.55)',
+    subColor: '#FECDD3',
+  },
+  surprise: {
+    metal:
+      'linear-gradient(115deg, #E0F2FE 0%, #38BDF8 24%, #0369A1 50%, #BAE6FD 76%, #0EA5E9 100%)',
+    bg: 'linear-gradient(135deg, rgba(16,38,62,0.97) 0%, rgba(6,14,26,0.99) 100%)',
+    badgeBg: 'linear-gradient(180deg, #E0F2FE 0%, #38BDF8 50%, #0284C7 100%)',
+    badgeText: '#04131E',
+    glow: 'rgba(56, 189, 248, 0.55)',
+    subColor: '#BAE6FD',
+  },
+} as const;
+
+// Commercial Broadcast Studio Cut-in overlay for Shorts
 const ShortsCutIn: React.FC<{
   line: DialogueLine | null;
   localFrame: number;
@@ -501,37 +540,50 @@ const ShortsCutIn: React.FC<{
   if (!line?.cutIn || !win) return null;
   const rel = localFrame - (lineStartFrame + win.delayFrames);
   if (rel < 0 || rel > win.durationFrames) return null;
-  const prog = spring({frame: rel, fps, config: {damping: 14, stiffness: 220}});
-  const fadeStart = Math.max(12, win.durationFrames - 12);
+  const prog = spring({frame: rel, fps, config: {damping: 15, stiffness: 280, mass: 0.65}});
+  const fadeStart = Math.max(10, win.durationFrames - 10);
   const fade = interpolate(rel, [fadeStart, win.durationFrames], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const tone = line.cutIn.tone ?? 'accent';
-  const bg = tone === 'warning' ? S.ng : tone === 'ok' ? S.ok : S.accent;
+  const toneKey = line.cutIn.tone ?? 'accent';
+  const palette = SHORTS_CUTIN_TONES[toneKey];
 
-  const rotX = interpolate(prog, [0, 1], [18, 0]);
+  const rotX = interpolate(prog, [0, 1], [22, 0]);
+  const scale = interpolate(prog, [0, 1], [0.84, 1]);
+  const sheenX = interpolate(rel, [3, 24], [-35, 135], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const holdPct = interpolate(rel, [0, Math.max(1, win.durationFrames - 10)], [100, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const clip =
+    'polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px)';
+
   return (
     <div
       style={{
         position: 'absolute',
-        top: 170,
+        top: 158,
         left: 0,
         right: 0,
-        height: 200,
+        height: 224,
         zIndex: 40,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        padding: '0 36px',
         pointerEvents: 'none',
       }}
     >
       <CutIn3DBurst
         mode="cutin"
-        tone={tone}
+        tone={toneKey}
         fromLeft
         width={1080}
-        height={200}
+        height={224}
         durationFrames={win.durationFrames}
         relativeFrame={rel}
       />
@@ -539,18 +591,110 @@ const ShortsCutIn: React.FC<{
         style={{
           position: 'relative',
           opacity: fade,
-          transform: `perspective(1000px) rotateX(${rotX}deg) scale(${interpolate(prog, [0, 1], [0.85, 1])}) skewX(-10deg)`,
-          backgroundColor: bg,
-          color: '#080C16',
-          border: '3px solid #080C16',
-          fontSize: 31,
-          fontWeight: 900,
-          padding: '12px 34px',
-          boxShadow: '7px 7px 0 rgba(0,0,0,0.82)',
-          letterSpacing: '0.03em',
+          transform: `perspective(1000px) rotateX(${rotX}deg) scale(${scale})`,
+          filter: `drop-shadow(0 16px 30px rgba(0,0,0,0.78)) drop-shadow(0 0 18px ${palette.glow})`,
+          maxWidth: 960,
         }}
       >
-        <span style={{transform: 'skewX(10deg)', display: 'inline-block'}}>{line.cutIn.text}</span>
+        <div style={{padding: 3, background: palette.metal, clipPath: clip}}>
+          <div
+            style={{
+              position: 'relative',
+              background: `repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 8px), ${palette.bg}`,
+              clipPath: clip,
+              padding: '14px 36px 18px 36px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 6,
+              overflow: 'hidden',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -8px 20px rgba(0,0,0,0.52)',
+            }}
+          >
+            {/* Diagonal Specular Sheen */}
+            <div
+              style={{
+                position: 'absolute',
+                top: -30,
+                bottom: -30,
+                left: `${sheenX}%`,
+                width: 110,
+                transform: 'skewX(-28deg)',
+                background:
+                  'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0) 100%)',
+                pointerEvents: 'none',
+              }}
+            />
+            {line.cutIn.badge ? (
+              <span
+                style={{
+                  display: 'inline-block',
+                  background: palette.badgeBg,
+                  color: palette.badgeText,
+                  fontSize: 18,
+                  fontWeight: 900,
+                  padding: '2px 14px',
+                  transform: 'skewX(-12deg)',
+                  border: '1.5px solid rgba(255,255,255,0.65)',
+                  letterSpacing: '0.08em',
+                  boxShadow: '0 3px 10px rgba(0,0,0,0.55)',
+                }}
+              >
+                <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                  {line.cutIn.badge}
+                </span>
+              </span>
+            ) : null}
+            <div
+              style={{
+                fontSize: 34,
+                fontWeight: 900,
+                color: '#FFFFFF',
+                textAlign: 'center',
+                lineHeight: 1.18,
+                letterSpacing: '0.02em',
+                WebkitTextStroke: '4px #060913',
+                paintOrder: 'stroke fill',
+                textShadow: `0 3px 0 rgba(0,0,0,0.92), 0 0 16px ${palette.glow}`,
+              }}
+            >
+              {line.cutIn.text}
+            </div>
+            {line.cutIn.subtext ? (
+              <div
+                style={{
+                  fontSize: 20,
+                  fontWeight: 800,
+                  color: palette.subColor,
+                  textAlign: 'center',
+                  textShadow: '0 2px 6px rgba(0,0,0,0.9)',
+                }}
+              >
+                {line.cutIn.subtext}
+              </div>
+            ) : null}
+            {/* Live Hold Rail */}
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 4,
+                background: 'rgba(255,255,255,0.08)',
+              }}
+            >
+              <div
+                style={{
+                  width: `${holdPct.toFixed(2)}%`,
+                  height: '100%',
+                  background: palette.metal,
+                  boxShadow: `0 0 10px ${palette.glow}`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
