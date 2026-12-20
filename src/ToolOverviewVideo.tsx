@@ -140,17 +140,16 @@ const SceneBox: React.FC<{
     <div
       style={{
         position: 'absolute',
-        top: 84,
+        top: 80,
         left: 56,
         right: 56,
-        bottom: 218,
-        paddingTop: 10,
+        bottom: 264,
         transform: `translateY(${ty}px) scale(${cameraScale})`,
         transformOrigin: 'center center',
         opacity: interpolate(enter, [0, 1], [0, 1]),
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'flex-start',
+        justifyContent: 'center',
       }}
     >
       {children}
@@ -170,15 +169,15 @@ const CharacterIntroCard: React.FC<{
       style={{
         position: 'relative',
         display: 'grid',
-        gridTemplateColumns: '320px 1fr',
+        gridTemplateColumns: '360px 1fr',
         alignItems: 'center',
-        gap: 24,
+        gap: 28,
         background: active ? THEME.bgCardElevated : THEME.bgCard,
         border: `1.5px solid ${active ? roleAccent : THEME.border}`,
         borderTop: `4px solid ${roleAccent}`,
-        borderRadius: 18,
-        padding: '22px 28px 0 18px',
-        height: 486,
+        borderRadius: 20,
+        padding: '28px 34px 0 22px',
+        height: 560,
         overflow: 'hidden',
         boxShadow: active ? '0 22px 54px rgba(0, 0, 0, 0.52)' : '0 12px 30px rgba(0, 0, 0, 0.34)',
         transform: `scale(${active ? 1.015 : 0.985})`,
@@ -197,7 +196,7 @@ const CharacterIntroCard: React.FC<{
           src={staticFile(resolveCharacterAvatar(profile, active ? emotion : 'normal'))}
           style={{
             width: '100%',
-            height: 448,
+            height: 520,
             objectFit: 'contain',
             objectPosition: 'bottom center',
             filter: active ? 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.6))' : 'brightness(0.84)',
@@ -205,7 +204,7 @@ const CharacterIntroCard: React.FC<{
         />
       </div>
 
-      <div style={{display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 24}}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 28}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
           <span
             style={{
@@ -238,7 +237,7 @@ const CharacterIntroCard: React.FC<{
         </div>
 
         <div>
-          <div style={{fontSize: 50, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.12}}>
+          <div style={{fontSize: 54, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.12}}>
             {profile.name}
           </div>
           {profile.reading ? (
@@ -258,7 +257,7 @@ const CharacterIntroCard: React.FC<{
 
         {profile.bio ? (
           <div
-            style={{fontSize: 27, fontWeight: 500, color: THEME.textSecondary, lineHeight: 1.45}}
+            style={{fontSize: 29, fontWeight: 500, color: THEME.textSecondary, lineHeight: 1.48}}
           >
             {profile.bio}
           </div>
@@ -272,8 +271,8 @@ const CharacterIntroCard: React.FC<{
               border: `1px solid ${THEME.border}`,
               borderLeft: `4px solid ${roleAccent}`,
               borderRadius: 10,
-              padding: '12px 18px',
-              fontSize: 24,
+              padding: '14px 20px',
+              fontSize: 26,
               fontWeight: 700,
               color: THEME.textPrimary,
               lineHeight: 1.35,
@@ -313,28 +312,30 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
         dimOpacity={0.62}
       />
       <SceneBox cameraScale={cameraScale}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            justifyContent: 'space-between',
-            marginBottom: 22,
-          }}
-        >
+        {intro.title || intro.subtitle ? (
           <div
             style={{
-              fontSize: 52,
-              fontWeight: 800,
-              color: THEME.textPrimary,
-              letterSpacing: '-0.02em',
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              marginBottom: 22,
             }}
           >
-            {intro.title}
+            <div
+              style={{
+                fontSize: 52,
+                fontWeight: 800,
+                color: THEME.textPrimary,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              {intro.title}
+            </div>
+            <div style={{fontSize: 26, fontWeight: 600, color: THEME.textSecondary}}>
+              {intro.subtitle}
+            </div>
           </div>
-          <div style={{fontSize: 26, fontWeight: 600, color: THEME.textSecondary}}>
-            {intro.subtitle}
-          </div>
-        </div>
+        ) : null}
 
         <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
           <CharacterIntroCard
@@ -1938,10 +1939,16 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
             background: THEME.bgCard,
             border: `1.5px solid ${THEME.borderStrong}`,
             borderTop: `5px solid ${THEME.accent}`,
-            borderRadius: 20,
-            padding: '44px 56px',
-            maxWidth: 1580,
+            borderRadius: 22,
+            padding: '54px 74px',
+            width: '100%',
+            maxWidth: 1680,
+            minHeight: 460,
             margin: '0 auto',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
             textAlign: 'center',
             boxShadow: '0 24px 60px rgba(0, 0, 0, 0.56)',
           }}
@@ -1953,11 +1960,11 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
               border: `1px solid ${THEME.accentBorder}`,
               color: THEME.accentText,
               fontFamily: THEME.monoFamily,
-              fontSize: 24,
+              fontSize: 28,
               fontWeight: 700,
-              padding: '6px 20px',
-              borderRadius: 8,
-              marginBottom: 18,
+              padding: '10px 26px',
+              borderRadius: 10,
+              marginBottom: 28,
               letterSpacing: '0.06em',
             }}
           >
@@ -1966,10 +1973,10 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
           <div
             style={{
               color: THEME.textPrimary,
-              fontSize: 46,
+              fontSize: 52,
               fontWeight: 800,
-              lineHeight: 1.4,
-              marginBottom: 32,
+              lineHeight: 1.42,
+              marginBottom: 44,
             }}
           >
             {closing.summary}
@@ -1979,10 +1986,10 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
               display: 'inline-block',
               background: THEME.accent,
               color: '#121316',
-              fontSize: 34,
+              fontSize: 38,
               fontWeight: 800,
-              padding: '18px 46px',
-              borderRadius: 12,
+              padding: '22px 54px',
+              borderRadius: 14,
               transform: `scale(${ctaPulse})`,
               boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
             }}

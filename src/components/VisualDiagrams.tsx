@@ -1675,7 +1675,7 @@ export const AnimatedArchitectureDiagram: React.FC<{
   const {fps} = useVideoConfig();
 
   const W = compact ? 920 : 1680;
-  const H = compact ? 756 : 488;
+  const H = compact ? 756 : 550;
   const layers = spec.layers.slice(0, 5);
   const step = spec.stepsByLine?.[activeLineIndex] ?? null;
 
