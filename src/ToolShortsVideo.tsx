@@ -390,8 +390,13 @@ const ShortsDialogueDock: React.FC<{
               lineHeight: 1.4,
               fontWeight: 800,
               color: '#FFFFFF',
-              letterSpacing: '0.015em',
-              textShadow: '0 2px 6px rgba(0, 0, 0, 0.85)',
+              letterSpacing: '0.01em',
+              fontFeatureSettings: '"palt" 1',
+              wordBreak: 'auto-phrase',
+              overflowWrap: 'anywhere',
+              WebkitTextStroke: '4px rgba(8, 12, 22, 0.92)',
+              paintOrder: 'stroke fill',
+              textShadow: '0 3px 8px rgba(0, 0, 0, 0.88)',
             }}
           >
             <KineticSubtitleText

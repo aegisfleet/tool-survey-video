@@ -1,3 +1,4 @@
+import {Highlight} from '@remotion/rough-notation';
 import type React from 'react';
 import {
   AbsoluteFill,
@@ -21,6 +22,7 @@ import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
   BurstAccent,
   ChapterSlideIn,
+  computeOrganicDrift,
   DiagonalShapeTransition,
   GlitchEffect,
   MaskRevealText,
@@ -136,6 +138,7 @@ const SceneBox: React.FC<{
   const {fps} = useVideoConfig();
   const enter = spring({frame, fps, config: {damping: 18, stiffness: 180}, durationInFrames: 18});
   const ty = interpolate(enter, [0, 1], [20, 0]);
+  const drift = computeOrganicDrift(frame, 'scene-stage');
   return (
     <div
       style={{
@@ -144,12 +147,13 @@ const SceneBox: React.FC<{
         left: 56,
         right: 56,
         bottom: 264,
-        transform: `translateY(${ty}px) scale(${cameraScale})`,
+        transform: `translate(${drift.dx.toFixed(2)}px, ${(ty + drift.dy).toFixed(2)}px) rotate(${drift.rot.toFixed(3)}deg) scale(${cameraScale})`,
         transformOrigin: 'center center',
         opacity: interpolate(enter, [0, 1], [0, 1]),
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
+        fontFeatureSettings: '"palt" 1',
       }}
     >
       {children}
@@ -1953,22 +1957,29 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
             boxShadow: '0 24px 60px rgba(0, 0, 0, 0.56)',
           }}
         >
-          <div
-            style={{
-              display: 'inline-block',
-              background: THEME.accentSoft,
-              border: `1px solid ${THEME.accentBorder}`,
-              color: THEME.accentText,
-              fontFamily: THEME.monoFamily,
-              fontSize: 28,
-              fontWeight: 700,
-              padding: '10px 26px',
-              borderRadius: 10,
-              marginBottom: 28,
-              letterSpacing: '0.06em',
-            }}
-          >
-            {closing.title}
+          <div style={{marginBottom: 28}}>
+            <Highlight
+              progress={interpolate(frame, [10, 28], [0, 1], {
+                extrapolateLeft: 'clamp',
+                extrapolateRight: 'clamp',
+              })}
+              color="rgba(255, 214, 10, 0.24)"
+              padding={{top: 8, bottom: 8, left: 18, right: 18}}
+              seed={1 + Math.floor(frame / 10)}
+              style={{display: 'inline-block'}}
+            >
+              <span
+                style={{
+                  color: THEME.accentText,
+                  fontFamily: THEME.monoFamily,
+                  fontSize: 30,
+                  fontWeight: 800,
+                  letterSpacing: '0.04em',
+                }}
+              >
+                {closing.title}
+              </span>
+            </Highlight>
           </div>
           <div
             style={{
