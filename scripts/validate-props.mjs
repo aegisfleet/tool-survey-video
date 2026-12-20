@@ -78,6 +78,8 @@ const SPEEDUP_RATIO_CUE_RE = /\d+(?:\.\d+)?\s*倍/;
 const CONCRETE_LATENCY_RE = /(?:\d+(?:\.\d+)?\s*(?:ms|ミリ秒|秒)|RTF)/i;
 const QUICKSTART_JARGON_RE = /(?:最新HEAD|ピン留め|モンキーパッチ|コミットハッシュ|上流パッケージ)/;
 const SHORTS_BOUNDARY_AGREE_RE = /^(?:たしかに[。、]|その通り)/;
+const MUTABLE_SCORE_RE = /(?:総合|評価)\s*\d{1,3}\s*点|スコア\s*[:：]?\s*\d{1,3}/;
+const OSS_NO_CARD_RE = /(?:クレジット(?:カード)?|クレカ).{0,6}不要/;
 
 // Japanese numerals frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん")
 const TTS_MISREAD_NUMERAL_RE =
@@ -695,6 +697,64 @@ export function validateProps(props) {
       errors.push(
         `scenes.${sceneKey}.dialogue excludes all ${dialogue.length} line(s) from Shorts (shortsExclude: true), which causes a silent fallback scene in ToolShortsVideo. Keep at least 1 narrated line for Shorts.`,
       );
+    }
+  }
+
+  // Validate layeredArchitecture.edges is an array when layeredArchitecture is provided
+  if (scenes.features?.layeredArchitecture !== undefined) {
+    const la = scenes.features.layeredArchitecture;
+    if (la && typeof la === 'object' && la.edges !== undefined && !Array.isArray(la.edges)) {
+      errors.push('scenes.features.layeredArchitecture.edges must be an array when provided.');
+    }
+  }
+
+  // Mutable tool score guard: never embed report scores in videos (scores change on future re-surveys)
+  // OSS "no credit card required" guard: skip obvious credit-card filler for OSS tools
+  const textFieldsToCheck = [
+    ['scenes.hook.headline', scenes.hook?.headline],
+    ['scenes.evaluation.title', scenes.evaluation?.title],
+    ['scenes.closing.summary', scenes.closing?.summary],
+    ...(scenes.hook?.highlights ?? []).map((t, i) => [`scenes.hook.highlights[${i}]`, t]),
+    ...(scenes.quickstart?.prerequisites ?? []).map((t, i) => [
+      `scenes.quickstart.prerequisites[${i}]`,
+      t,
+    ]),
+    ...(scenes.evaluation?.pros ?? []).map((t, i) => [`scenes.evaluation.pros[${i}]`, t]),
+    ...(scenes.evaluation?.cons ?? []).map((t, i) => [`scenes.evaluation.cons[${i}]`, t]),
+  ];
+  for (const sceneKey of dialogueScenes) {
+    const dialogue = scenes[sceneKey]?.dialogue;
+    if (!Array.isArray(dialogue)) continue;
+    dialogue.forEach((line, idx) => {
+      if (typeof line?.text === 'string') {
+        textFieldsToCheck.push([`scenes.${sceneKey}.dialogue[${idx}].text`, line.text]);
+      }
+      if (typeof line?.stamp?.bigText === 'string') {
+        textFieldsToCheck.push([
+          `scenes.${sceneKey}.dialogue[${idx}].stamp.bigText`,
+          line.stamp.bigText,
+        ]);
+      }
+      if (typeof line?.cutIn?.text === 'string') {
+        textFieldsToCheck.push([`scenes.${sceneKey}.dialogue[${idx}].cutIn.text`, line.cutIn.text]);
+      }
+    });
+  }
+  for (const [fieldPath, val] of textFieldsToCheck) {
+    if (typeof val !== 'string') continue;
+    const scoreMatch = val.match(MUTABLE_SCORE_RE);
+    if (scoreMatch) {
+      errors.push(
+        `${fieldPath} contains a mutable tool score ("${scoreMatch[0]}"). Do not include survey scores in videos since scores change on future re-surveys.`,
+      );
+    }
+    if (props.meta?.isOss) {
+      const cardMatch = val.match(OSS_NO_CARD_RE);
+      if (cardMatch) {
+        errors.push(
+          `${fieldPath} emphasizes "${cardMatch[0]}" on an OSS tool. Omit credit-card-not-required filler for OSS and highlight real license/setup/cost caveats instead.`,
+        );
+      }
     }
   }
 
