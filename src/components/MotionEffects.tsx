@@ -1,3 +1,5 @@
+import {noise2D} from '@remotion/noise';
+import {Underline} from '@remotion/rough-notation';
 import type React from 'react';
 import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {CheckIcon} from './Icons';
@@ -40,9 +42,13 @@ export const KineticSubtitleText: React.FC<{
           config: {damping: 12, stiffness: 240, mass: 0.7},
         });
         const scale = interpolate(pop, [0, 0.65, 1], [0.94, 1.07, 1.0]);
-        return (
+        const isPrimaryKw = kwIndex === 1;
+        const underlineProgress = interpolate(elapsed - delay, [0, 14], [0, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        const inner = (
           <span
-            key={idx}
             style={{
               display: 'inline-block',
               color: accentColor,
@@ -54,6 +60,26 @@ export const KineticSubtitleText: React.FC<{
             }}
           >
             {part}
+          </span>
+        );
+        if (isPrimaryKw && underlineProgress > 0.02) {
+          return (
+            <Underline
+              key={idx}
+              progress={underlineProgress}
+              color={accentColor}
+              strokeWidth={3.5}
+              padding={{top: 2}}
+              seed={1 + Math.floor(elapsed / 8)}
+              style={{display: 'inline-block'}}
+            >
+              {inner}
+            </Underline>
+          );
+        }
+        return (
+          <span key={idx} style={{display: 'inline-block'}}>
+            {inner}
           </span>
         );
       })}
@@ -236,40 +262,58 @@ export const SparkleOverlay: React.FC = () => {
   );
 };
 
-// Lightweight crisp horizontal slide + amber edge flash for body chapter transitions
+// Push-cut + velocity-smear whip-pan (right-to-left for natural Japanese reading flow)
 export const ChapterSlideIn: React.FC<{
   enabled?: boolean;
   durationFrames?: number;
   children: React.ReactNode;
-}> = ({enabled = true, durationFrames = 8, children}) => {
+}> = ({enabled = true, durationFrames = 10, children}) => {
   const frame = useCurrentFrame();
   if (!enabled || frame >= durationFrames) {
     return <AbsoluteFill>{children}</AbsoluteFill>;
   }
   const raw = Math.max(0, Math.min(1, frame / durationFrames));
   const eased = 1 - (1 - raw) ** 3;
-  const translateX = (1 - eased) * 56;
-  const opacity = interpolate(raw, [0, 0.5, 1], [0.2, 0.92, 1]);
-  const lineOpacity = interpolate(raw, [0, 0.35, 1], [0.85, 0.6, 0]);
+  const translateX = (1 - eased) * 140;
+  // Velocity-proportional horizontal smear (render-cheap WhipPan without heavy blur filter)
+  const smearScaleX = 1 + Math.sin(raw * Math.PI) * 0.12;
+  const punchScale = interpolate(raw, [0, 0.5, 1], [1.045, 1.01, 1]);
+  const opacity = interpolate(raw, [0, 0.35, 1], [0.35, 0.96, 1]);
+  const flashOpacity = interpolate(frame, [0, 1, 3], [0.16, 0.08, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const lineOpacity = interpolate(raw, [0, 0.35, 1], [0.85, 0.55, 0]);
   return (
     <AbsoluteFill>
       <AbsoluteFill
         style={{
-          transform: `translateX(${translateX.toFixed(1)}px)`,
+          transform: `translateX(${translateX.toFixed(1)}px) scaleX(${smearScaleX.toFixed(3)}) scale(${punchScale.toFixed(3)})`,
+          transformOrigin: 'center center',
           opacity,
         }}
       >
         {children}
       </AbsoluteFill>
+      {flashOpacity > 0.005 ? (
+        <AbsoluteFill
+          style={{
+            backgroundColor: '#FFFBEB',
+            opacity: flashOpacity,
+            pointerEvents: 'none',
+            zIndex: 41,
+          }}
+        />
+      ) : null}
       <div
         style={{
           position: 'absolute',
           top: 0,
           bottom: 0,
-          left: `${(eased * 100).toFixed(1)}%`,
+          right: `${(eased * 100).toFixed(1)}%`,
           width: 4,
-          backgroundColor: '#F59E0B',
-          boxShadow: '0 0 18px rgba(245, 158, 11, 0.85)',
+          backgroundColor: '#FFD60A',
+          boxShadow: '0 0 18px rgba(255, 214, 10, 0.85)',
           opacity: lineOpacity,
           pointerEvents: 'none',
           zIndex: 42,
@@ -277,6 +321,14 @@ export const ChapterSlideIn: React.FC<{
       />
     </AbsoluteFill>
   );
+};
+
+// Subtle deterministic organic studio camera drift via @remotion/noise (avoids dead-frozen slides)
+export const computeOrganicDrift = (frame: number, seed = 'stage') => {
+  const dx = noise2D(`${seed}-x`, frame * 0.012, 0) * 2.2;
+  const dy = noise2D(`${seed}-y`, 0, frame * 0.012) * 1.8;
+  const rot = noise2D(`${seed}-r`, frame * 0.009, 1.7) * 0.12;
+  return {dx, dy, rot};
 };
 
 // ---------------------------------------------------------------------------

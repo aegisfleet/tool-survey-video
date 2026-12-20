@@ -23,6 +23,7 @@ import {
   type SeAudioConfig,
 } from '../types';
 import {CutIn3DBurst} from './CutIn3DBurst';
+import {ShineSweep} from './MotionEffects';
 
 const TONE_PALETTE = {
   accent: {
@@ -196,9 +197,13 @@ const CutInBanner: React.FC<{
             <div
               style={{
                 fontSize: 50,
-                fontWeight: 800,
+                fontWeight: 900,
                 color: tone.textColor,
                 lineHeight: 1.15,
+                fontFeatureSettings: '"palt" 1',
+                wordBreak: 'keep-all',
+                WebkitTextStroke: '4px rgba(8, 12, 22, 0.9)',
+                paintOrder: 'stroke fill',
               }}
             >
               {cutIn.text}
@@ -229,23 +234,30 @@ const StampOverlay: React.FC<{
   const {fps} = useVideoConfig();
   const tone = TONE_PALETTE[stamp.tone ?? 'accent'];
 
+  // ImpactTelop grammar: zero-bounce heavy slam (2.35 -> 1) + 4f subtle flash + 8f impact vibration
   const slam = spring({
     frame,
     fps,
-    config: {damping: 13, stiffness: 240},
-    durationInFrames: 11,
+    config: {damping: 14, stiffness: 300, mass: 0.4},
+    durationInFrames: 10,
   });
   const exitFrames = 8;
   const exitProgress = interpolate(
     frame,
-    [Math.max(11, durationFrames - exitFrames), durationFrames],
+    [Math.max(10, durationFrames - exitFrames), durationFrames],
     [0, 1],
     {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
   );
 
-  const scale = interpolate(slam, [0, 1], [1.38, 1]) * interpolate(exitProgress, [0, 1], [1, 0.92]);
-  const rotX = interpolate(slam, [0, 1], [24, 0]);
-  const opacity = interpolate(slam, [0, 0.35, 1], [0, 1, 1]) * (1 - exitProgress);
+  const scale = interpolate(slam, [0, 1], [2.35, 1]) * interpolate(exitProgress, [0, 1], [1, 0.92]);
+  const rotX = interpolate(slam, [0, 1], [16, 0]);
+  const shakeDecay = frame < 8 ? 1 - frame / 8 : 0;
+  const shakeX = Math.sin(frame * 2.8) * 10 * shakeDecay;
+  const flashOpacity = interpolate(frame, [0, 1, 4], [0.22, 0.14, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const opacity = interpolate(slam, [0, 0.3, 1], [0, 1, 1]) * (1 - exitProgress);
   const blurPx = interpolate(opacity, [0, 1], [0, 6]);
 
   return (
@@ -272,10 +284,20 @@ const StampOverlay: React.FC<{
         height={704}
         durationFrames={durationFrames}
       />
+      {flashOpacity > 0.005 ? (
+        <AbsoluteFill
+          style={{
+            backgroundColor: '#FFFBEB',
+            opacity: flashOpacity,
+            pointerEvents: 'none',
+          }}
+        />
+      ) : null}
       <div
         style={{
           position: 'relative',
-          transform: `perspective(1200px) rotateX(${rotX}deg) scale(${scale})`,
+          overflow: 'hidden',
+          transform: `perspective(1200px) translateX(${shakeX.toFixed(1)}px) rotateX(${rotX}deg) scale(${scale})`,
           opacity,
           background: tone.bg,
           border: `2.5px solid ${tone.border}`,
@@ -287,6 +309,7 @@ const StampOverlay: React.FC<{
           maxWidth: 1540,
         }}
       >
+        <ShineSweep active triggerFrame={6} durationFrames={18} />
         {stamp.label ? (
           <div style={{marginBottom: 16}}>
             <span
@@ -307,11 +330,16 @@ const StampOverlay: React.FC<{
         ) : null}
         <div
           style={{
-            fontSize: 90,
-            fontWeight: 800,
+            fontSize: 92,
+            fontWeight: 900,
             color: tone.textColor,
-            lineHeight: 1.12,
-            letterSpacing: '-0.02em',
+            lineHeight: 1.14,
+            letterSpacing: '-0.015em',
+            fontFeatureSettings: '"palt" 1',
+            wordBreak: 'keep-all',
+            WebkitTextStroke: '6px rgba(8, 12, 22, 0.94)',
+            paintOrder: 'stroke fill',
+            textShadow: '0 6px 0 rgba(0, 0, 0, 0.82)',
           }}
         >
           {stamp.bigText}

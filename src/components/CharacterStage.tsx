@@ -227,9 +227,14 @@ export const CharacterStage: React.FC<{
               color: '#FFFFFF',
               fontSize: 42,
               fontWeight: 800,
-              lineHeight: 1.32,
-              letterSpacing: '0.015em',
-              textShadow: '0 2px 6px rgba(0, 0, 0, 0.85)',
+              lineHeight: 1.34,
+              letterSpacing: '0.01em',
+              fontFeatureSettings: '"palt" 1',
+              wordBreak: 'auto-phrase',
+              overflowWrap: 'anywhere',
+              WebkitTextStroke: '5px rgba(8, 12, 22, 0.92)',
+              paintOrder: 'stroke fill',
+              textShadow: '0 3px 8px rgba(0, 0, 0, 0.88)',
             }}
           >
             <KineticSubtitleText
