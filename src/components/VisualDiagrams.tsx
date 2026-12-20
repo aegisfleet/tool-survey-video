@@ -699,7 +699,9 @@ export const KpiStrip: React.FC<{
             key={item.label}
             style={{
               background: THEME.bgCardElevated,
-              border: `1.5px solid ${palette.border}`,
+              borderRight: `1.5px solid ${palette.border}`,
+              borderBottom: `1.5px solid ${palette.border}`,
+              borderLeft: `1.5px solid ${palette.border}`,
               borderTop: `4px solid ${palette.icon}`,
               borderRadius: 14,
               padding: '12px 18px',

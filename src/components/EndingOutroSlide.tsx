@@ -206,7 +206,9 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
           <div
             style={{
               background: THEME.bgCard,
-              border: `1.5px solid ${THEME.borderStrong}`,
+              borderRight: `1.5px solid ${THEME.borderStrong}`,
+              borderBottom: `1.5px solid ${THEME.borderStrong}`,
+              borderLeft: `1.5px solid ${THEME.borderStrong}`,
               borderTop: `4px solid ${THEME.accent}`,
               borderRadius: 18,
               height: 300,
