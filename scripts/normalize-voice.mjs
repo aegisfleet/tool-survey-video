@@ -289,9 +289,16 @@ if (isMain) {
           ? opener.audioSwitchRatio
           : 0.46;
       const switchSec = curDur * switchRatio;
-      if (switchSec > 6.4 || curDur > 15.8) {
-        const neededFactor = Math.max(switchSec / 6.2, curDur / 15.5);
-        const factor = Math.min(1.18, Math.max(1.02, Math.ceil(neededFactor * 1000) / 1000));
+      const openerTempoArg = getArg('opener-tempo');
+      const baseOpenerTempo =
+        openerTempoArg != null
+          ? Math.max(1.0, Math.min(1.18, Number(openerTempoArg) || 1.08))
+          : 1.08;
+      const neededFactor =
+        switchSec > 6.4 || curDur > 15.8 ? Math.max(switchSec / 6.2, curDur / 15.5) : 1.0;
+      const targetFactor = Math.max(baseOpenerTempo, neededFactor);
+      if (targetFactor > 1.005) {
+        const factor = Math.min(1.18, Math.max(1.02, Math.ceil(targetFactor * 1000) / 1000));
         const ext = path.extname(openerPath);
         const tmpPath = `${openerPath}.tempo_tmp${ext}`;
         runFfmpegNormalize(openerPath, [`atempo=${factor.toFixed(3)}`], tmpPath);
