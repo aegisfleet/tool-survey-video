@@ -690,6 +690,26 @@ async function runPairUpload(args) {
       console.log(`  - ${r.kind}: ${r.videoId} | Watch: ${r.watchUrl} | Studio: ${r.studioUrl}`);
     }
   }
+
+  if (!args.dryRun && results.length > 0) {
+    const manifestDir = outDir || (jobs[0]?.video ? path.dirname(jobs[0].video) : '');
+    if (manifestDir) {
+      const manifestName = args.slug ? `${args.slug}-upload-result.json` : 'upload-result.json';
+      const manifestPath = path.join(manifestDir, manifestName);
+      const overviewRes = results.find((r) => r.kind === '16:9 Overview') || null;
+      const shortsRes = results.find((r) => r.kind === '9:16 Shorts') || null;
+      const payload = {
+        slug: args.slug || null,
+        privacy: args.privacy,
+        uploadedAt: new Date().toISOString(),
+        overview: overviewRes,
+        shorts: shortsRes,
+        results,
+      };
+      fs.writeFileSync(manifestPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+      console.log(`[upload-pair] Saved upload manifest: ${manifestPath}`);
+    }
+  }
 }
 
 async function main() {

@@ -13,6 +13,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const resolveAudioPath = (p, propsDir) => {
+  if (path.isAbsolute(p)) return p;
+  const relToProps = path.resolve(propsDir, p);
+  if (fs.existsSync(relToProps)) return relToProps;
+  const relToPublic = path.resolve(REPO_ROOT, 'public', p);
+  if (fs.existsSync(relToPublic)) return relToPublic;
+  return relToProps;
+};
+
 const TARGET_LUFS = -14.0;
 const TARGET_TP = -1.5;
 const TARGET_LRA = 7.0;
@@ -177,7 +188,7 @@ export const normalizeVoiceFile = (
 
 const collectPropsVoiceTargets = (props, propsDir) => {
   const targets = [];
-  const resolveAudio = (p) => (path.isAbsolute(p) ? p : path.resolve(propsDir, p));
+  const resolveAudio = (p) => resolveAudioPath(p, propsDir);
 
   if (props.scenes?.opener?.audioFile) {
     targets.push({
@@ -268,9 +279,7 @@ if (isMain) {
 
     if (autoFitOpener && props.scenes?.opener?.audioFile) {
       const opener = props.scenes.opener;
-      const openerPath = path.isAbsolute(opener.audioFile)
-        ? opener.audioFile
-        : path.resolve(path.dirname(propsAbs), opener.audioFile);
+      const openerPath = resolveAudioPath(opener.audioFile, path.dirname(propsAbs));
       const curDur =
         typeof opener.durationSec === 'number' && Number.isFinite(opener.durationSec)
           ? opener.durationSec
