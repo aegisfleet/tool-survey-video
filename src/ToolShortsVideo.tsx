@@ -256,7 +256,8 @@ const ShortsDialogueDock: React.FC<{
   activeLine: DialogueLine | null;
   localFrame: number;
   lineStartFrame: number;
-}> = ({characters, activeLine, localFrame, lineStartFrame}) => {
+  audioFrames?: number;
+}> = ({characters, activeLine, localFrame, lineStartFrame, audioFrames = 0}) => {
   const {fps} = useVideoConfig();
   const speaker = activeLine?.speaker ?? 'lead';
   const isLead = speaker === 'lead';
@@ -403,18 +404,19 @@ const ShortsDialogueDock: React.FC<{
           </div>
           <div
             style={{
+              position: 'relative',
               width: '100%',
               background:
                 'linear-gradient(180deg, rgba(16, 26, 48, 0.96) 0%, rgba(8, 13, 24, 0.98) 100%)',
               borderTop: `4px solid ${accentColor}`,
-              borderBottom: `3px solid ${accentColor}88`,
+              borderBottom: '3px solid rgba(255, 255, 255, 0.14)',
               borderLeft: isLead
                 ? `7px solid ${accentColor}`
                 : '2px solid rgba(255, 255, 255, 0.16)',
               borderRight: isLead
                 ? '2px solid rgba(255, 255, 255, 0.16)'
                 : `7px solid ${accentColor}`,
-              padding: '18px 24px 18px',
+              padding: '18px 24px 20px',
               boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 12px 32px rgba(0, 0, 0, 0.72)',
             }}
           >
@@ -437,10 +439,32 @@ const ShortsDialogueDock: React.FC<{
                 text={activeLine.text}
                 localFrame={localFrame}
                 lineStartFrame={lineStartFrame}
+                audioFrames={audioFrames}
                 accentColor={S.accent}
                 baseColor={S.text}
               />
             </div>
+            {audioFrames > 0 ? (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 3,
+                  background: 'rgba(255, 255, 255, 0.08)',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${(Math.max(0, Math.min(1, (localFrame - lineStartFrame) / Math.max(1, audioFrames * 0.95))) * 100).toFixed(2)}%`,
+                    height: '100%',
+                    background: accentColor,
+                    boxShadow: `0 0 8px ${accentColor}`,
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       )}
@@ -1896,6 +1920,7 @@ const ShortsChapterView: React.FC<{
             activeLine={activeLine}
             localFrame={localFrame}
             lineStartFrame={lineStart}
+            audioFrames={timings[activeIndex]?.audioFrames ?? 0}
           />
         </MicroShakeContainer>
       </GlitchEffect>

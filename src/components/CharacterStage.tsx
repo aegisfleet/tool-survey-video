@@ -17,13 +17,16 @@ export const CharacterStage: React.FC<{
 
   let activeLine: DialogueLine | null = null;
   let activeStartFrame = 0;
+  let activeAudioFrames = 0;
   if (timings.length > 0) {
     activeLine = timings[timings.length - 1].line;
     activeStartFrame = timings[timings.length - 1].startFrame;
+    activeAudioFrames = timings[timings.length - 1].audioFrames;
     for (const t of timings) {
       if (frame < t.startFrame + t.durationFrames) {
         activeLine = t.line;
         activeStartFrame = t.startFrame;
+        activeAudioFrames = t.audioFrames;
         break;
       }
     }
@@ -227,15 +230,16 @@ export const CharacterStage: React.FC<{
             </div>
           </div>
 
-          {/* Sharp TV Zabuton Band (ZERO rounded corners) */}
+          {/* Sharp TV Zabuton Band (ZERO rounded corners) + Bottom Reading Progress Rail */}
           <div
             style={{
+              position: 'relative',
               width: '100%',
               minHeight: 148,
               background:
                 'linear-gradient(180deg, rgba(16, 26, 48, 0.96) 0%, rgba(8, 13, 24, 0.98) 100%)',
               borderTop: `4px solid ${speakerAccent}`,
-              borderBottom: `3px solid ${speakerAccent}88`,
+              borderBottom: '3px solid rgba(255, 255, 255, 0.14)',
               borderLeft: isRightSpeaker
                 ? '2px solid rgba(255, 255, 255, 0.16)'
                 : `8px solid ${speakerAccent}`,
@@ -243,7 +247,7 @@ export const CharacterStage: React.FC<{
                 ? `8px solid ${speakerAccent}`
                 : '2px solid rgba(255, 255, 255, 0.16)',
               boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 14px 36px rgba(0, 0, 0, 0.75)',
-              padding: '20px 32px 20px',
+              padding: '20px 32px 22px',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
@@ -268,10 +272,33 @@ export const CharacterStage: React.FC<{
                 text={activeLine.text}
                 localFrame={frame}
                 lineStartFrame={activeStartFrame}
+                audioFrames={activeAudioFrames}
                 accentColor="#FFD60A"
                 baseColor="#FFFFFF"
               />
             </div>
+            {/* Live reading progress rail */}
+            {activeAudioFrames > 0 ? (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 3,
+                  background: 'rgba(255, 255, 255, 0.08)',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${(Math.max(0, Math.min(1, elapsedInLine / Math.max(1, activeAudioFrames * 0.95))) * 100).toFixed(2)}%`,
+                    height: '100%',
+                    background: speakerAccent,
+                    boxShadow: `0 0 8px ${speakerAccent}`,
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
