@@ -20,21 +20,63 @@ type ThemeColors = {
   primary: number;
   secondary: number;
   accent: number;
+  emissive: number;
 };
 
 const resolve3DPalette = (preset?: ToolVideoProps['meta']['themePreset']): ThemeColors => {
   if (preset === 'code-emerald') {
-    return {primary: 0x10b981, secondary: 0x38bdf8, accent: 0xffd60a};
+    return {
+      primary: 0x34d399,
+      secondary: 0x38bdf8,
+      accent: 0xfbbf24,
+      emissive: 0x064e3b,
+    };
   }
   if (preset === 'creative-violet') {
-    return {primary: 0xa855f7, secondary: 0x38bdf8, accent: 0xffd60a};
+    return {
+      primary: 0xa78bfa,
+      secondary: 0x38bdf8,
+      accent: 0xf472b6,
+      emissive: 0x3b0764,
+    };
   }
-  return {primary: 0x38bdf8, secondary: 0x34d399, accent: 0xffd60a};
+  return {
+    primary: 0x38bdf8,
+    secondary: 0x34d399,
+    accent: 0xfbbf24,
+    emissive: 0x0c4a6e,
+  };
 };
 
 const smoothstep = (edge0: number, edge1: number, x: number): number => {
   const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(0.0001, edge1 - edge0)));
   return t * t * (3 - 2 * t);
+};
+
+const mulberry32 = (seed: number) => {
+  let state = seed;
+  return () => {
+    state += 0x6d2b79f5;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+type ShardDatum = {
+  radius: number;
+  angle: number;
+  y: number;
+  speed: number;
+  scale: number;
+  bobPhase: number;
+};
+
+type RingBundle = {
+  group: THREE.Group;
+  hairlineMat: THREE.MeshBasicMaterial;
+  nodeMat: THREE.MeshBasicMaterial;
+  okColor: THREE.Color;
 };
 
 type SceneHandle = {
@@ -45,7 +87,7 @@ type SceneHandle = {
 function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x0a1120);
+  envScene.background = new THREE.Color(0x03060f);
 
   const addSoftbox = (
     w: number,
@@ -64,13 +106,13 @@ function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
     envScene.add(mesh);
   };
 
-  // Overhead TV studio ceiling softboxes + warm golden key + cool cyan fill
-  addSoftbox(16, 2.2, 0xffffff, 2.5, [0, 9.5, 2]);
-  addSoftbox(12, 2.0, 0xffd60a, 2.0, [-8, 4, 4]);
-  addSoftbox(10, 6.0, 0x38bdf8, 1.8, [9, 3, 2]);
-  addSoftbox(14, 3.0, 0x1e293b, 0.9, [0, -7, 0]);
+  addSoftbox(14, 1.8, 0xffffff, 2.7, [0, 9.5, 2.5]);
+  addSoftbox(8, 10, 0x38bdf8, 2.1, [-10, 2.5, 3]);
+  addSoftbox(6, 9, 0x34d399, 1.5, [10, 2, -2]);
+  addSoftbox(14, 2.2, 0xfbbf24, 1.8, [0, 1.2, -10]);
+  addSoftbox(16, 16, 0x0f1e3a, 0.65, [0, -8, 0]);
 
-  const rt = pmrem.fromScene(envScene, 0.04);
+  const rt = pmrem.fromScene(envScene, 0.035);
   pmrem.dispose();
   return rt.texture;
 }
@@ -99,227 +141,620 @@ function createOpener3DEngine(
   renderer.setSize(width, height, false);
   renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const bgNg = new THREE.Color(0x160b12);
-  const bgOk = new THREE.Color(0x0b1222);
+  const bgNg = new THREE.Color(0x09040a);
+  const bgOk = new THREE.Color(0x02050c);
   scene.background = bgNg.clone();
-  const fog = new THREE.FogExp2(0x160b12, isShorts ? 0.028 : 0.032);
+  const fog = new THREE.FogExp2(0x09040a, isShorts ? 0.036 : 0.044);
   scene.fog = fog;
 
-  const camera = new THREE.PerspectiveCamera(isShorts ? 42 : 35, width / height, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(isShorts ? 44 : 38, width / height, 0.1, 120);
   const envTex = createStudioEnvironment(renderer);
   scene.environment = envTex;
 
-  // TV Broadcast Studio Lighting Rig
-  scene.add(new THREE.AmbientLight(0xdbeafe, 0.55));
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-  keyLight.position.set(5, 9, 7);
+  // Lights
+  const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.1);
+  keyLight.position.set(5, 9, 6);
   scene.add(keyLight);
 
-  const moodLight = new THREE.PointLight(0xfb7185, 9.0, 26);
-  moodLight.position.set(2.5, 2.4, 4.5);
-  scene.add(moodLight);
+  const rimLeft = new THREE.PointLight(0xfb7185, 14, 24, 1.6);
+  rimLeft.position.set(-5.5, 3.2, 3.5);
+  scene.add(rimLeft);
 
-  const accentLight = new THREE.PointLight(palette.accent, 6.0, 24);
-  accentLight.position.set(-4.5, 3.2, 3.5);
-  scene.add(accentLight);
+  const rimRight = new THREE.PointLight(0xfbbf24, 11, 22, 1.6);
+  rimRight.position.set(5.5, 2.0, -4.5);
+  scene.add(rimRight);
 
-  // Studio Centerpiece Offset (right-center on 16:9 so left headline breathes cleanly)
-  const studioGroup = new THREE.Group();
-  studioGroup.position.set(isShorts ? 0 : 1.75, isShorts ? 0.35 : 0.15, 0);
-  scene.add(studioGroup);
+  const fillBottom = new THREE.PointLight(palette.secondary, 8, 20, 1.6);
+  fillBottom.position.set(0, -1.8, 4.5);
+  scene.add(fillBottom);
 
-  // 1. Glossy Dark TV Studio Floor with Architectural Concentric Broadcast Rings
-  const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x0b1120,
-    metalness: 0.78,
-    roughness: 0.16,
+  // Hero Centerpiece Group (offset right-center on 16:9 so left typography breathes cleanly)
+  const heroGroup = new THREE.Group();
+  heroGroup.position.set(isShorts ? 0 : 1.25, isShorts ? 0.52 : 0.48, 0);
+  scene.add(heroGroup);
+
+  // 1. Custom GLSL Fluid Plasma Nucleus (morphs crimson NG -> gold charge -> cyan/emerald OK)
+  const coreUniforms = {
+    uTime: {value: 0},
+    uPhaseMix: {value: 0}, // 0 = crimson NG, 1 = theme OK
+    uCharge: {value: 0}, // 0..1 interrupt flash surge
+    uPrimary: {value: new THREE.Color(palette.primary)},
+    uSecondary: {value: new THREE.Color(palette.secondary)},
+    uAccent: {value: new THREE.Color(palette.accent)},
+  };
+  const coreMat = new THREE.ShaderMaterial({
+    uniforms: coreUniforms,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uCharge;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying vec3 vWorldPos;
+      varying float vDisp;
+
+      float hash(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+      float noise(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+              mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+              mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+          f.z
+        );
+      }
+      float fbm(vec3 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p = p * 2.05 + vec3(1.7, 9.2, 4.3);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec3 p = position * 1.55 + vec3(uTime * 0.28, -uTime * 0.19, uTime * 0.16);
+        float n = fbm(p);
+        float ridge = 1.0 - abs(n * 2.0 - 1.0);
+        float amp = 0.13 + uCharge * 0.09;
+        float disp = (n - 0.5) * amp + pow(ridge, 3.0) * 0.055;
+        vDisp = ridge;
+        vec3 newPos = position + normal * disp;
+        vec4 mvPos = modelViewMatrix * vec4(newPos, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormal = normalize(normalMatrix * normal);
+        vWorldPos = newPos;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uPhaseMix;
+      uniform float uCharge;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      uniform vec3 uAccent;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying vec3 vWorldPos;
+      varying float vDisp;
+
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(vViewPos);
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+
+        vec3 obsidian = mix(vec3(0.05, 0.012, 0.024), vec3(0.015, 0.028, 0.062), uPhaseMix);
+        float vein = smoothstep(0.66, 0.96, vDisp);
+        float pulse = 0.5 + 0.5 * sin(vWorldPos.y * 7.0 - uTime * 3.2 + vWorldPos.x * 4.0);
+
+        vec3 ngVein = mix(vec3(0.98, 0.32, 0.45), vec3(1.0, 0.68, 0.22), pulse);
+        vec3 okVein = mix(uPrimary, uSecondary, pulse);
+        vec3 activeVein = mix(ngVein, okVein, uPhaseMix);
+
+        vec3 col = obsidian;
+        col += activeVein * vein * (1.45 + uCharge * 1.1);
+        col += uAccent * smoothstep(0.86, 0.99, vDisp) * (0.9 + uCharge * 1.2);
+        col += mix(activeVein, vec3(1.0, 0.97, 0.92), 0.35 + uCharge * 0.45) * fresnel * (1.55 + uCharge * 1.1);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(42, 42), floorMat);
+  const innerCore = new THREE.Mesh(new THREE.SphereGeometry(0.6, 80, 80), coreMat);
+  heroGroup.add(innerCore);
+
+  // 2. Sculpted Iridescent Chrome-Obsidian Neural TorusKnot (emerges & gleams on OK Drop)
+  const knotMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0e1d36,
+    metalness: 0.94,
+    roughness: 0.12,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    iridescence: 0.85,
+    iridescenceIOR: 1.42,
+    emissive: new THREE.Color(0x4c0519),
+    emissiveIntensity: 0.42,
+    envMapIntensity: 2.35,
+  });
+  const neuralKnot = new THREE.Mesh(
+    new THREE.TorusKnotGeometry(0.86, 0.14, 200, 32, 2, 3),
+    knotMat,
+  );
+  heroGroup.add(neuralKnot);
+
+  // 3. NG Tension Containment Cage (visible in Beat 1, shatters/expands outward at dropFrame)
+  const lockCageGeo = new THREE.IcosahedronGeometry(1.56, 1);
+  const lockCageEdges = new THREE.EdgesGeometry(lockCageGeo, 10);
+  const lockCageMat = new THREE.LineBasicMaterial({
+    color: 0xfb7185,
+    transparent: true,
+    opacity: 0.52,
+  });
+  const lockCage = new THREE.LineSegments(lockCageEdges, lockCageMat);
+  heroGroup.add(lockCage);
+
+  // 4. Crystal-Clear Fresnel Optical Containment Shell
+  const shellUniforms = {
+    uPhaseMix: {value: 0},
+    uCharge: {value: 0},
+    uPrimary: {value: new THREE.Color(palette.primary)},
+    uSecondary: {value: new THREE.Color(palette.secondary)},
+  };
+  const shellMat = new THREE.ShaderMaterial({
+    uniforms: shellUniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uPhaseMix;
+      uniform float uCharge;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(vViewPos);
+        float ndotv = max(dot(N, V), 0.0);
+        float rim = pow(1.0 - ndotv, 3.5);
+        float spec = pow(max(dot(reflect(-normalize(vec3(0.4, 0.8, 0.5)), N), V), 0.0), 46.0);
+        vec3 ngCol = vec3(0.98, 0.36, 0.48);
+        vec3 okCol = mix(uPrimary, uSecondary, 0.5 + 0.5 * N.y);
+        vec3 col = mix(ngCol, okCol, uPhaseMix) * rim * (0.88 + uCharge * 0.7) + vec3(0.95, 0.98, 1.0) * spec * 0.72;
+        float alpha = clamp(rim * 0.60 + spec * 0.52, 0.0, 0.8);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const glassShell = new THREE.Mesh(new THREE.SphereGeometry(1.42, 80, 80), shellMat);
+  heroGroup.add(glassShell);
+
+  // 5. 3 Precision Machined Brushed-Titanium Gyroscope Rings with Micro-Ticks
+  const titaniumMat = new THREE.MeshStandardMaterial({
+    color: 0x1c2536,
+    metalness: 0.96,
+    roughness: 0.16,
+    envMapIntensity: 2.3,
+  });
+  const darkTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x0b111e,
+    metalness: 0.9,
+    roughness: 0.25,
+    envMapIntensity: 1.6,
+  });
+  const tickMat = new THREE.MeshStandardMaterial({
+    color: 0x94a3b8,
+    metalness: 0.9,
+    roughness: 0.2,
+  });
+
+  const createPrecisionRing = (
+    radius: number,
+    tube: number,
+    okHex: number,
+    tickCount: number,
+  ): RingBundle => {
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 24, 144), titaniumMat));
+    group.add(
+      new THREE.Mesh(
+        new THREE.TorusGeometry(radius - tube * 1.15, tube * 0.4, 14, 112),
+        darkTrimMat,
+      ),
+    );
+    const hairlineMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xfb7185).multiplyScalar(1.8),
+    });
+    group.add(
+      new THREE.Mesh(
+        new THREE.TorusGeometry(radius + tube * 0.92, tube * 0.16, 10, 112),
+        hairlineMat,
+      ),
+    );
+    const nodeMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xfb7185).multiplyScalar(2.4),
+    });
+    for (let i = 0; i < tickCount; i++) {
+      const a = (i / tickCount) * Math.PI * 2;
+      const isMajor = i % (tickCount / 4) === 0;
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(
+          isMajor ? tube * 2.1 : tube * 0.85,
+          isMajor ? tube * 0.8 : tube * 0.34,
+          tube * 1.35,
+        ),
+        isMajor ? nodeMat : tickMat,
+      );
+      box.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+      box.rotation.z = a;
+      group.add(box);
+    }
+    return {group, hairlineMat, nodeMat, okColor: new THREE.Color(okHex)};
+  };
+
+  const ring1 = createPrecisionRing(1.94, 0.04, palette.primary, 36);
+  const ring2 = createPrecisionRing(2.32, 0.034, palette.secondary, 40);
+  const ring3 = createPrecisionRing(2.72, 0.028, palette.accent, 48);
+  heroGroup.add(ring1.group, ring2.group, ring3.group);
+
+  // 6. 6 Curved Optical-Fiber Data Conduits (ignite brightly on OK Drop)
+  const conduitUniforms: Array<{
+    uTime: {value: number};
+    uIntensity: {value: number};
+    uColor: {value: THREE.Color};
+    uPhase: {value: number};
+  }> = [];
+
+  const conduitColors = [
+    palette.primary,
+    palette.secondary,
+    palette.accent,
+    palette.primary,
+    palette.secondary,
+    palette.accent,
+  ];
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2 + 0.35;
+    const outerR = isShorts ? 5.2 : 6.4;
+    const start = new THREE.Vector3(
+      heroGroup.position.x + Math.cos(angle) * outerR,
+      -1.25 + (i % 2) * 1.6,
+      Math.sin(angle) * outerR - 1.5,
+    );
+    const end = heroGroup.position.clone();
+    const mid1 = start
+      .clone()
+      .lerp(end, 0.38)
+      .add(new THREE.Vector3(0, 1.15 - (i % 2) * 0.9, 0.6));
+    const mid2 = start
+      .clone()
+      .lerp(end, 0.72)
+      .add(new THREE.Vector3(0, -0.35, 0.25));
+    const curve = new THREE.CatmullRomCurve3([start, mid1, mid2, end]);
+    const tubeGeo = new THREE.TubeGeometry(curve, 64, 0.016, 8, false);
+    const uniforms = {
+      uTime: {value: 0},
+      uIntensity: {value: 0.15},
+      uColor: {value: new THREE.Color(conduitColors[i])},
+      uPhase: {value: i * 0.21},
+    };
+    const tubeMat = new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uIntensity;
+        uniform vec3 uColor;
+        uniform float uPhase;
+        varying vec2 vUv;
+        void main() {
+          float p1 = fract(vUv.x * 1.4 - uTime * 0.65 + uPhase);
+          float pulse1 = smoothstep(0.0, 0.12, p1) * (1.0 - smoothstep(0.12, 0.28, p1));
+          float p2 = fract(vUv.x * 1.4 - uTime * 0.65 + uPhase + 0.5);
+          float pulse2 = smoothstep(0.0, 0.08, p2) * (1.0 - smoothstep(0.08, 0.22, p2));
+          float strength = (0.12 + pulse1 * 2.1 + pulse2 * 1.2) * uIntensity;
+          float edgeFade = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+          gl_FragColor = vec4(uColor * strength * edgeFade, min(1.0, strength * 0.65 * edgeFade));
+        }
+      `,
+    });
+    scene.add(new THREE.Mesh(tubeGeo, tubeMat));
+    conduitUniforms.push(uniforms);
+  }
+
+  // 7. Sleek Obsidian Studio Floor + Subtle Precision Grid + Drop-Synced Razor-Thin Shockwave
+  const floorUniforms = {
+    uPhaseMix: {value: 0},
+    uWaveRadius: {value: 0},
+    uWaveAlpha: {value: 0},
+    uPrimary: {value: new THREE.Color(palette.primary)},
+    uAccent: {value: new THREE.Color(palette.accent)},
+  };
+  const floorMat = new THREE.ShaderMaterial({
+    uniforms: floorUniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uPhaseMix;
+      uniform float uWaveRadius;
+      uniform float uWaveAlpha;
+      uniform vec3 uPrimary;
+      uniform vec3 uAccent;
+      varying vec3 vWorldPos;
+
+      void main() {
+        vec2 p = vWorldPos.xz;
+        float dist = length(p);
+
+        vec2 grid = abs(fract(p - 0.5) - 0.5) / max(fwidth(p), vec2(0.001));
+        float line = 1.0 - min(min(grid.x, grid.y), 1.0);
+
+        vec2 mGrid = abs(fract(p * 0.25 - 0.5) - 0.5) / max(fwidth(p * 0.25), vec2(0.001));
+        float mLine = 1.0 - min(min(mGrid.x, mGrid.y), 1.0);
+
+        float radialFade = exp(-dist * 0.088);
+        float radar = smoothstep(0.04, 0.0, abs(fract(dist * 0.22) - 0.5)) * 0.14;
+        float wave = exp(-pow((dist - uWaveRadius) * 4.5, 2.0)) * uWaveAlpha;
+        float underGlow = exp(-dist * dist * 0.14) * 0.22;
+
+        vec3 ngGrid = vec3(0.95, 0.30, 0.44);
+        vec3 activeGrid = mix(ngGrid, uPrimary, uPhaseMix);
+
+        vec3 col = mix(vec3(0.025, 0.01, 0.02), vec3(0.012, 0.024, 0.055), uPhaseMix) * radialFade;
+        col += activeGrid * line * 0.10 * radialFade;
+        col += activeGrid * mLine * 0.18 * radialFade;
+        col += mix(vec3(0.95, 0.45, 0.35), uAccent, uPhaseMix) * radar * radialFade;
+        col += activeGrid * underGlow;
+        col += mix(uPrimary, uAccent, 0.48) * wave * 1.25;
+
+        float alpha = clamp((line * 0.24 + mLine * 0.34 + underGlow + wave + 0.16) * radialFade, 0.0, 0.9);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -2.35;
+  floor.position.y = -1.75;
   scene.add(floor);
 
-  const floorRingMats: THREE.MeshBasicMaterial[] = [];
-  for (let i = 0; i < 3; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: i === 0 ? 0xfb7185 : palette.primary,
-      transparent: true,
-      opacity: 0.35 - i * 0.08,
-    });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(2.2 + i * 1.4, 2.25 + i * 1.4, 96), mat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(isShorts ? 0 : 1.75, -2.33, 0);
-    scene.add(ring);
-    floorRingMats.push(mat);
-  }
-
-  // 2. Curved TV Studio Backdrop Light-Columns (6 vertical architectural glass pillars)
-  const pillarMats: THREE.MeshStandardMaterial[] = [];
-  const pillarTrimMats: THREE.MeshBasicMaterial[] = [];
-  const PILLAR_COUNT = 6;
-  for (let i = 0; i < PILLAR_COUNT; i++) {
-    const angle = -0.95 + (i / (PILLAR_COUNT - 1)) * 1.9;
-    const radius = 5.4;
-    const x = Math.sin(angle) * radius;
-    const z = -Math.cos(angle) * radius + 1.2;
-
-    const pGroup = new THREE.Group();
-    pGroup.position.set(x, 0.2, z);
-    pGroup.lookAt(0, 0.2, 2.5);
-
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0x162238,
-      metalness: 0.7,
-      roughness: 0.22,
-    });
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.85, 5.4, 0.16), bodyMat);
-    pGroup.add(pillar);
-    pillarMats.push(bodyMat);
-
-    const trimMat = new THREE.MeshBasicMaterial({
-      color: 0xfb7185,
-      transparent: true,
-      opacity: 0.85,
-    });
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 5.2, 0.18), trimMat);
-    trim.position.set(0.42, 0, 0.02);
-    pGroup.add(trim);
-    pillarTrimMats.push(trimMat);
-
-    studioGroup.add(pGroup);
-  }
-
-  // 3. Hero Broadcast Studio Sculpture: Brushed-Titanium Architectural Monolith + Floating Glass Frames
-  const heroGroup = new THREE.Group();
-  studioGroup.add(heroGroup);
-
-  const coreMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
-    metalness: 0.92,
-    roughness: 0.12,
-    emissive: 0x7f1d1d,
-    emissiveIntensity: 0.35,
-  });
-  const coreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), coreMat);
-  coreMesh.scale.set(1.0, 1.32, 1.0);
-  heroGroup.add(coreMesh);
-
-  // Two sleek horizontal brushed-gold / titanium broadcast orbit bands
-  const band1Mat = new THREE.MeshStandardMaterial({
-    color: 0xffd60a,
-    emissive: 0xffd60a,
-    emissiveIntensity: 0.35,
-    metalness: 0.88,
-    roughness: 0.16,
-  });
-  const band1 = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.045, 16, 96), band1Mat);
-  band1.rotation.x = Math.PI * 0.38;
-  heroGroup.add(band1);
-
-  const band2Mat = new THREE.MeshStandardMaterial({
-    color: 0x38bdf8,
-    emissive: 0x38bdf8,
-    emissiveIntensity: 0.3,
-    metalness: 0.88,
-    roughness: 0.18,
-  });
-  const band2 = new THREE.Mesh(new THREE.TorusGeometry(2.18, 0.032, 16, 96), band2Mat);
-  band2.rotation.x = Math.PI * 0.56;
-  band2.rotation.y = 0.35;
-  heroGroup.add(band2);
-
-  // 4. Sweeping TV Broadcast Glass Ribbon Arcs (subtle studio polish)
-  const glassArcMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe2e8f0,
-    metalness: 0.15,
-    roughness: 0.08,
-    transmission: 0.65,
-    thickness: 0.4,
+  // 8. 800 Fine Precision Starlight Motes (hard camera near-exclusion so zero lens blobs)
+  const rand = mulberry32(20261219);
+  const shardCount = 800;
+  const shardGeo = new THREE.OctahedronGeometry(0.022, 0);
+  const shardMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.72,
   });
-  const glassArc = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.65, 2.65, 0.42, 64, 1, true, 0, Math.PI * 0.65),
-    glassArcMat,
-  );
-  glassArc.rotation.z = 0.18;
-  heroGroup.add(glassArc);
+  const shards = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
+  const shardData: ShardDatum[] = [];
+  const shardPalette = [
+    new THREE.Color(0xcbd5e1),
+    new THREE.Color(0xcbd5e1),
+    new THREE.Color(palette.primary),
+    new THREE.Color(palette.secondary),
+    new THREE.Color(palette.accent),
+  ];
+  for (let i = 0; i < shardCount; i++) {
+    shardData.push({
+      radius: 3.6 + rand() * 13.5,
+      angle: rand() * Math.PI * 2,
+      y: -1.3 + rand() * 7.8,
+      speed: (0.04 + rand() * 0.14) * (rand() > 0.5 ? 1 : -1),
+      scale: 0.45 + rand() * 0.9,
+      bobPhase: rand() * Math.PI * 2,
+    });
+    shards.setColorAt(i, shardPalette[Math.floor(rand() * shardPalette.length)]);
+  }
+  if (shards.instanceColor) {
+    shards.instanceColor.needsUpdate = true;
+  }
+  scene.add(shards);
 
-  // Restrained commercial broadcast bloom (crisp sheen, never blinding AI neon)
+  // Post-processing: restrained commercial UnrealBloom + OutputPass
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.24, 0.4, 0.82);
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.42, 0.34, 0.76);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
   const ngColor = new THREE.Color(0xfb7185);
-  const chargeColor = new THREE.Color(0xffd60a);
-  const okPrimary = new THREE.Color(palette.primary);
-  const okAccent = new THREE.Color(palette.accent);
+  const chargeColor = new THREE.Color(0xfbbf24);
+  const emissiveNg = new THREE.Color(0x4c0519);
+  const emissiveOk = new THREE.Color(palette.emissive);
+  const rimOkLeft = new THREE.Color(palette.primary);
   const tmpColor = new THREE.Color();
+  const dummy = new THREE.Object3D();
 
   const renderAt = (frame: number) => {
-    const t = frame / Math.max(1, fps);
-    const totalProgress = frame / Math.max(1, durationInFrames - 1);
+    const t = frame / fps;
+    const total = Math.max(1, durationInFrames - 1);
+    const u = Math.max(0, Math.min(1, frame / total));
 
-    const chargeMix = smoothstep(silenceStart - 4, dropFrame, frame);
-    const okMix = smoothstep(dropFrame - 2, dropFrame + 16, frame);
-    const impactPulse =
-      frame >= dropFrame && frame < dropFrame + 24
-        ? Math.sin(((frame - dropFrame) / 24) * Math.PI)
-        : 0;
+    // Beat 1 -> Beat 2 (interrupt charge) -> Beat 3 (OK breakthrough)
+    const phaseMix = smoothstep(dropFrame - 2, dropFrame + 10, frame);
+    const chargeUp = smoothstep(silenceStart, dropFrame - 1, frame);
+    const chargeDown = 1.0 - smoothstep(dropFrame, dropFrame + 14, frame);
+    const charge = chargeUp * chargeDown;
 
-    // Smooth TV studio lighting shift: crimson alert (NG) -> golden charge -> deep navy broadcast (OK)
-    scene.background = bgNg.clone().lerp(bgOk, okMix);
-    fog.color.copy(scene.background as THREE.Color);
+    // Background & fog morph
+    tmpColor.copy(bgNg).lerp(bgOk, phaseMix);
+    scene.background = tmpColor.clone();
+    fog.color.copy(tmpColor);
+    rimLeft.color.copy(ngColor).lerp(rimOkLeft, phaseMix);
 
-    tmpColor.copy(ngColor).lerp(chargeColor, chargeMix).lerp(okAccent, okMix);
-    moodLight.color.copy(tmpColor);
-    moodLight.intensity = 8.5 + impactPulse * 6.5;
+    // Core & shell uniforms
+    coreUniforms.uTime.value = t;
+    coreUniforms.uPhaseMix.value = phaseMix;
+    coreUniforms.uCharge.value = charge;
+    shellUniforms.uPhaseMix.value = phaseMix;
+    shellUniforms.uCharge.value = charge;
 
-    coreMat.emissive.copy(ngColor).lerp(okPrimary, okMix);
-    coreMat.emissiveIntensity = 0.25 + impactPulse * 0.65;
+    // Sculpted TorusKnot emerges on OK drop (subtle dark form during NG, luminous chrome-obsidian on OK)
+    const knotScale = 0.78 + 0.24 * phaseMix + charge * 0.08;
+    neuralKnot.scale.setScalar(knotScale);
+    neuralKnot.rotation.y = t * (0.32 + 0.22 * phaseMix);
+    neuralKnot.rotation.x = Math.sin(t * 0.38) * 0.32;
+    neuralKnot.rotation.z = t * 0.16;
+    knotMat.emissive.copy(emissiveNg).lerp(emissiveOk, phaseMix);
+    knotMat.emissiveIntensity = 0.35 + phaseMix * 0.22 + charge * 0.55;
 
-    for (let i = 0; i < pillarTrimMats.length; i++) {
-      const col = i % 2 === 0 ? tmpColor : okPrimary;
-      pillarTrimMats[i].color.copy(ngColor).lerp(col, okMix);
-      pillarTrimMats[i].opacity = 0.65 + impactPulse * 0.35;
+    // Inner core rotation
+    innerCore.rotation.y = t * 0.42;
+    innerCore.rotation.x = Math.sin(t * 0.5) * 0.2;
+
+    // NG tension cage shatters/expands outward right at dropFrame
+    const shatter = smoothstep(dropFrame - 1, dropFrame + 16, frame);
+    lockCage.visible = shatter < 0.99;
+    lockCage.scale.setScalar(1.0 + shatter * 2.4);
+    lockCage.rotation.y = -t * 0.28 + charge * 0.9;
+    lockCage.rotation.x = t * 0.18;
+    lockCageMat.opacity = (1.0 - shatter) * (0.52 + charge * 0.4);
+    lockCageMat.color.copy(ngColor).lerp(chargeColor, charge);
+
+    // Gyroscope rings accelerate aggressively during interrupt for high-impact YouTube punch
+    const spinBoost = 1.0 + charge * 4.5;
+    ring1.group.rotation.set(0.55 + Math.sin(t * 0.5) * 0.18, 0.25, t * 0.62 * spinBoost);
+    ring2.group.rotation.set(-0.62, 0.85 - t * 0.48 * spinBoost, 0.3 + Math.cos(t * 0.4) * 0.22);
+    ring3.group.rotation.set(1.12 + t * 0.34 * spinBoost, -0.45 + Math.sin(t * 0.35) * 0.25, 0.5);
+
+    for (const rb of [ring1, ring2, ring3]) {
+      tmpColor
+        .copy(ngColor)
+        .lerp(rb.okColor, phaseMix)
+        .lerp(chargeColor, charge * 0.7);
+      rb.hairlineMat.color.copy(tmpColor).multiplyScalar(1.85 + charge * 0.9);
+      rb.nodeMat.color.copy(tmpColor).multiplyScalar(2.4 + charge * 1.0);
     }
 
-    for (let i = 0; i < floorRingMats.length; i++) {
-      floorRingMats[i].color.copy(ngColor).lerp(i === 0 ? okAccent : okPrimary, okMix);
-      floorRingMats[i].opacity = 0.32 - i * 0.08 + impactPulse * 0.22;
+    // Optical-fiber conduits ignite on OK Drop
+    const conduitPower = 0.16 + phaseMix * 0.95 + charge * 0.75;
+    for (const cu of conduitUniforms) {
+      cu.uTime.value = t;
+      cu.uIntensity.value = conduitPower;
     }
 
-    // Smooth TV jib/crane camera choreography (professional steady glide, no jittery gamer shake)
-    const camX = (isShorts ? 0 : -0.8) + Math.sin(totalProgress * Math.PI * 0.9) * 1.15;
-    const camY = 1.15 - okMix * 0.25 + Math.sin(t * 0.45) * 0.08;
-    const camZ = (isShorts ? 8.8 : 7.8) - chargeMix * 0.75 + okMix * 0.45;
-    camera.position.set(camX, camY, camZ);
-    camera.lookAt(isShorts ? 0 : 0.75, 0.1, 0);
+    // Floor shockwave synced exactly to dropFrame ("ドン！")
+    const dropDt = (frame - dropFrame) / fps;
+    let waveR = 0;
+    let waveA = 0;
+    if (dropDt >= 0 && dropDt < 2.6) {
+      waveR = dropDt * 8.6;
+      waveA = Math.exp(-dropDt * 1.35) * smoothstep(0, 0.06, dropDt) * 1.65;
+    }
+    // Dynamic bloom surge right at the interrupt/OK impact drop
+    const impactFlash = dropDt >= 0 && dropDt < 0.45 ? Math.exp(-dropDt * 9.0) : 0;
+    bloomPass.strength = 0.48 + charge * 0.36 + impactFlash * 0.44;
+    floorUniforms.uPhaseMix.value = phaseMix;
+    floorUniforms.uWaveRadius.value = waveR;
+    floorUniforms.uWaveAlpha.value = waveA;
 
-    // Dignified broadcast centerpiece rotation
-    coreMesh.rotation.y = t * 0.55 + okMix * 0.8;
-    coreMesh.position.y = Math.sin(t * 1.2) * 0.1;
-    band1.rotation.z = t * 0.42;
-    band1.rotation.y = t * 0.28 + okMix * 0.6;
-    band2.rotation.z = -t * 0.35;
-    band2.rotation.x = Math.PI * 0.56 + Math.sin(t * 0.7) * 0.12;
-    glassArc.rotation.y = -t * 0.38;
+    // Camera choreography:
+    // Beat 1: slow tense push-in; Beat 2: kinetic snap; Beat 3: smooth wide orbital hero sweep
+    const ngProgress = Math.min(1, frame / Math.max(1, silenceStart));
+    const okProgress = Math.max(
+      0,
+      Math.min(1, (frame - dropFrame) / Math.max(1, durationInFrames - dropFrame)),
+    );
 
-    bloomPass.strength = 0.22 + impactPulse * 0.18;
+    const baseZ = isShorts ? 10.6 : 7.6;
+    const camX = isShorts
+      ? Math.sin(okProgress * 1.2) * 1.4
+      : -1.1 + ngProgress * 0.45 + phaseMix * (1.85 + Math.sin(okProgress * 1.35) * 1.45);
+    const camY = isShorts
+      ? 1.5 + phaseMix * 0.55
+      : 1.15 + ngProgress * 0.15 + phaseMix * (0.65 - okProgress * 0.25);
+    const camZ = baseZ - ngProgress * 0.95 - charge * 1.1 + phaseMix * (0.9 + okProgress * 0.85);
 
+    // Deterministic micro camera-shake on impact drop (frames 0..8 after dropFrame)
+    const shakeEnv = dropDt >= 0 && dropDt < 0.28 ? Math.exp(-dropDt * 12.0) : 0;
+    const shakeX = shakeEnv * Math.sin(frame * 2.7) * 0.24;
+    const shakeY = shakeEnv * Math.cos(frame * 3.3) * 0.18;
+
+    camera.position.set(camX + shakeX, camY + shakeY, camZ - impactFlash * 0.85);
+    camera.lookAt(
+      heroGroup.position.x - (isShorts ? 0 : 0.62 * (1 - phaseMix * 0.25)) + shakeX * 0.35,
+      heroGroup.position.y + (isShorts ? 0.15 : 0.08) + shakeY * 0.35,
+      0,
+    );
+    const fov =
+      (isShorts ? 44 : 38) -
+      charge * 6.5 -
+      impactFlash * 5.0 +
+      phaseMix * 2.4 * Math.sin(u * Math.PI);
+    if (Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+
+    // Precision starlight motes with hard camera near-exclusion
+    for (let i = 0; i < shardCount; i++) {
+      const d = shardData[i];
+      const a = d.angle + t * d.speed * (1.0 + charge * 1.5);
+      const px = Math.cos(a) * d.radius;
+      const pz = Math.sin(a) * d.radius;
+      const py = d.y + Math.sin(t * 0.9 + d.bobPhase) * 0.18;
+
+      const dx = px - camera.position.x;
+      const dy = py - camera.position.y;
+      const dz = pz - camera.position.z;
+      const s = dx * dx + dy * dy + dz * dz < 6.5 ? 0 : d.scale;
+
+      dummy.position.set(px, py, pz);
+      dummy.rotation.set(t * 0.6 + d.bobPhase, t * 0.8 + i, 0);
+      dummy.scale.setScalar(s);
+      dummy.updateMatrix();
+      shards.setMatrixAt(i, dummy.matrix);
+    }
+    shards.instanceMatrix.needsUpdate = true;
+
+    bloomPass.strength = 0.4 + charge * 0.35;
     composer.render();
   };
 
   const dispose = () => {
-    envTex.dispose();
     composer.dispose();
+    envTex.dispose();
     renderer.dispose();
   };
 
@@ -330,7 +765,7 @@ export const Opener3DStage: React.FC<Opener3DStageProps> = ({
   durationInFrames,
   silenceStart,
   dropFrame,
-  themePreset = 'studio-amber',
+  themePreset,
   aspect = 'landscape',
 }) => {
   const frame = useCurrentFrame();
@@ -343,7 +778,7 @@ export const Opener3DStage: React.FC<Opener3DStageProps> = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
     try {
-      engineRef.current = createOpener3DEngine(
+      const engine = createOpener3DEngine(
         canvas,
         width,
         height,
@@ -354,22 +789,24 @@ export const Opener3DStage: React.FC<Opener3DStageProps> = ({
         themePreset,
         aspect,
       );
+      engineRef.current = engine;
+      return () => {
+        engine.dispose();
+        engineRef.current = null;
+      };
     } catch {
       setWebglFailed(true);
+      return undefined;
     }
-    return () => {
-      engineRef.current?.dispose();
-      engineRef.current = null;
-    };
   }, [width, height, fps, durationInFrames, silenceStart, dropFrame, themePreset, aspect]);
 
   useLayoutEffect(() => {
-    if (engineRef.current) {
-      engineRef.current.renderAt(frame);
-    }
+    engineRef.current?.renderAt(frame);
   }, [frame]);
 
-  if (webglFailed) return null;
+  if (webglFailed) {
+    return null;
+  }
 
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
@@ -378,6 +815,15 @@ export const Opener3DStage: React.FC<Opener3DStageProps> = ({
         width={width}
         height={height}
         style={{width: '100%', height: '100%', display: 'block'}}
+      />
+      {/* Directional readability scrim so Japanese hook text & characters always maintain broadcast contrast */}
+      <AbsoluteFill
+        style={{
+          background:
+            aspect === 'shorts'
+              ? 'linear-gradient(180deg, rgba(6,8,15,0.68) 0%, rgba(6,8,15,0.22) 38%, rgba(6,8,15,0.22) 64%, rgba(6,8,15,0.74) 100%)'
+              : 'linear-gradient(90deg, rgba(5,7,14,0.82) 0%, rgba(5,7,14,0.52) 48%, rgba(5,7,14,0.14) 76%, rgba(5,7,14,0.34) 100%)',
+        }}
       />
     </AbsoluteFill>
   );

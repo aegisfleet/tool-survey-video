@@ -140,16 +140,17 @@ const SceneBox: React.FC<{
     <div
       style={{
         position: 'absolute',
-        top: 108,
+        top: 84,
         left: 56,
         right: 56,
-        bottom: 232,
+        bottom: 218,
+        paddingTop: 10,
         transform: `translateY(${ty}px) scale(${cameraScale})`,
         transformOrigin: 'center center',
         opacity: interpolate(enter, [0, 1], [0, 1]),
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
+        justifyContent: 'flex-start',
       }}
     >
       {children}
