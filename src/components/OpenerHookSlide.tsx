@@ -462,25 +462,6 @@ export const OpenerHookSlide: React.FC<{
                   borderRight: '4px solid rgba(244,244,245,0.65)',
                 }}
               />
-
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 18,
-                  left: 28,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  fontFamily: THEME.monoFamily,
-                  fontSize: 26,
-                  fontWeight: 800,
-                  color: THEME.roseText,
-                  letterSpacing: '0.1em',
-                }}
-              >
-                <span style={{width: 16, height: 16, borderRadius: 99, background: THEME.rose}} />
-                REC
-              </div>
             </div>
 
             {isInterrupt ? (
