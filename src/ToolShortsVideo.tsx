@@ -969,7 +969,9 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
           <div
             style={{
               backgroundColor: 'rgba(27, 29, 35, 0.92)',
-              border: `1.5px solid ${S.borderBright}`,
+              borderTop: `1.5px solid ${S.borderBright}`,
+              borderRight: `1.5px solid ${S.borderBright}`,
+              borderBottom: `1.5px solid ${S.borderBright}`,
               borderLeft: `9px solid ${S.accent}`,
               borderRadius: 22,
               padding: '22px 28px',
@@ -1275,7 +1277,9 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
             style={{
               width: '100%',
               backgroundColor: 'rgba(20, 22, 28, 0.94)',
-              border: `1.5px solid ${S.borderBright}`,
+              borderRight: `1.5px solid ${S.borderBright}`,
+              borderBottom: `1.5px solid ${S.borderBright}`,
+              borderLeft: `1.5px solid ${S.borderBright}`,
               borderTop: `3px solid ${phaseColor}`,
               borderRadius: 16,
               padding: '10px 24px',
@@ -1405,7 +1409,9 @@ const ShortsHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
               alignItems: 'center',
               gap: 16,
               backgroundColor: S.surface,
-              border: `1.5px solid ${S.border}`,
+              borderTop: `1.5px solid ${S.border}`,
+              borderRight: `1.5px solid ${S.border}`,
+              borderBottom: `1.5px solid ${S.border}`,
               borderLeft: `6px solid ${S.accent}`,
               borderRadius: 16,
               padding: '20px 24px',
