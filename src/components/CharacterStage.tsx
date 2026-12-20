@@ -34,7 +34,12 @@ export const CharacterStage: React.FC<{
   const activeProfile = speaking === 'lead' ? lead : junior;
   // Pattern 2 matched speaker colors: Golden Yellow for 白石美咲, Sky Blue for 高橋翔太
   const speakerAccent = speaking === 'lead' ? '#FFD60A' : '#38BDF8';
-  const speakerBadgeText = '#0B111E';
+  const speakerGradient =
+    speaking === 'lead'
+      ? 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 60%, #D97706 100%)'
+      : 'linear-gradient(180deg, #7DD3FC 0%, #38BDF8 60%, #0284C7 100%)';
+  const speakerRoleColor = speaking === 'lead' ? '#FDE047' : '#7DD3FC';
+  const speakerBadgeText = '#080C16';
 
   const leadAvatar = resolveCharacterAvatar(
     lead,
@@ -80,16 +85,16 @@ export const CharacterStage: React.FC<{
         opacity: barOpacity,
       }}
     >
-      {/* Soft bottom vignette only (no flat opaque SaaS footer bar or 1px borderTop) */}
+      {/* Soft bottom vignette */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           bottom: 0,
-          height: 220,
+          height: 235,
           background:
-            'linear-gradient(180deg, rgba(9, 14, 24, 0) 0%, rgba(9, 14, 24, 0.72) 55%, rgba(9, 14, 24, 0.94) 100%)',
+            'linear-gradient(180deg, rgba(8, 12, 22, 0) 0%, rgba(8, 12, 22, 0.78) 48%, rgba(8, 12, 22, 0.96) 100%)',
         }}
       />
 
@@ -159,91 +164,114 @@ export const CharacterStage: React.FC<{
         </>
       ) : null}
 
-      {/* Broadcast-Style Dark TV / YouTube Telop Box */}
+      {/* Plan A: Sharp Japanese TV Variety Zabuton Band + Skewed Metallic Speaker Plate */}
       {activeLine ? (
         <div
           style={{
             position: 'absolute',
-            left: hideAvatars ? 120 : 282,
-            right: hideAvatars ? 120 : 282,
+            left: hideAvatars ? 120 : 280,
+            right: hideAvatars ? 120 : 280,
             bottom: 20,
-            minHeight: 162,
-            borderRadius: 18,
-            background:
-              'linear-gradient(180deg, rgba(16, 25, 42, 0.96) 0%, rgba(10, 15, 28, 0.98) 100%)',
-            border: `3px solid ${speakerAccent}`,
-            boxShadow: `0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(0, 0, 0, 0.85)`,
-            padding: '28px 30px 18px',
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'center',
+            alignItems: isRightSpeaker ? 'flex-end' : 'flex-start',
           }}
         >
-          {/* Floating TV-style Speaker Nameplate overlapping top border */}
+          {/* Skewed Metallic TV Speaker Nameplate sitting flush on top edge */}
           <div
             style={{
-              position: 'absolute',
-              top: -22,
-              left: isRightSpeaker ? undefined : 24,
-              right: isRightSpeaker ? 24 : undefined,
               display: 'inline-flex',
-              alignItems: 'center',
+              alignItems: 'stretch',
               flexDirection: isRightSpeaker ? 'row-reverse' : 'row',
-              gap: 10,
+              marginLeft: isRightSpeaker ? 0 : 18,
+              marginRight: isRightSpeaker ? 18 : 0,
+              marginBottom: -2,
+              transform: 'skewX(-12deg)',
+              border: '2px solid #080C16',
+              boxShadow: '4px 4px 0 rgba(0, 0, 0, 0.75)',
+              zIndex: 2,
             }}
           >
-            <span
+            <div
               style={{
-                backgroundColor: speakerAccent,
+                background: speakerGradient,
                 color: speakerBadgeText,
-                border: '2.5px solid #0B111E',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.55)',
                 fontSize: 23,
                 fontWeight: 900,
-                padding: '3px 18px',
-                borderRadius: 10,
+                padding: '4px 20px',
                 letterSpacing: '0.04em',
+                display: 'flex',
+                alignItems: 'center',
               }}
             >
-              {activeProfile.name}
-            </span>
-            <span
+              <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                {activeProfile.name}
+              </span>
+            </div>
+            <div
               style={{
-                backgroundColor: '#0B111E',
-                color: '#E2E8F0',
-                border: `1.5px solid ${speakerAccent}`,
+                background: '#0D1628',
+                color: speakerRoleColor,
                 fontSize: 18,
                 fontWeight: 800,
-                padding: '3px 12px',
-                borderRadius: 8,
+                padding: '4px 15px',
+                borderLeft: isRightSpeaker ? 'none' : `2px solid ${speakerAccent}`,
+                borderRight: isRightSpeaker ? `2px solid ${speakerAccent}` : 'none',
+                display: 'flex',
+                alignItems: 'center',
               }}
             >
-              {activeProfile.roleLabel}
-            </span>
+              <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                {activeProfile.roleLabel}
+              </span>
+            </div>
           </div>
 
+          {/* Sharp TV Zabuton Band (ZERO rounded corners) */}
           <div
             style={{
-              color: '#FFFFFF',
-              fontSize: 42,
-              fontWeight: 800,
-              lineHeight: 1.34,
-              letterSpacing: '0.01em',
-              fontFeatureSettings: '"palt" 1',
-              wordBreak: 'auto-phrase',
-              overflowWrap: 'anywhere',
-              WebkitTextStroke: '5px rgba(8, 12, 22, 0.92)',
-              paintOrder: 'stroke fill',
-              textShadow: '0 3px 8px rgba(0, 0, 0, 0.88)',
+              width: '100%',
+              minHeight: 148,
+              background:
+                'linear-gradient(180deg, rgba(16, 26, 48, 0.96) 0%, rgba(8, 13, 24, 0.98) 100%)',
+              borderTop: `4px solid ${speakerAccent}`,
+              borderBottom: `3px solid ${speakerAccent}88`,
+              borderLeft: isRightSpeaker
+                ? '2px solid rgba(255, 255, 255, 0.16)'
+                : `8px solid ${speakerAccent}`,
+              borderRight: isRightSpeaker
+                ? `8px solid ${speakerAccent}`
+                : '2px solid rgba(255, 255, 255, 0.16)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 14px 36px rgba(0, 0, 0, 0.75)',
+              padding: '20px 32px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
             }}
           >
-            <KineticSubtitleText
-              text={activeLine.text}
-              localFrame={frame}
-              lineStartFrame={activeStartFrame}
-              accentColor="#FFD60A"
-              baseColor="#FFFFFF"
-            />
+            <div
+              style={{
+                color: '#FFFFFF',
+                fontSize: 41,
+                fontWeight: 900,
+                lineHeight: 1.36,
+                letterSpacing: '0.01em',
+                fontFeatureSettings: '"palt" 1',
+                wordBreak: 'auto-phrase',
+                overflowWrap: 'anywhere',
+                WebkitTextStroke: '6px rgba(6, 10, 18, 0.95)',
+                paintOrder: 'stroke fill',
+                textShadow: '3px 3px 0 rgba(0, 0, 0, 0.9)',
+              }}
+            >
+              <KineticSubtitleText
+                text={activeLine.text}
+                localFrame={frame}
+                lineStartFrame={activeStartFrame}
+                accentColor="#FFD60A"
+                baseColor="#FFFFFF"
+              />
+            </div>
           </div>
         </div>
       ) : null}

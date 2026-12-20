@@ -183,56 +183,69 @@ const ShortsHeader: React.FC<{
       style={{
         display: 'inline-flex',
         alignItems: 'stretch',
-        borderRadius: 12,
-        overflow: 'hidden',
-        border: '2.5px solid #FFD60A',
-        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.5)',
-        backgroundColor: '#0B111E',
+        transform: 'skewX(-12deg)',
+        border: '2px solid #FFD60A',
+        boxShadow: '5px 5px 0 rgba(0, 0, 0, 0.68)',
+        backgroundColor: '#0A101E',
       }}
     >
       <div
         style={{
-          backgroundColor: '#FFD60A',
-          color: '#0B111E',
+          background: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 58%, #D97706 100%)',
+          color: '#080C16',
           fontSize: 22,
           fontWeight: 900,
-          padding: '8px 14px',
+          padding: '7px 14px',
           display: 'flex',
           alignItems: 'center',
           letterSpacing: '0.02em',
         }}
       >
-        {stepNum}
+        <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{stepNum}</span>
       </div>
       <div
         style={{
-          background: 'linear-gradient(180deg, #162238 0%, #0D1526 100%)',
+          background: 'linear-gradient(180deg, #1A2A48 0%, #0D1628 100%)',
           color: '#FFFFFF',
           fontSize: 22,
           fontWeight: 900,
-          padding: '8px 18px',
+          padding: '7px 18px',
           display: 'flex',
           alignItems: 'center',
-          letterSpacing: '0.03em',
+          letterSpacing: '0.04em',
+          textShadow: '2px 2px 0 rgba(0, 0, 0, 0.85)',
         }}
       >
-        {stepLabel}
+        <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{stepLabel}</span>
       </div>
     </div>
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        backgroundColor: 'rgba(11, 17, 30, 0.86)',
-        border: '2px solid rgba(255, 255, 255, 0.22)',
-        boxShadow: '0 6px 16px rgba(0, 0, 0, 0.45)',
-        borderRadius: 12,
-        padding: '8px 16px',
-      }}
-    >
-      <span style={{fontSize: 21, fontWeight: 900, color: S.text}}>{meta.toolName}</span>
-      {meta.isOss && <span style={{fontSize: 17, fontWeight: 800, color: S.ok}}>OSS</span>}
+    <div style={{textAlign: 'right', opacity: 0.92}}>
+      <div
+        style={{
+          fontSize: 22,
+          fontWeight: 900,
+          color: S.text,
+          borderBottom: `3px solid ${S.accent}`,
+          paddingBottom: 2,
+          textShadow: '0 2px 8px rgba(0, 0, 0, 0.85)',
+          display: 'inline-block',
+        }}
+      >
+        {meta.toolName}
+      </div>
+      {meta.isOss && (
+        <div
+          style={{
+            fontSize: 13,
+            fontWeight: 800,
+            color: S.ok,
+            letterSpacing: '0.14em',
+            marginTop: 2,
+          }}
+        >
+          OSS · FREE
+        </div>
+      )}
     </div>
   </div>
 );
@@ -328,84 +341,106 @@ const ShortsDialogueDock: React.FC<{
         </div>
       </div>
 
-      {/* Broadcast-Style Dark TV / YouTube Telop Card */}
+      {/* Plan A: Sharp TV Variety Zabuton Band + Skewed Metallic Speaker Plate */}
       {activeLine && (
         <div
           style={{
             position: 'relative',
-            marginTop: 14,
-            background:
-              'linear-gradient(180deg, rgba(16, 25, 42, 0.96) 0%, rgba(10, 15, 28, 0.98) 100%)',
-            border: `3px solid ${accentColor}`,
-            borderRadius: 18,
-            padding: '28px 26px 20px',
-            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(0, 0, 0, 0.85)',
+            marginTop: 12,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: isLead ? 'flex-start' : 'flex-end',
             transform: `translateY(${interpolate(pop, [0, 1], [10, 0])}px)`,
           }}
         >
           <div
             style={{
-              position: 'absolute',
-              top: -21,
-              left: isLead ? 22 : undefined,
-              right: isLead ? undefined : 22,
               display: 'inline-flex',
-              alignItems: 'center',
+              alignItems: 'stretch',
               flexDirection: isLead ? 'row' : 'row-reverse',
-              gap: 10,
+              marginLeft: isLead ? 12 : 0,
+              marginRight: isLead ? 0 : 12,
+              marginBottom: -2,
+              transform: 'skewX(-12deg)',
+              border: '2px solid #080C16',
+              boxShadow: '4px 4px 0 rgba(0, 0, 0, 0.78)',
+              zIndex: 2,
             }}
           >
-            <span
+            <div
               style={{
-                backgroundColor: accentColor,
-                color: '#0B111E',
-                border: '2.5px solid #0B111E',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.55)',
+                background: isLead
+                  ? 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 60%, #D97706 100%)'
+                  : 'linear-gradient(180deg, #7DD3FC 0%, #38BDF8 60%, #0284C7 100%)',
+                color: '#080C16',
                 fontSize: 21,
                 fontWeight: 900,
                 padding: '3px 16px',
-                borderRadius: 10,
                 letterSpacing: '0.03em',
+                display: 'flex',
+                alignItems: 'center',
               }}
             >
-              {ch.name}
-            </span>
-            <span
+              <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{ch.name}</span>
+            </div>
+            <div
               style={{
-                backgroundColor: '#0B111E',
-                color: '#E2E8F0',
-                border: `1.5px solid ${accentColor}`,
+                background: '#0D1628',
+                color: isLead ? '#FDE047' : '#7DD3FC',
+                borderLeft: isLead ? `2px solid ${accentColor}` : 'none',
+                borderRight: isLead ? 'none' : `2px solid ${accentColor}`,
                 fontSize: 17,
                 fontWeight: 800,
-                padding: '3px 11px',
-                borderRadius: 8,
+                padding: '3px 12px',
+                display: 'flex',
+                alignItems: 'center',
               }}
             >
-              {ch.roleLabel}
-            </span>
+              <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                {ch.roleLabel}
+              </span>
+            </div>
           </div>
           <div
             style={{
-              fontSize: 35,
-              lineHeight: 1.4,
-              fontWeight: 800,
-              color: '#FFFFFF',
-              letterSpacing: '0.01em',
-              fontFeatureSettings: '"palt" 1',
-              wordBreak: 'auto-phrase',
-              overflowWrap: 'anywhere',
-              WebkitTextStroke: '4px rgba(8, 12, 22, 0.92)',
-              paintOrder: 'stroke fill',
-              textShadow: '0 3px 8px rgba(0, 0, 0, 0.88)',
+              width: '100%',
+              background:
+                'linear-gradient(180deg, rgba(16, 26, 48, 0.96) 0%, rgba(8, 13, 24, 0.98) 100%)',
+              borderTop: `4px solid ${accentColor}`,
+              borderBottom: `3px solid ${accentColor}88`,
+              borderLeft: isLead
+                ? `7px solid ${accentColor}`
+                : '2px solid rgba(255, 255, 255, 0.16)',
+              borderRight: isLead
+                ? '2px solid rgba(255, 255, 255, 0.16)'
+                : `7px solid ${accentColor}`,
+              padding: '18px 24px 18px',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 12px 32px rgba(0, 0, 0, 0.72)',
             }}
           >
-            <KineticSubtitleText
-              text={activeLine.text}
-              localFrame={localFrame}
-              lineStartFrame={lineStartFrame}
-              accentColor={S.accent}
-              baseColor={S.text}
-            />
+            <div
+              style={{
+                fontSize: 35,
+                lineHeight: 1.38,
+                fontWeight: 900,
+                color: '#FFFFFF',
+                letterSpacing: '0.01em',
+                fontFeatureSettings: '"palt" 1',
+                wordBreak: 'auto-phrase',
+                overflowWrap: 'anywhere',
+                WebkitTextStroke: '5px rgba(6, 10, 18, 0.95)',
+                paintOrder: 'stroke fill',
+                textShadow: '3px 3px 0 rgba(0, 0, 0, 0.9)',
+              }}
+            >
+              <KineticSubtitleText
+                text={activeLine.text}
+                localFrame={localFrame}
+                lineStartFrame={lineStartFrame}
+                accentColor={S.accent}
+                baseColor={S.text}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -480,18 +515,18 @@ const ShortsCutIn: React.FC<{
         style={{
           position: 'relative',
           opacity: fade,
-          transform: `perspective(1000px) rotateX(${rotX}deg) scale(${interpolate(prog, [0, 1], [0.85, 1])})`,
+          transform: `perspective(1000px) rotateX(${rotX}deg) scale(${interpolate(prog, [0, 1], [0.85, 1])}) skewX(-10deg)`,
           backgroundColor: bg,
-          color: '#111216',
-          fontSize: 30,
+          color: '#080C16',
+          border: '3px solid #080C16',
+          fontSize: 31,
           fontWeight: 900,
-          padding: '12px 30px',
-          borderRadius: 14,
-          boxShadow: '0 14px 36px rgba(0,0,0,0.55)',
+          padding: '12px 34px',
+          boxShadow: '7px 7px 0 rgba(0,0,0,0.82)',
           letterSpacing: '0.03em',
         }}
       >
-        {line.cutIn.text}
+        <span style={{transform: 'skewX(10deg)', display: 'inline-block'}}>{line.cutIn.text}</span>
       </div>
     </div>
   );

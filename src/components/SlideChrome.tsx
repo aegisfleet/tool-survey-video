@@ -28,14 +28,15 @@ export const SlideChrome: React.FC<{
         left: 0,
         right: 0,
         height: 92,
-        padding: '18px 44px 0',
+        padding: '18px 46px 0',
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'space-between',
         pointerEvents: 'none',
+        fontFeatureSettings: '"palt" 1',
       }}
     >
-      {/* Top 4px subtle golden progress bar */}
+      {/* Top 4px metallic broadcast progress bar */}
       <div
         style={{
           position: 'absolute',
@@ -50,106 +51,91 @@ export const SlideChrome: React.FC<{
           style={{
             width: `${progressPct.toFixed(3)}%`,
             height: '100%',
-            background: '#FFD60A',
+            background: 'linear-gradient(90deg, #F59E0B, #FFD60A, #FFF3B0)',
           }}
         />
       </div>
 
-      {/* Left: Japanese TV / YouTube Broadcast Corner Zabuton (No English Monospace Web Pill) */}
+      {/* Left: Skewed TV Broadcast Corner Zabuton (NO rounded web pill) */}
       <div
         style={{
           display: 'inline-flex',
           alignItems: 'stretch',
-          borderRadius: 12,
-          overflow: 'hidden',
-          border: '2.5px solid #FFD60A',
-          boxShadow: '0 6px 20px rgba(0, 0, 0, 0.55)',
-          background: '#0B111E',
+          transform: 'skewX(-12deg)',
+          border: '2px solid #FFD60A',
+          boxShadow: '6px 6px 0 rgba(0, 0, 0, 0.65), 0 10px 26px rgba(0, 0, 0, 0.55)',
+          background: '#0A101E',
         }}
       >
         <div
           style={{
-            background: '#FFD60A',
-            color: '#0B111E',
+            background: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 55%, #D97706 100%)',
+            color: '#080C16',
             fontFamily: THEME.fontFamily,
             fontWeight: 900,
-            fontSize: 25,
-            padding: '7px 16px',
+            fontSize: 27,
+            padding: '7px 18px',
             display: 'flex',
             alignItems: 'center',
             letterSpacing: '0.02em',
           }}
         >
-          {chapterCode}
+          <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{chapterCode}</span>
         </div>
         <div
           style={{
-            background: 'linear-gradient(180deg, #162238 0%, #0D1526 100%)',
+            background: 'linear-gradient(180deg, #1A2A48 0%, #0D1628 100%)',
             color: '#FFFFFF',
             fontFamily: THEME.fontFamily,
             fontWeight: 900,
             fontSize: 25,
-            padding: '7px 24px',
+            padding: '7px 26px',
             display: 'flex',
             alignItems: 'center',
-            letterSpacing: '0.04em',
+            letterSpacing: '0.05em',
             whiteSpace: 'nowrap',
-            textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+            textShadow: '2px 2px 0 rgba(0, 0, 0, 0.85)',
           }}
         >
-          {chapterTitle}
+          <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{chapterTitle}</span>
         </div>
       </div>
 
-      {/* Right: Clean Broadcast Program Bug (replaces SaaS navbar badge) */}
+      {/* Right: TV Station Program Watermark (NO rounded SaaS status pill or dot) */}
       <div
         style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 10,
-          background: 'rgba(11, 17, 30, 0.84)',
-          border: '2px solid rgba(255, 255, 255, 0.22)',
-          boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
-          padding: '7px 18px',
-          borderRadius: 12,
+          textAlign: 'right',
+          opacity: 0.9,
         }}
       >
-        <span
-          style={{
-            width: 10,
-            height: 10,
-            borderRadius: 999,
-            background: palette.accent,
-            boxShadow: `0 0 8px ${palette.accent}`,
-            flexShrink: 0,
-          }}
-        />
-        <span
+        <div
           style={{
             color: '#F8FAFC',
-            fontSize: 22,
+            fontSize: 25,
             fontWeight: 900,
             whiteSpace: 'nowrap',
-            letterSpacing: '0.02em',
+            letterSpacing: '0.05em',
+            textShadow: '0 2px 10px rgba(0, 0, 0, 0.8)',
+            borderBottom: `3px solid ${palette.accent}`,
+            paddingBottom: 2,
+            display: 'inline-block',
           }}
         >
           {toolName}
-        </span>
+        </div>
         {badgeText ? (
-          <span
+          <div
             style={{
-              background: 'rgba(255, 214, 10, 0.16)',
-              color: '#FDE047',
-              border: '1px solid rgba(255, 214, 10, 0.5)',
-              borderRadius: 6,
-              padding: '2px 10px',
-              fontSize: 16,
+              color: '#CBD5E1',
+              fontSize: 13,
               fontWeight: 800,
+              letterSpacing: '0.14em',
+              marginTop: 3,
               whiteSpace: 'nowrap',
             }}
           >
             {badgeText}
-          </span>
+          </div>
         ) : null}
       </div>
     </div>

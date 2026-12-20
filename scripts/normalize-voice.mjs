@@ -38,6 +38,36 @@ const probeDuration = (mediaPath) => {
   return Math.round(parseFloat(out.trim()) * 100) / 100;
 };
 
+const detectOpenerSwitchRatio = (wavPath, durSec) => {
+  const res = spawnSync(
+    'ffmpeg',
+    ['-hide_banner', '-i', wavPath, '-af', 'silencedetect=noise=-34dB:d=0.18', '-f', 'null', '-'],
+    {encoding: 'utf8'},
+  );
+  const stderr = res.stderr ?? '';
+  const gaps = [];
+  let curStart = null;
+  for (const line of stderr.split('\n')) {
+    const sm = line.match(/silence_start:\s*([0-9.]+)/);
+    if (sm) curStart = parseFloat(sm[1]);
+    const em = line.match(/silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)/);
+    if (em && curStart != null) {
+      const end = parseFloat(em[1]);
+      const gdur = parseFloat(em[2]);
+      if (curStart >= 1.8 && end <= Math.min(7.8, durSec * 0.62)) {
+        gaps.push({start: curStart, end, gdur});
+      }
+      curStart = null;
+    }
+  }
+  if (gaps.length === 0) return null;
+  gaps.sort((a, b) => b.gdur - a.gdur);
+  const best = gaps[0];
+  // Place dropFrame right at the end of the speaker pause so the 9-frame (0.30s) interrupt starts right AFTER line 1 finishes
+  const ratio = Math.max(0.22, Math.min(0.58, best.end / durSec));
+  return Math.round(ratio * 1000) / 1000;
+};
+
 const SHORT_CLIP_THRESHOLD_SEC = 3.2;
 
 const buildTrimFilters = (trimSilence) =>
@@ -207,6 +237,8 @@ const collectPropsVoiceTargets = (props, propsDir) => {
       if (line?.audioFile) {
         targets.push({
           label: `${sk}[${idx}]`,
+          speaker: line.speaker,
+          isBody: true,
           path: resolveAudio(line.audioFile),
           updateDuration: (dur) => {
             line.durationSec = dur;
@@ -240,6 +272,10 @@ if (isMain) {
   const autoFitOpener = args.includes('--auto-fit-opener');
   const noTrim = args.includes('--no-trim');
   const targetLufs = getArg('target-lufs') ? Number(getArg('target-lufs')) : TARGET_LUFS;
+  const bodyTempoArg = getArg('body-tempo');
+  const leadTempoArg = getArg('lead-tempo');
+  const bodyTempo = bodyTempoArg ? Math.max(1.0, Math.min(1.22, Number(bodyTempoArg) || 1.0)) : 1.0;
+  const leadTempo = leadTempoArg ? Math.max(1.0, Math.min(1.22, Number(leadTempoArg) || 1.0)) : 1.0;
 
   if (!propsArg && !dirArg) {
     console.error(
@@ -267,9 +303,22 @@ if (isMain) {
       let result = seen.get(t.path);
       if (!result) {
         result = normalizeVoiceFile(t.path, {targetLufs, trimSilence: !noTrim});
+        const clipTempo =
+          t.isBody && t.speaker === 'lead' && leadTempo > 1.005
+            ? leadTempo
+            : t.isBody && bodyTempo > 1.005
+              ? bodyTempo
+              : 1.0;
+        if (clipTempo > 1.005) {
+          const ext = path.extname(t.path);
+          const tmpPath = `${t.path}.body_tempo_tmp${ext}`;
+          runFfmpegNormalize(t.path, [`atempo=${clipTempo.toFixed(3)}`], tmpPath);
+          fs.renameSync(tmpPath, t.path);
+          result.durationSec = probeDuration(t.path);
+        }
         seen.set(t.path, result);
         console.log(
-          `  ${t.label.padEnd(18)} ${path.basename(t.path).padEnd(36)} ${result.beforeLufs != null ? `${result.beforeLufs.toFixed(1)} -> ${targetLufs.toFixed(1)} LUFS` : 'normalized'} (${result.durationSec.toFixed(2)}s)`,
+          `  ${t.label.padEnd(18)} ${path.basename(t.path).padEnd(36)} ${result.beforeLufs != null ? `${result.beforeLufs.toFixed(1)} -> ${targetLufs.toFixed(1)} LUFS` : 'normalized'} (${result.durationSec.toFixed(2)}s${clipTempo > 1.005 ? ` @${clipTempo.toFixed(2)}x` : ''})`,
         );
       }
       if (updateProps) {
@@ -284,6 +333,13 @@ if (isMain) {
         typeof opener.durationSec === 'number' && Number.isFinite(opener.durationSec)
           ? opener.durationSec
           : probeDuration(openerPath);
+      const detectedRatio = detectOpenerSwitchRatio(openerPath, curDur);
+      if (detectedRatio != null) {
+        opener.audioSwitchRatio = detectedRatio;
+        console.log(
+          `[normalize-voice] Detected opener speaker-switch silence gap -> audioSwitchRatio=${detectedRatio.toFixed(3)} (${(curDur * detectedRatio).toFixed(2)}s)`,
+        );
+      }
       const switchRatio =
         typeof opener.audioSwitchRatio === 'number' && Number.isFinite(opener.audioSwitchRatio)
           ? opener.audioSwitchRatio
