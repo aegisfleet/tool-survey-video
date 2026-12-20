@@ -94,3 +94,9 @@
 - **更新対象と反映フロー**:
   - 見つかった改善点に応じて、**自動チェック（`scripts/validate-props.mjs` / `produce-video.mjs` / `review-audio.mjs`）・制作ツール／共通コンポーネント・運用手順書（`AGENTS.md` / `docs/*.md`）** のうち必要なものを更新し、PR 作成 → CI 通過 → `main` マージまで完了させる。
   - 公開後同期の完了報告とあわせて、実施した振り返り内容と反映した改善 PR（改善点がなかった場合は確認済みの旨）をユーザーへ簡潔に共有する。
+
+- **Shift-left lessons (2026-12-20 `nanomuse` retrospective)**:
+  - **No `● REC` viewfinder decoration**: Keep `OpenerHookSlide` free of meaningless `REC` camera labels.
+  - **Never mix React inline `border` shorthand with `borderTop`/`borderLeft`**: Always use explicit per-side borders on panels with state-dependent focus colors so transitioning to active never overwrites the thick top/left accent bar.
+  - **Channel Thumbnail Brand Consistency (Yellow Sunburst Pattern 2)**: Always match the `@pochitools` bright yellow sunburst comic-halftone Pattern 2 style (black tool pill, red-and-white headline, white diagram card, white-outlined characters) rather than switching to dark backgrounds.
+  - **Japan-User Practical Caveats for Overseas Tools**: When covering overseas or self-hostable OSS tools, explicitly verify and state the account authentication model (e.g., email OTP vs. Google OAuth), official relay/cloud hosting jurisdiction, and practical Japan-usage recommendations (e.g., self-host + BYOK) in `quickstart` and `evaluation`.
