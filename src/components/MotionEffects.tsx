@@ -12,38 +12,101 @@ export const KineticSubtitleText: React.FC<{
   text: string;
   localFrame: number;
   lineStartFrame: number;
+  audioFrames?: number;
   accentColor?: string;
   baseColor?: string;
-}> = ({text, localFrame, lineStartFrame, accentColor = '#F59E0B', baseColor = '#F3F4F6'}) => {
+}> = ({
+  text,
+  localFrame,
+  lineStartFrame,
+  audioFrames = 0,
+  accentColor = '#FFD60A',
+  baseColor = '#FFFFFF',
+}) => {
   const {fps} = useVideoConfig();
   const elapsed = Math.max(0, localFrame - lineStartFrame);
   const parts = text.split(KEYWORD_PATTERN);
 
+  // Reading-position progress (0 -> 1 over 94% of spoken audio duration)
+  const useSweep = audioFrames > 10;
+  const readProgress = useSweep
+    ? Math.max(0, Math.min(1.06, elapsed / Math.max(1, audioFrames * 0.94)))
+    : 1.06;
+  const totalChars = Math.max(1, Array.from(text).length);
+
+  let charCursor = 0;
   let kwIndex = 0;
+
   return (
     <>
       {parts.map((part, idx) => {
         if (!part) return null;
+        const chars = Array.from(part);
+        const partStart = charCursor;
+        const partMidRatio = (partStart + chars.length * 0.45) / totalChars;
+        charCursor += chars.length;
+
         KEYWORD_PATTERN.lastIndex = 0;
         const isKw = KEYWORD_PATTERN.test(part);
         KEYWORD_PATTERN.lastIndex = 0;
+
         if (!isKw) {
+          if (!useSweep) {
+            return (
+              <span key={idx} style={{color: baseColor}}>
+                {part}
+              </span>
+            );
+          }
+          // Split non-keyword text into spoken / reading-head / upcoming spans (zero per-char DOM bloat)
+          const spokenCount = Math.max(
+            0,
+            Math.min(chars.length, Math.floor(readProgress * totalChars) - partStart),
+          );
+          const headCount = Math.max(
+            0,
+            Math.min(
+              chars.length - spokenCount,
+              Math.ceil((readProgress + 0.045) * totalChars) - (partStart + spokenCount),
+            ),
+          );
+          const spokenStr = chars.slice(0, spokenCount).join('');
+          const headStr = chars.slice(spokenCount, spokenCount + headCount).join('');
+          const upcomingStr = chars.slice(spokenCount + headCount).join('');
           return (
-            <span key={idx} style={{color: baseColor}}>
-              {part}
+            <span key={idx}>
+              {spokenStr ? <span style={{color: baseColor}}>{spokenStr}</span> : null}
+              {headStr ? (
+                <span
+                  style={{
+                    color: '#FFFBEB',
+                    textShadow: '0 0 12px rgba(255, 214, 10, 0.55), 3px 3px 0 rgba(0, 0, 0, 0.9)',
+                  }}
+                >
+                  {headStr}
+                </span>
+              ) : null}
+              {upcomingStr ? (
+                <span style={{color: 'rgba(203, 213, 225, 0.56)'}}>{upcomingStr}</span>
+              ) : null}
             </span>
           );
         }
-        const delay = 4 + kwIndex * 5;
+
+        // Trigger keyword pop right as the speaker reaches it (or early fallback if no audioFrames)
+        const triggerFrame = useSweep
+          ? Math.max(2, Math.round((partStart / totalChars) * audioFrames * 0.92))
+          : 4 + kwIndex * 5;
         kwIndex += 1;
+        const reached = !useSweep || readProgress + 0.03 >= partMidRatio;
         const pop = spring({
-          frame: Math.max(0, elapsed - delay),
+          frame: Math.max(0, elapsed - triggerFrame),
           fps,
-          config: {damping: 12, stiffness: 240, mass: 0.7},
+          config: {damping: 14, stiffness: 260, mass: 0.65},
         });
-        const scale = interpolate(pop, [0, 0.65, 1], [0.94, 1.07, 1.0]);
+        const scale = reached ? interpolate(pop, [0, 0.65, 1], [0.96, 1.06, 1.0]) : 1.0;
         const isPrimaryKw = kwIndex === 1;
-        const underlineProgress = interpolate(elapsed - delay, [0, 14], [0, 1], {
+        const underlineProgress = interpolate(elapsed - triggerFrame, [0, 12], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         });
@@ -51,11 +114,13 @@ export const KineticSubtitleText: React.FC<{
           <span
             style={{
               display: 'inline-block',
-              color: accentColor,
+              color: reached ? accentColor : 'rgba(255, 214, 10, 0.5)',
               fontWeight: 900,
               transform: `scale(${scale.toFixed(3)})`,
               transformOrigin: 'center bottom',
-              textShadow: '0 0 14px rgba(245, 158, 11, 0.32)',
+              textShadow: reached
+                ? '0 0 14px rgba(255, 214, 10, 0.36), 3px 3px 0 rgba(0, 0, 0, 0.9)'
+                : '3px 3px 0 rgba(0, 0, 0, 0.78)',
               padding: '0 2px',
             }}
           >
@@ -70,7 +135,7 @@ export const KineticSubtitleText: React.FC<{
               color={accentColor}
               strokeWidth={3.5}
               padding={{top: 2}}
-              seed={1 + Math.floor(elapsed / 8)}
+              seed={1}
               style={{display: 'inline-block'}}
             >
               {inner}

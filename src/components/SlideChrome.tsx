@@ -27,8 +27,8 @@ export const SlideChrome: React.FC<{
         top: 0,
         left: 0,
         right: 0,
-        height: 92,
-        padding: '18px 46px 0',
+        height: 98,
+        padding: '16px 46px 0',
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'space-between',
@@ -56,49 +56,84 @@ export const SlideChrome: React.FC<{
         />
       </div>
 
-      {/* Left: Skewed TV Broadcast Corner Zabuton (NO rounded web pill) */}
-      <div
-        style={{
-          display: 'inline-flex',
-          alignItems: 'stretch',
-          transform: 'skewX(-12deg)',
-          border: '2px solid #FFD60A',
-          boxShadow: '6px 6px 0 rgba(0, 0, 0, 0.65), 0 10px 26px rgba(0, 0, 0, 0.55)',
-          background: '#0A101E',
-        }}
-      >
+      {/* Left: Skewed TV Broadcast Corner Zabuton + 7-Segment Chapter Mini-Stepper */}
+      <div style={{display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6}}>
         <div
           style={{
-            background: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 55%, #D97706 100%)',
-            color: '#080C16',
-            fontFamily: THEME.fontFamily,
-            fontWeight: 900,
-            fontSize: 27,
-            padding: '7px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            letterSpacing: '0.02em',
+            display: 'inline-flex',
+            alignItems: 'stretch',
+            transform: 'skewX(-12deg)',
+            border: '2px solid #FFD60A',
+            boxShadow: '6px 6px 0 rgba(0, 0, 0, 0.65), 0 10px 26px rgba(0, 0, 0, 0.55)',
+            background: '#0A101E',
           }}
         >
-          <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{chapterCode}</span>
+          <div
+            style={{
+              background: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 55%, #D97706 100%)',
+              color: '#080C16',
+              fontFamily: THEME.fontFamily,
+              fontWeight: 900,
+              fontSize: 27,
+              padding: '6px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              letterSpacing: '0.02em',
+            }}
+          >
+            <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{chapterCode}</span>
+          </div>
+          <div
+            style={{
+              background: 'linear-gradient(180deg, #1A2A48 0%, #0D1628 100%)',
+              color: '#FFFFFF',
+              fontFamily: THEME.fontFamily,
+              fontWeight: 900,
+              fontSize: 25,
+              padding: '6px 26px',
+              display: 'flex',
+              alignItems: 'center',
+              letterSpacing: '0.05em',
+              whiteSpace: 'nowrap',
+              textShadow: '2px 2px 0 rgba(0, 0, 0, 0.85)',
+            }}
+          >
+            <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{chapterTitle}</span>
+          </div>
         </div>
-        <div
-          style={{
-            background: 'linear-gradient(180deg, #1A2A48 0%, #0D1628 100%)',
-            color: '#FFFFFF',
-            fontFamily: THEME.fontFamily,
-            fontWeight: 900,
-            fontSize: 25,
-            padding: '7px 26px',
-            display: 'flex',
-            alignItems: 'center',
-            letterSpacing: '0.05em',
-            whiteSpace: 'nowrap',
-            textShadow: '2px 2px 0 rgba(0, 0, 0, 0.85)',
-          }}
-        >
-          <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{chapterTitle}</span>
-        </div>
+
+        {/* Compact TV Chapter Progress Stepper */}
+        {chapters.length > 1 ? (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+              marginLeft: 4,
+              transform: 'skewX(-12deg)',
+            }}
+          >
+            {chapters.map((ch, idx) => {
+              const isCurrent = idx === activeIndex;
+              const isDone = idx < activeIndex;
+              return (
+                <div
+                  key={ch.id}
+                  style={{
+                    width: isCurrent ? 34 : 18,
+                    height: 5,
+                    background: isCurrent
+                      ? '#FFD60A'
+                      : isDone
+                        ? 'rgba(255, 214, 10, 0.45)'
+                        : 'rgba(255, 255, 255, 0.16)',
+                    boxShadow: isCurrent ? '0 0 10px rgba(255, 214, 10, 0.7)' : 'none',
+                  }}
+                />
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       {/* Right: TV Station Program Watermark (NO rounded SaaS status pill or dot) */}

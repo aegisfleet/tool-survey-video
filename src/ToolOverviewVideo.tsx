@@ -22,7 +22,6 @@ import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
   BurstAccent,
   ChapterSlideIn,
-  computeOrganicDrift,
   DiagonalShapeTransition,
   GlitchEffect,
   MaskRevealText,
@@ -137,6 +136,29 @@ const TV_PANEL_SHADOW_ACTIVE = '8px 8px 0 rgba(0, 0, 0, 0.58), 0 22px 54px rgba(
 
 const TV_PANEL_SHADOW_IDLE = '5px 5px 0 rgba(0, 0, 0, 0.42)';
 
+const ActiveSpeakingBadge: React.FC<{color?: string; label?: string}> = ({
+  color = THEME.accent,
+  label = '▶ 解説中',
+}) => (
+  <span
+    style={{
+      display: 'inline-block',
+      background: color,
+      color: '#080C16',
+      fontSize: 18,
+      fontWeight: 900,
+      padding: '3px 14px',
+      transform: 'skewX(-12deg)',
+      border: '2px solid #080C16',
+      boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.72)',
+      letterSpacing: '0.04em',
+      marginLeft: 'auto',
+    }}
+  >
+    <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{label}</span>
+  </span>
+);
+
 const SceneBox: React.FC<{
   children: React.ReactNode;
   cameraScale?: number;
@@ -144,8 +166,8 @@ const SceneBox: React.FC<{
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const enter = spring({frame, fps, config: {damping: 18, stiffness: 180}, durationInFrames: 18});
-  const ty = interpolate(enter, [0, 1], [20, 0]);
-  const drift = computeOrganicDrift(frame, 'scene-stage');
+  const ty = interpolate(enter, [0, 1], [16, 0]);
+  const settled = enter >= 0.999 && cameraScale === 1;
   return (
     <div
       style={{
@@ -154,7 +176,7 @@ const SceneBox: React.FC<{
         left: 56,
         right: 56,
         bottom: 264,
-        transform: `translate(${drift.dx.toFixed(2)}px, ${(ty + drift.dy).toFixed(2)}px) rotate(${drift.rot.toFixed(3)}deg) scale(${cameraScale})`,
+        transform: settled ? 'none' : `translateY(${ty.toFixed(1)}px) scale(${cameraScale})`,
         transformOrigin: 'center center',
         opacity: interpolate(enter, [0, 1], [0, 1]),
         display: 'flex',
@@ -580,6 +602,12 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
             </div>
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 22}}>
               {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {
+                const hookProgress = Math.min(
+                  0.999,
+                  Math.max(0, frame / Math.max(1, narrationFrames)),
+                );
+                const activeKeyIdx = Math.min(2, Math.floor(hookProgress * 3));
+                const isSpotlight = i === activeKeyIdx;
                 const pop =
                   activeIndex === 1
                     ? spring({
@@ -591,39 +619,47 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                     : highlightsActive
                       ? 1
                       : 0;
-                const cardOpacity = highlightsActive ? interpolate(pop, [0, 1], [0.28, 1]) : 0.36;
-                const cardScale = highlightsActive ? interpolate(pop, [0, 1], [0.95, 1]) : 0.97;
-                const cardY = highlightsActive ? interpolate(pop, [0, 1], [16, 0]) : 8;
+                const cardOpacity = isSpotlight
+                  ? 1
+                  : highlightsActive
+                    ? interpolate(pop, [0, 1], [0.35, 0.72])
+                    : 0.45;
+                const cardScale = isSpotlight ? 1.02 : 0.985;
 
                 return (
                   <div
                     key={i}
                     style={{
-                      background: highlightsActive ? THEME.bgCardElevated : THEME.bgCard,
-                      border: `1.5px solid ${highlightsActive ? THEME.accentBorder : THEME.border}`,
-                      borderTop: `5px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
+                      background: isSpotlight ? THEME.bgCardElevated : THEME.bgCard,
+                      border: `2px solid ${isSpotlight ? THEME.accent : THEME.border}`,
+                      borderTop: `6px solid ${isSpotlight ? THEME.accent : THEME.borderStrong}`,
                       borderRadius: 3,
                       clipPath: TV_PANEL_CLIP,
-                      boxShadow: highlightsActive ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
+                      boxShadow: isSpotlight ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
                       padding: '22px 26px',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 10,
                       opacity: cardOpacity,
-                      transform: `translateY(${cardY}px) scale(${cardScale})`,
+                      transform: `scale(${cardScale})`,
                     }}
                   >
-                    <span
-                      style={{
-                        fontFamily: THEME.monoFamily,
-                        fontSize: 23,
-                        fontWeight: 800,
-                        color: THEME.accentText,
-                        letterSpacing: '0.08em',
-                      }}
-                    >
-                      KEY 0{i + 1}
-                    </span>
+                    <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+                      <span
+                        style={{
+                          fontFamily: THEME.monoFamily,
+                          fontSize: 23,
+                          fontWeight: 900,
+                          color: isSpotlight ? THEME.accent : THEME.accentText,
+                          letterSpacing: '0.08em',
+                        }}
+                      >
+                        KEY 0{i + 1}
+                      </span>
+                      {isSpotlight ? (
+                        <ActiveSpeakingBadge color={THEME.accent} label="▶ 注目" />
+                      ) : null}
+                    </div>
                     <div
                       style={{
                         fontSize: 32,
@@ -728,7 +764,7 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                 boxShadow: showSolution ? TV_PANEL_SHADOW_IDLE : TV_PANEL_SHADOW_ACTIVE,
               }}
             >
-              <div style={{marginBottom: 22}}>
+              <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22}}>
                 <span
                   style={{
                     display: 'inline-block',
@@ -748,6 +784,7 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                     {problem.ngLabel ?? 'NG · 従来の課題'}
                   </span>
                 </span>
+                {!showSolution ? <ActiveSpeakingBadge color={THEME.rose} /> : null}
               </div>
               <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
                 {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
@@ -797,12 +834,12 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                 clipPath: TV_PANEL_CLIP,
                 padding: '26px 30px',
                 opacity: okOpacity,
-                filter: okBlur > 0.1 ? `blur(${okBlur}px)` : 'none',
+                filter: okBlur > 0.1 ? 'grayscale(0.35) brightness(0.75)' : 'none',
                 transform: `translateX(${okTranslateX}px) scale(${okScale})`,
                 boxShadow: showSolution ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
               }}
             >
-              <div style={{marginBottom: 20}}>
+              <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
                 <span
                   style={{
                     display: 'inline-block',
@@ -822,6 +859,7 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                     OK · {props.meta.toolName} のアプローチ
                   </span>
                 </span>
+                {showSolution ? <ActiveSpeakingBadge color={THEME.emerald} /> : null}
               </div>
               {problem.flowDiagram ? (
                 <AnimatedFlowDiagram
@@ -1373,22 +1411,25 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
               boxShadow: focusLeft ? '0 20px 48px rgba(0, 0, 0, 0.48)' : 'none',
             }}
           >
-            <div style={{marginBottom: 18}}>
+            <div style={{display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18}}>
               <span
                 style={{
                   display: 'inline-block',
-                  background: THEME.emeraldSoft,
-                  border: `1px solid rgba(52, 211, 153, 0.45)`,
-                  color: THEME.emeraldText,
+                  background: 'linear-gradient(180deg, #6EE7B7 0%, #34D399 58%, #059669 100%)',
+                  border: '2px solid #080C16',
+                  color: '#051510',
                   fontFamily: THEME.monoFamily,
-                  fontSize: 21,
-                  fontWeight: 700,
-                  padding: '5px 14px',
-                  borderRadius: 8,
+                  fontSize: 20,
+                  fontWeight: 900,
+                  padding: '4px 16px',
+                  transform: 'skewX(-12deg)',
                 }}
               >
-                PREREQUISITES · 前提条件
+                <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>
+                  PREREQUISITES · 前提条件
+                </span>
               </span>
+              {focusLeft ? <ActiveSpeakingBadge color={THEME.emerald} /> : null}
             </div>
             <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
               {(quickstart.prerequisites ?? []).slice(0, 4).map((p, i) => (
@@ -1557,10 +1598,10 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 borderTop: `5px solid ${focusRight ? THEME.accent : THEME.borderStrong}`,
                 borderRadius: 3,
                 overflow: 'hidden',
-                opacity: focusLeft ? 0.46 : 1,
-                filter: focusLeft ? 'blur(1.5px)' : 'none',
+                opacity: focusLeft ? 0.48 : 1,
+                filter: focusLeft ? 'grayscale(0.35) brightness(0.76)' : 'none',
                 transform: `scale(${focusRight ? 1.02 : focusLeft ? 0.985 : 1})`,
-                boxShadow: '0 22px 54px rgba(0, 0, 0, 0.55)',
+                boxShadow: focusRight ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
               }}
             >
               <div
@@ -1819,31 +1860,32 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 borderRadius: 3,
                 clipPath: TV_PANEL_CLIP,
                 padding: '26px 30px',
-                opacity: focusCons ? 0.42 : 1,
-                filter: focusCons ? 'blur(2px)' : 'none',
-                transform: `scale(${focusPros ? 1.02 : focusCons ? 0.98 : 1})`,
-                boxShadow: focusPros ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
+                opacity: focusCons ? 0.46 : 1,
+                filter: focusCons ? 'grayscale(0.35) brightness(0.76)' : 'none',
+                transform: `scale(${focusPros ? 1.02 : focusCons ? 0.985 : 1})`,
+                boxShadow: focusPros ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
               }}
             >
               <ShineSweep active={focusPros} triggerFrame={lineStartFrame} />
               <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
                 <span
                   style={{
-                    background: THEME.emeraldSoft,
-                    border: `1px solid rgba(52, 211, 153, 0.45)`,
-                    color: THEME.emeraldText,
+                    background: 'linear-gradient(180deg, #6EE7B7 0%, #34D399 58%, #059669 100%)',
+                    border: '2px solid #080C16',
+                    color: '#051510',
                     fontFamily: THEME.monoFamily,
                     fontSize: 20,
-                    fontWeight: 700,
-                    padding: '4px 14px',
-                    borderRadius: 8,
+                    fontWeight: 900,
+                    padding: '4px 15px',
+                    transform: 'skewX(-12deg)',
                   }}
                 >
-                  PROS
+                  <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>PROS</span>
                 </span>
                 <div style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary}}>
                   強み・向いている用途
                 </div>
+                {focusPros ? <ActiveSpeakingBadge color={THEME.emerald} /> : null}
               </div>
               <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
                 {(evaluation.pros ?? []).slice(0, 3).map((reason, i) => (
@@ -1877,30 +1919,32 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 borderRadius: 3,
                 clipPath: TV_PANEL_CLIP,
                 padding: '26px 30px',
-                opacity: focusPros ? 0.54 : 1,
+                opacity: focusPros ? 0.48 : 1,
+                filter: focusPros ? 'grayscale(0.35) brightness(0.76)' : 'none',
                 transform: `scale(${focusCons ? 1.02 : focusPros ? 0.985 : 1})`,
-                boxShadow: focusCons ? '0 22px 54px rgba(0, 0, 0, 0.52)' : 'none',
+                boxShadow: focusCons ? TV_PANEL_SHADOW_ACTIVE : TV_PANEL_SHADOW_IDLE,
               }}
             >
               <ShineSweep active={focusCons} triggerFrame={lineStartFrame} />
               <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
                 <span
                   style={{
-                    background: THEME.roseSoft,
-                    border: `1px solid rgba(251, 113, 133, 0.45)`,
-                    color: THEME.roseText,
+                    background: 'linear-gradient(180deg, #FDA4AF 0%, #FB7185 58%, #E11D48 100%)',
+                    border: '2px solid #080C16',
+                    color: '#1A060B',
                     fontFamily: THEME.monoFamily,
                     fontSize: 20,
-                    fontWeight: 700,
-                    padding: '4px 14px',
-                    borderRadius: 8,
+                    fontWeight: 900,
+                    padding: '4px 15px',
+                    transform: 'skewX(-12deg)',
                   }}
                 >
-                  CAVEATS
+                  <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>CAVEATS</span>
                 </span>
                 <div style={{fontSize: 32, fontWeight: 800, color: THEME.textPrimary}}>
                   導入時の注意点
                 </div>
+                {focusCons ? <ActiveSpeakingBadge color={THEME.rose} /> : null}
               </div>
               <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
                 {(evaluation.cons ?? []).slice(0, 2).map((reason, i) => (
@@ -2015,7 +2059,7 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
               })}
               color="rgba(255, 214, 10, 0.24)"
               padding={{top: 8, bottom: 8, left: 18, right: 18}}
-              seed={1 + Math.floor(frame / 10)}
+              seed={1}
               style={{display: 'inline-block'}}
             >
               <span
