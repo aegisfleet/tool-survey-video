@@ -3,7 +3,6 @@ import type React from 'react';
 import {
   AbsoluteFill,
   Audio,
-  Img,
   interpolate,
   Sequence,
   spring,
@@ -18,6 +17,7 @@ import {CharacterStage} from './components/CharacterStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
 import {EndingOutroSlide} from './components/EndingOutroSlide';
 import {CheckIcon, CrossIcon} from './components/Icons';
+import {Live2DAvatar} from './components/Live2DAvatar';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
   BurstAccent,
@@ -228,16 +228,28 @@ const CharacterIntroCard: React.FC<{
           justifyContent: 'center',
         }}
       >
-        <Img
-          src={staticFile(resolveCharacterAvatar(profile, active ? emotion : 'normal'))}
+        <div
           style={{
-            width: '100%',
+            width: 340,
             height: 520,
-            objectFit: 'contain',
-            objectPosition: 'bottom center',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
             filter: active ? 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.6))' : 'brightness(0.84)',
           }}
-        />
+        >
+          <Live2DAvatar
+            speakerRole={isLead ? 'lead' : 'junior'}
+            emotion={active ? emotion : 'normal'}
+            isSpeaking={active}
+            elapsedInLine={active ? 12 : -1}
+            audioFrames={0}
+            width={340}
+            height={520}
+            bustFraction={0.56}
+            fallbackSrc={staticFile(resolveCharacterAvatar(profile, active ? emotion : 'normal'))}
+          />
+        </div>
       </div>
 
       <div style={{display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 28}}>

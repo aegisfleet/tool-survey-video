@@ -16,3 +16,8 @@ client_secret*.json
 *.p12
 __pycache__/
 *.pyc
+
+# Live2D Cubism SDK (proprietary) & large binary model assets
+public/live2d/sdk/
+public/live2d/models/
+public/live2d/manifest.json
