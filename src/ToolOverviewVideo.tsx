@@ -1661,6 +1661,18 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 const cmds = (quickstart.commands ?? []).slice(0, 4);
                 const dense = cmds.length >= 4 || cmds.some((c) => c.length > 56);
                 const cmdFont = dense ? 21 : 27;
+                const seqStart = Math.max(8, narrationOffset);
+                const firstLineSpan = Math.max(
+                  60,
+                  Math.round(
+                    narrationFrames * ((quickstart.dialogue?.length ?? 0) > 1 ? 0.56 : 0.92),
+                  ),
+                );
+                const stepSpan = Math.max(20, Math.floor(firstLineSpan / Math.max(1, cmds.length)));
+                const activeCmdIdx =
+                  frame < seqStart
+                    ? 0
+                    : Math.min(cmds.length, Math.floor((frame - seqStart) / stepSpan));
                 return (
                   <div
                     style={{
@@ -1670,54 +1682,136 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                       gap: dense ? 10 : 14,
                     }}
                   >
-                    {cmds.map((cmd, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          background: THEME.bgCard,
-                          border: `1px solid ${THEME.border}`,
-                          borderRadius: 12,
-                          padding: dense ? '10px 16px' : '14px 20px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: dense ? 4 : 6,
-                        }}
-                      >
+                    {cmds.map((cmd, i) => {
+                      const stepStartFrame = seqStart + i * stepSpan;
+                      const isDone = i < activeCmdIdx;
+                      const isRunning =
+                        i === activeCmdIdx ||
+                        (activeCmdIdx >= cmds.length && i === cmds.length - 1);
+                      const isPending = i > activeCmdIdx;
+                      const rawProg = Math.max(0, Math.min(1, (frame - stepStartFrame) / 10));
+                      const expEase = 1 - (1 - rawProg) ** 5;
+                      const rowScale = isRunning && !focusLeft ? 1 + 0.015 * expEase : 1;
+                      const sideBorder = isRunning
+                        ? `1.5px solid ${THEME.accentBorder}`
+                        : isDone
+                          ? '1.5px solid rgba(52, 211, 153, 0.38)'
+                          : `1px solid ${THEME.border}`;
+                      const leftRail = isRunning
+                        ? `4px solid ${THEME.accent}`
+                        : isDone
+                          ? `4px solid ${THEME.emerald}`
+                          : `4px solid ${THEME.borderStrong}`;
+                      return (
                         <div
+                          key={i}
                           style={{
-                            fontFamily: THEME.monoFamily,
-                            fontSize: dense ? 15 : 18,
-                            fontWeight: 700,
-                            color: THEME.accentText,
-                            letterSpacing: '0.06em',
-                          }}
-                        >
-                          STEP 0{i + 1}
-                        </div>
-                        <div
-                          style={{
+                            background: isRunning ? THEME.bgCardElevated : THEME.bgCard,
+                            borderTop: sideBorder,
+                            borderRight: sideBorder,
+                            borderBottom: sideBorder,
+                            borderLeft: leftRail,
+                            borderRadius: 4,
+                            padding: dense ? '10px 16px' : '14px 20px',
                             display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: 10,
-                            fontFamily: THEME.monoFamily,
-                            fontSize: cmdFont,
-                            fontWeight: 600,
-                            color: THEME.textPrimary,
-                            lineHeight: 1.3,
+                            flexDirection: 'column',
+                            gap: dense ? 4 : 6,
+                            opacity: isPending ? 0.54 : 1,
+                            transform: `scale(${rowScale.toFixed(4)})`,
+                            boxShadow:
+                              isRunning && !focusLeft ? '0 8px 22px rgba(0,0,0,0.45)' : 'none',
                           }}
                         >
-                          <span style={{color: THEME.accent, flexShrink: 0}}>$</span>
-                          <div style={{flex: 1, minWidth: 0}}>
-                            <TypewriterCommand
-                              command={cmd}
-                              startFrame={8 + i * 18}
-                              charsPerFrame={1.6}
-                              fontSize={cmdFont}
-                            />
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 10,
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontFamily: THEME.monoFamily,
+                                fontSize: dense ? 15 : 18,
+                                fontWeight: 800,
+                                color: isRunning
+                                  ? THEME.accent
+                                  : isDone
+                                    ? THEME.emerald
+                                    : THEME.textSecondary,
+                                letterSpacing: '0.07em',
+                              }}
+                            >
+                              STEP 0{i + 1}
+                            </span>
+                            {isRunning ? (
+                              <span
+                                style={{
+                                  fontFamily: THEME.monoFamily,
+                                  fontSize: 13,
+                                  fontWeight: 900,
+                                  color: '#080C16',
+                                  background: THEME.accent,
+                                  padding: '2px 10px',
+                                  transform: 'skewX(-12deg)',
+                                  letterSpacing: '0.08em',
+                                }}
+                              >
+                                <span style={{display: 'inline-block', transform: 'skewX(12deg)'}}>
+                                  ▶ RUNNING
+                                </span>
+                              </span>
+                            ) : isDone ? (
+                              <span
+                                style={{
+                                  fontFamily: THEME.monoFamily,
+                                  fontSize: 13,
+                                  fontWeight: 800,
+                                  color: THEME.emerald,
+                                  letterSpacing: '0.06em',
+                                }}
+                              >
+                                ✓ DONE
+                              </span>
+                            ) : null}
+                          </div>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: 10,
+                              fontFamily: THEME.monoFamily,
+                              fontSize: cmdFont,
+                              fontWeight: 600,
+                              color: isPending ? THEME.textSecondary : THEME.textPrimary,
+                              lineHeight: 1.3,
+                            }}
+                          >
+                            <span
+                              style={{
+                                color: isRunning
+                                  ? THEME.accent
+                                  : isDone
+                                    ? THEME.emerald
+                                    : THEME.textSecondary,
+                                flexShrink: 0,
+                              }}
+                            >
+                              $
+                            </span>
+                            <div style={{flex: 1, minWidth: 0}}>
+                              <TypewriterCommand
+                                command={cmd}
+                                startFrame={Math.min(stepStartFrame, 8 + i * 18)}
+                                charsPerFrame={1.8}
+                                fontSize={cmdFont}
+                              />
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                     {quickstart.note ? (
                       <div
                         style={{
