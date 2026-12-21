@@ -13,6 +13,7 @@ import {
 import {getSeDefaultVolume, getSeDurationFrames, getSeSource} from '../se';
 import {THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
+import {EndCard3DBackdrop} from './EndCard3DBackdrop';
 import {PlayIcon} from './Icons';
 import {OmniClipLayer} from './OmniClipLayer';
 
@@ -28,7 +29,7 @@ const PARTICLES = [
 
 export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
+  const {fps, width, height, durationInFrames} = useVideoConfig();
   const ending = props.scenes.ending;
   if (!ending) return null;
 
@@ -60,6 +61,8 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
       <Sequence from={4} durationInFrames={getSeDurationFrames('outro')}>
         <Audio src={getSeSource('outro', props.audio.se)} volume={getSeDefaultVolume('outro')} />
       </Sequence>
+
+      <EndCard3DBackdrop width={width} height={height} />
 
       <svg
         width="1920"

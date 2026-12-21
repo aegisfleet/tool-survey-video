@@ -91,4 +91,4 @@ Colab の既定環境では `/usr/share/glvnd/egl_vendor.d/` に `50_mesa.json` 
 | **Phase 3** | `3D Architecture Stack` | フロストガラス立体階層＋光ファイバーデータフロー図解 | ⏳ 予定 | 技術構成・仕組み解説シーンの 3D 化 |
 | **Phase 4** | `3D Metric / Comparison Stage` | 比較表・実測データの立体ビジュアルステージ | ⏳ 予定 | 競合比較・検証結果シーンの強化 |
 | **Phase 5** | `3D Device / UI Showcase` | 端末・ターミナル・実画面の 3D カメラワーク演出 | ⏳ 予定 | 実演デモシーンの立体演出 |
-| **Phase 6** | `3D End Card` | エンディング・チャンネル CTA の立体ロックアップ | ⏳ 予定 | チャンネルブランド統一の締め演出 |
+| **Phase 6** | `3D End Card` (`EndCard3DBackdrop`) | PMREM スタジオ反射・切削ゴールド＆チタン多軸ジャイロリング・遠近法グリッド・立体ポリヘドラ粒子によるエンディング 3D 背景 | ✅ **実装完了（標準有効）** | `src/components/EndCard3DBackdrop.tsx`（`EndingOutroSlide` に統合、TokenEconomizer 回より本番稼働） |
