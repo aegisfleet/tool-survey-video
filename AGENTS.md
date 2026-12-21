@@ -105,3 +105,8 @@
   - **TTS 入力台本の英字・略語カタカナ統一ルール**: 画面字幕（`props.json`）は正確な英語表記（`Codex CLI`・`Claude Code`・`Cinetic` 等）を維持しつつ、TTS 生成へ渡す入力テキストでは英字製品名・略語を明示的にカタカナ表記（例：`コーデックス シーエルアイ`・`クロードコード`・`シネティック`）へ統一し、クリップ間での読み揺れ（例：`intro[0]` だけ「コーダックス」になる現象）を事前防止する。レンダリング前の直接聴取対象に `intro[0]` も含める。
   - **単一フォーマット差し替えの高速化**: `ToolShortsVideo` は `scenes.intro` を含まないため、`intro[*]` のみ修正する場合は `scripts/render-colab.py --job ToolOverviewVideo:...` と `scripts/upload-youtube.mjs` で 16:9 本編のみ再レンダリング・差し替えを行い、Shorts の重複アップロードと不要な GPU 時間を省く。
   - **動画品質自動 QA（`scripts/review-video-quality.py`, PR #118）の継続活用**: `produce-video.mjs` で毎回 H.264／Rec.709 メタデータ・PTS フレーム間隔異常（0件）・5秒以上の低変化区間（lull）を定量記録し、次期改善（`-colorspace bt709` 明示タグ付け・静止区間のマイクロ演出強化）の指標として活用する。
+
+- **Shift-left lessons (2026-12-21 `token-economizer` retrospective)**:
+  - **サムネイル参照画像のステージング手順**: 過去ターンの `watermarked_img_*` 参照 ID が失効している場合や `artifacts/file_generation/...` 配下がツール側で弾かれる場合は、直近の公開済み黄色サンバーストサムネイルをワークスペース直下（例: `ref_thumb_16x9.jpg` / `ref_thumb_9x16.jpg`）へコピーして `file://` URI で参照することで、一発でブランド統一デザインを生成できる。
+  - **Rec.709 明示タグ付けの定着（PR #120）**: `scripts/render-colab.py` の `--color-space=bt709` 指定により、`review-video-quality.py` で `color_space` / `color_transfer` / `color_primaries` すべて `bt709`・PTS コマ落ち 0 件を本編・ショート両方で確認できた。
+  - **TTS カタカナ統一の初回一発通過**: `トークンエコノマイザー`・`コパイロット シーエルアイ`・`エムシーピー`・`スイーベンチ`・`アールティーケー` を最初からカタカナ表記で生成したことで、読み揺れによる差し替え再レンダリングが 0 回となった。
