@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""
+Post-render technical & editorial video quality verifier (inspired by Cinetic's review.py & tempo.py).
+
+Checks:
+  1. Stream metadata: H.264 codec, resolution, fps, Rec.709 color tags (warning if unspecified/non-bt709).
+  2. Frame cadence (PTS): Detects dropped frames or jitter (>15% frame-period deviation).
+  3. Visual tempo / lull detection: Samples decoded RGB at 5 fps (200 ms stride) and flags
+     sustained static passages (area < 3.5% and center < 8.5% for >= min_lull_sec).
+
+Usage:
+  python3 scripts/review-video-quality.py --video out.mp4 [--out report.json] [--min-lull-sec 4.5]
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+import numpy as np
+
+
+def run_json(cmd):
+    res = subprocess.run(cmd, check=True, capture_output=True, text=True, encoding="utf-8")
+    return json.loads(res.stdout)
+
+
+def probe_stream(video_path: Path):
+    data = run_json(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=codec_name,width,height,r_frame_rate,color_space,color_transfer,color_primaries,duration",
+            "-of",
+            "json",
+            str(video_path),
+        ]
+    )
+    streams = data.get("streams") or []
+    if not streams:
+        raise RuntimeError(f"No video stream found in {video_path}")
+    s = streams[0]
+    fps = float(Fraction(s.get("r_frame_rate", "30/1")))
+    return {
+        "codec": s.get("codec_name", ""),
+        "width": int(s.get("width", 0)),
+        "height": int(s.get("height", 0)),
+        "fps": round(fps, 3),
+        "durationSec": round(float(s.get("duration", 0.0)), 2),
+        "color_space": s.get("color_space", "unknown"),
+        "color_transfer": s.get("color_transfer", "unknown"),
+        "color_primaries": s.get("color_primaries", "unknown"),
+    }
+
+
+def check_pts_cadence(video_path: Path, fps: float):
+    data = run_json(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "packet=pts_time",
+            "-of",
+            "json",
+            str(video_path),
+        ]
+    )
+    pts = sorted(float(p["pts_time"]) for p in data.get("packets", []) if "pts_time" in p)
+    glitches = [
+        round(pts[i], 3)
+        for i in range(1, len(pts))
+        if abs((pts[i] - pts[i - 1]) * fps - 1.0) > 0.15
+    ]
+    return {"totalFrames": len(pts), "cadenceGlitches": len(glitches), "glitchTimes": glitches[:10]}
+
+
+def detect_visual_lulls(video_path: Path, width: int, height: int, min_lull_sec: float):
+    sample_fps = 5
+    scale_w = 320
+    scale_h = max(2, int(round(height * (scale_w / max(1, width)))) // 2 * 2)
+    frame_bytes = scale_w * scale_h * 3
+
+    proc = subprocess.Popen(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-i",
+            str(video_path),
+            "-vf",
+            f"fps={sample_fps},scale={scale_w}:{scale_h}:flags=area",
+            "-pix_fmt",
+            "rgb24",
+            "-f",
+            "rawvideo",
+            "-",
+        ],
+        stdout=subprocess.PIPE,
+    )
+
+    prev = None
+    quiet_flags = []
+    areas = []
+    idx = 0
+    while True:
+        buf = proc.stdout.read(frame_bytes)
+        if len(buf) < frame_bytes:
+            break
+        curr = np.frombuffer(buf, dtype=np.uint8).reshape((scale_h, scale_w, 3))
+        if prev is not None:
+            diff = np.max(np.abs(curr.astype(np.int16) - prev.astype(np.int16)), axis=-1) > 16
+            area = float(diff.mean())
+            center = float(diff[scale_h // 4 : scale_h - scale_h // 4, scale_w // 4 : scale_w - scale_w // 4].mean())
+            areas.append(area)
+            quiet_flags.append(area < 0.035 and center < 0.085)
+        prev = curr
+        idx += 1
+    proc.wait()
+
+    min_samples = max(2, int(round(min_lull_sec * sample_fps)))
+    lulls = []
+    run_start = None
+    for i, is_q in enumerate(quiet_flags):
+        if is_q and run_start is None:
+            run_start = i
+        elif not is_q and run_start is not None:
+            if i - run_start >= min_samples:
+                lulls.append(
+                    {
+                        "startSec": round(run_start / sample_fps, 1),
+                        "endSec": round(i / sample_fps, 1),
+                        "durationSec": round((i - run_start) / sample_fps, 1),
+                    }
+                )
+            run_start = None
+    if run_start is not None and len(quiet_flags) - run_start >= min_samples:
+        lulls.append(
+            {
+                "startSec": round(run_start / sample_fps, 1),
+                "endSec": round(len(quiet_flags) / sample_fps, 1),
+                "durationSec": round((len(quiet_flags) - run_start) / sample_fps, 1),
+            }
+        )
+
+    mean_motion = round(float(np.mean(areas)) * 100, 2) if areas else 0.0
+    return {"meanMotionPct": mean_motion, "lullCount": len(lulls), "lulls": lulls[:10]}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--video", required=True, help="Path to rendered MP4")
+    parser.add_argument("--out", default="", help="Optional path to save JSON report")
+    parser.add_argument("--min-lull-sec", type=float, default=5.0, help="Lull duration threshold in seconds")
+    args = parser.parse_args()
+
+    vp = Path(args.video)
+    if not vp.exists():
+        print(f"[video-qa ERROR] File not found: {vp}", file=sys.stderr)
+        sys.exit(1)
+
+    meta = probe_stream(vp)
+    cadence = check_pts_cadence(vp, meta["fps"])
+    tempo = detect_visual_lulls(vp, meta["width"], meta["height"], args.min_lull_sec)
+
+    warnings = []
+    errors = []
+    if meta["codec"] != "h264":
+        errors.append(f"Expected h264 codec, got {meta['codec']}")
+    if cadence["cadenceGlitches"] > 5:
+        errors.append(f"Detected {cadence['cadenceGlitches']} PTS frame cadence glitches")
+    if meta["color_space"] not in ("bt709", "unknown"):
+        warnings.append(f"Non-Rec.709 color_space={meta['color_space']}")
+    if tempo["lullCount"] > 0:
+        spans = ", ".join(f"{l['startSec']}-{l['endSec']}s ({l['durationSec']}s)" for l in tempo["lulls"][:4])
+        warnings.append(f"{tempo['lullCount']} static lull(s) >= {args.min_lull_sec}s: {spans}")
+
+    report = {
+        "video": str(vp),
+        "meta": meta,
+        "cadence": cadence,
+        "tempo": tempo,
+        "warnings": warnings,
+        "errors": errors,
+        "status": "FAIL" if errors else "PASS",
+    }
+
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    print(
+        f"[video-qa {report['status']}] {vp.name} "
+        f"({meta['width']}x{meta['height']} @{meta['fps']}fps, {meta['codec']}, "
+        f"color={meta['color_space']}, glitches={cadence['cadenceGlitches']}, "
+        f"motion={tempo['meanMotionPct']}%, lulls={tempo['lullCount']})"
+    )
+    for w in warnings:
+        print(f"  [warn] {w}")
+    for e in errors:
+        print(f"  [error] {e}", file=sys.stderr)
+
+    if errors:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

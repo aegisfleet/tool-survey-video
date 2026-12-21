@@ -715,7 +715,8 @@ export const DialogueCueLayer: React.FC<{
         );
 
         const visualDelay = line.stamp ? stampDelay : line.cutIn ? cutInDelay : 0;
-        const seStart = Math.max(0, lt.startFrame + visualDelay);
+        const seLeadFrames = line.stamp || line.cutIn ? 2 : 0;
+        const seStart = Math.max(0, lt.startFrame + visualDelay - seLeadFrames);
 
         return (
           <React.Fragment key={idx}>

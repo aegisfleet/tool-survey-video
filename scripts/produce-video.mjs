@@ -271,6 +271,28 @@ function main() {
   run('python3', colabArgs, `3/5 Colab ${opts.accelerator} batch render (16:9 + 9:16)`);
 
   extractQaSheets(overviewMp4, shortsMp4, qaDir);
+  run(
+    'python3',
+    [
+      'scripts/review-video-quality.py',
+      '--video',
+      overviewMp4,
+      '--out',
+      path.join(qaDir, 'quality-overview.json'),
+    ],
+    '4b/5 Post-render video QA (Rec.709, PTS cadence, visual tempo lulls — 16:9)',
+  );
+  run(
+    'python3',
+    [
+      'scripts/review-video-quality.py',
+      '--video',
+      shortsMp4,
+      '--out',
+      path.join(qaDir, 'quality-shorts.json'),
+    ],
+    '4c/5 Post-render video QA (Rec.709, PTS cadence, visual tempo lulls — 9:16)',
+  );
 
   let ovThumbJpg = '';
   if (opts.overviewThumb) {
