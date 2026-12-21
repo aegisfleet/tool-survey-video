@@ -213,6 +213,7 @@ for j in jobs:
     if not is_still:
         cmd.extend([
             "--codec=h264",
+            "--color-space=bt709",
             "--crf=__CRF__",
             f"--concurrency={conc}",
         ])
