@@ -17,6 +17,7 @@ import {Bgm} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
 import {CutIn3DBurst} from './components/CutIn3DBurst';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
+import {Live2DAvatar} from './components/Live2DAvatar';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
   BurstAccent,
@@ -319,7 +320,16 @@ const ShortsDialogueDock: React.FC<{
           }}
         >
           {leadSrc && (
-            <Img src={leadSrc} style={{maxHeight: 220, maxWidth: 220, objectFit: 'contain'}} />
+            <Live2DAvatar
+              speakerRole="lead"
+              emotion={isLead ? activeLine?.emotion : 'normal'}
+              isSpeaking={isLead}
+              elapsedInLine={localFrame - lineStartFrame}
+              audioFrames={audioFrames}
+              width={220}
+              height={220}
+              fallbackSrc={leadSrc}
+            />
           )}
         </div>
         <div
@@ -337,7 +347,16 @@ const ShortsDialogueDock: React.FC<{
           }}
         >
           {juniorSrc && (
-            <Img src={juniorSrc} style={{maxHeight: 220, maxWidth: 220, objectFit: 'contain'}} />
+            <Live2DAvatar
+              speakerRole="junior"
+              emotion={!isLead ? activeLine?.emotion : 'normal'}
+              isSpeaking={!isLead}
+              elapsedInLine={localFrame - lineStartFrame}
+              audioFrames={audioFrames}
+              width={220}
+              height={220}
+              fallbackSrc={juniorSrc}
+            />
           )}
         </div>
       </div>

@@ -1,7 +1,8 @@
 import type React from 'react';
-import {Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
+import {interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {computeLineTimings} from '../timing';
 import {type CharacterProfile, type DialogueLine, resolveCharacterAvatar} from '../types';
+import {Live2DAvatar} from './Live2DAvatar';
 import {computeSquashStretch, KineticSubtitleText} from './MotionEffects';
 
 export const CharacterStage: React.FC<{
@@ -123,14 +124,15 @@ export const CharacterStage: React.FC<{
                   : 'brightness(0.74)',
             }}
           >
-            <Img
-              src={staticFile(leadAvatar)}
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                objectPosition: 'bottom',
-              }}
+            <Live2DAvatar
+              speakerRole="lead"
+              emotion={speaking === 'lead' ? activeLine?.emotion : 'normal'}
+              isSpeaking={speaking === 'lead'}
+              elapsedInLine={elapsedInLine}
+              audioFrames={activeAudioFrames}
+              width={268}
+              height={274}
+              fallbackSrc={staticFile(leadAvatar)}
             />
           </div>
 
@@ -154,14 +156,15 @@ export const CharacterStage: React.FC<{
                   : 'brightness(0.74)',
             }}
           >
-            <Img
-              src={staticFile(juniorAvatar)}
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                objectPosition: 'bottom',
-              }}
+            <Live2DAvatar
+              speakerRole="junior"
+              emotion={speaking === 'junior' ? activeLine?.emotion : 'normal'}
+              isSpeaking={speaking === 'junior'}
+              elapsedInLine={elapsedInLine}
+              audioFrames={activeAudioFrames}
+              width={274}
+              height={262}
+              fallbackSrc={staticFile(juniorAvatar)}
             />
           </div>
         </>
