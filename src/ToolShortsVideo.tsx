@@ -1264,9 +1264,13 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
           >
             <div
               style={{
-                width: 460,
+                position: 'relative',
+                zIndex: isPhase2 ? 2 : 1,
+                width: 600,
                 height: 380,
-                marginLeft: -24,
+                flexShrink: 0,
+                marginLeft: -94,
+                marginRight: -70,
                 display: 'flex',
                 alignItems: 'flex-end',
                 justifyContent: 'center',
@@ -1290,7 +1294,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 audioFrames={Math.max(1, durationInFrames - phase2Start)}
                 audioSrc={assetSrc(opener?.audioFile)}
                 audioFrame={Math.max(0, frame - 2)}
-                width={460}
+                width={600}
                 height={380}
                 bustFraction={0.39}
                 fallbackSrc={leadSrc ?? ''}
@@ -1298,9 +1302,13 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
             </div>
             <div
               style={{
-                width: 460,
+                position: 'relative',
+                zIndex: !isPhase2 ? 2 : 1,
+                width: 600,
                 height: 380,
-                marginRight: -24,
+                flexShrink: 0,
+                marginLeft: -70,
+                marginRight: -94,
                 display: 'flex',
                 alignItems: 'flex-end',
                 justifyContent: 'center',
@@ -1322,7 +1330,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 audioFrames={phase2Start}
                 audioSrc={assetSrc(opener?.audioFile)}
                 audioFrame={Math.max(0, frame - 2)}
-                width={460}
+                width={600}
                 height={380}
                 bustFraction={0.39}
                 fallbackSrc={juniorSrc ?? ''}
