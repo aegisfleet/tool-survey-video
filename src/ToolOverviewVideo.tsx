@@ -20,6 +20,8 @@ import {CheckIcon, CrossIcon} from './components/Icons';
 import {Live2DAvatar} from './components/Live2DAvatar';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
+  BlurSplitText,
+  BorderBeam,
   BurstAccent,
   ChapterSlideIn,
   DiagonalShapeTransition,
@@ -560,7 +562,13 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                     marginBottom: 4,
                   }}
                 >
-                  {scenes.hook.headline}
+                  <BlurSplitText
+                    text={scenes.hook.headline}
+                    startFrame={4}
+                    staggerFrames={0.8}
+                    blurPx={8}
+                    yOffset={10}
+                  />
                 </div>
                 {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {
                   const pop =
@@ -590,11 +598,23 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                         borderLeft: `7px solid ${highlightsActive ? THEME.accent : THEME.borderStrong}`,
                         borderRadius: 2,
                         boxShadow: highlightsActive ? '5px 5px 0 rgba(0,0,0,0.52)' : 'none',
+                        position: 'relative',
                         padding: '14px 20px',
                         opacity: cardOpacity,
                         transform: `translateY(${cardY}px)`,
                       }}
                     >
+                      {highlightsActive && i === 0 ? (
+                        <BorderBeam
+                          borderRadius={2}
+                          borderWidth={1.8}
+                          durationFrames={96}
+                          beamLength={22}
+                          color={THEME.accent}
+                          dual={false}
+                          opacity={0.85}
+                        />
+                      ) : null}
                       <span
                         style={{
                           fontFamily: THEME.monoFamily,
@@ -643,7 +663,13 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
                 marginBottom: 32,
               }}
             >
-              {scenes.hook.headline}
+              <BlurSplitText
+                text={scenes.hook.headline}
+                startFrame={4}
+                staggerFrames={0.8}
+                blurPx={8}
+                yOffset={10}
+              />
             </div>
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 22}}>
               {(scenes.hook.highlights ?? []).slice(0, 3).map((h, i) => {

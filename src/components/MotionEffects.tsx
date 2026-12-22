@@ -725,3 +725,182 @@ export const computeSquashStretch = (
     }) * amp;
   return {scaleX, scaleY, translateY};
 };
+
+// 12: Deterministic SVG BorderBeam (Libraries.dev / Aceternity-inspired, 100% frame-driven, zero WebGL)
+export const BorderBeam: React.FC<{
+  borderRadius?: number;
+  borderWidth?: number;
+  durationFrames?: number;
+  delayFrames?: number;
+  beamLength?: number;
+  color?: string;
+  headColor?: string;
+  secondaryColor?: string;
+  dual?: boolean;
+  opacity?: number;
+}> = ({
+  borderRadius = 18,
+  borderWidth = 2.2,
+  durationFrames = 110,
+  delayFrames = 0,
+  beamLength = 22,
+  color = '#FFD60A',
+  headColor = '#FFFBEB',
+  secondaryColor = '#38BDF8',
+  dual = true,
+  opacity = 1,
+}) => {
+  const frame = useCurrentFrame();
+  const safeDuration = Math.max(1, durationFrames);
+  const mod = (((frame - delayFrames) % safeDuration) + safeDuration) % safeDuration;
+  const lead = (mod / safeDuration) * 100;
+
+  const renderComet = (leadPos: number, primary: string, keyPrefix: string) => {
+    const layers = [
+      {
+        key: `${keyPrefix}-glow`,
+        len: Math.min(48, beamLength * 1.35),
+        width: borderWidth * 3.4,
+        stroke: primary,
+        strokeOpacity: 0.28 * opacity,
+        blurPx: 4,
+      },
+      {
+        key: `${keyPrefix}-body`,
+        len: beamLength,
+        width: borderWidth * 1.35,
+        stroke: primary,
+        strokeOpacity: 0.85 * opacity,
+        blurPx: 0,
+      },
+      {
+        key: `${keyPrefix}-head`,
+        len: Math.max(2.5, beamLength * 0.28),
+        width: borderWidth * 1.15,
+        stroke: headColor,
+        strokeOpacity: 0.98 * opacity,
+        blurPx: 0,
+      },
+    ];
+
+    return layers.map((layer) => (
+      <rect
+        key={layer.key}
+        x={0}
+        y={0}
+        width="100%"
+        height="100%"
+        rx={borderRadius}
+        ry={borderRadius}
+        fill="none"
+        pathLength={100}
+        stroke={layer.stroke}
+        strokeWidth={layer.width}
+        strokeOpacity={layer.strokeOpacity}
+        strokeLinecap="round"
+        strokeDasharray={`${layer.len.toFixed(2)} ${(100 - layer.len).toFixed(2)}`}
+        strokeDashoffset={(layer.len - leadPos).toFixed(2)}
+        style={layer.blurPx > 0 ? {filter: `blur(${layer.blurPx}px)`} : undefined}
+      />
+    ));
+  };
+
+  return (
+    <svg
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        overflow: 'visible',
+        pointerEvents: 'none',
+        zIndex: 9,
+      }}
+    >
+      {renderComet(lead, color, 'primary')}
+      {dual ? renderComet((lead + 50) % 100, secondaryColor, 'secondary') : null}
+    </svg>
+  );
+};
+
+// 13: Deterministic BlurSplitText (React Bits / Motion Primitives-inspired per-char blur reveal)
+export const BlurSplitText: React.FC<{
+  text: string;
+  startFrame?: number;
+  staggerFrames?: number;
+  blurPx?: number;
+  yOffset?: number;
+  highlightText?: string;
+  highlightColor?: string;
+  style?: React.CSSProperties;
+}> = ({
+  text,
+  startFrame = 0,
+  staggerFrames = 1.4,
+  blurPx = 10,
+  yOffset = 14,
+  highlightText,
+  highlightColor = '#FFD60A',
+  style,
+}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const chars = Array.from(text);
+
+  const highlightStart = highlightText ? text.indexOf(highlightText) : -1;
+  const highlightCharStart =
+    highlightStart >= 0 ? Array.from(text.slice(0, highlightStart)).length : -1;
+  const highlightCharEnd =
+    highlightCharStart >= 0 && highlightText
+      ? highlightCharStart + Array.from(highlightText).length
+      : -1;
+
+  return (
+    <span style={{display: 'inline-block', ...style}}>
+      {chars.map((ch, idx) => {
+        const local = Math.max(0, frame - startFrame - idx * staggerFrames);
+        const p = spring({
+          frame: local,
+          fps,
+          config: {damping: 18, stiffness: 220, mass: 0.7},
+        });
+        const opacity = interpolate(p, [0, 0.45, 1], [0, 0.88, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        const blur = interpolate(p, [0, 1], [blurPx, 0], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        const ty = interpolate(p, [0, 1], [yOffset, 0], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        const scale = interpolate(p, [0, 1], [0.94, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        const isHighlighted =
+          highlightCharStart >= 0 && idx >= highlightCharStart && idx < highlightCharEnd;
+
+        return (
+          <span
+            key={idx}
+            style={{
+              display: 'inline-block',
+              opacity,
+              filter: blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none',
+              transform: `translateY(${ty.toFixed(1)}px) scale(${scale.toFixed(3)})`,
+              color: isHighlighted ? highlightColor : undefined,
+              textShadow: isHighlighted ? '0 0 18px rgba(255, 214, 10, 0.35)' : undefined,
+              whiteSpace: ch === ' ' ? 'pre' : undefined,
+            }}
+          >
+            {ch}
+          </span>
+        );
+      })}
+    </span>
+  );
+};
