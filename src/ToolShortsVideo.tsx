@@ -23,7 +23,6 @@ import {
   BorderBeam,
   BurstAccent,
   ChapterSlideIn,
-  computeSquashStretch,
   DiagonalShapeTransition,
   GlitchEffect,
   KineticSubtitleText,
@@ -259,7 +258,8 @@ const ShortsDialogueDock: React.FC<{
   localFrame: number;
   lineStartFrame: number;
   audioFrames?: number;
-}> = ({characters, activeLine, localFrame, lineStartFrame, audioFrames = 0}) => {
+  prevSpeaker?: DialogueLine['speaker'];
+}> = ({characters, activeLine, localFrame, lineStartFrame, audioFrames = 0, prevSpeaker}) => {
   const {fps} = useVideoConfig();
   const speaker = activeLine?.speaker ?? 'lead';
   const isLead = speaker === 'lead';
@@ -272,15 +272,26 @@ const ShortsDialogueDock: React.FC<{
     fps,
     config: {damping: 16, stiffness: 200},
   });
-  const expressiveEmotion =
-    activeLine?.emotion === 'surprised' ||
-    activeLine?.emotion === 'sparkle' ||
-    activeLine?.emotion === 'playful' ||
-    activeLine?.emotion === 'caution';
-  const ss = computeSquashStretch(localFrame - lineStartFrame, expressiveEmotion);
-  const bounceY = Math.sin((localFrame - lineStartFrame) * 0.25) * 3 + ss.translateY;
-  const idleBreath = Math.sin(localFrame * 0.08) * 2.0;
-  const idleNodDeg = Math.sin(localFrame * 0.09) * 1.0;
+  const elapsedInLine = Math.max(0, localFrame - lineStartFrame);
+  const speakerChanged = prevSpeaker !== undefined && prevSpeaker !== speaker;
+  const focusRaw = speakerChanged
+    ? interpolate(elapsedInLine, [0, 10], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    : 1;
+  const focusEase = focusRaw * focusRaw * (3 - 2 * focusRaw);
+  const leadFocus = isLead ? focusEase : 1 - focusEase;
+  const juniorFocus = 1 - leadFocus;
+
+  const leadOpacity = interpolate(leadFocus, [0, 1], [0.68, 1]);
+  const juniorOpacity = interpolate(juniorFocus, [0, 1], [0.68, 1]);
+  const leadScale = interpolate(leadFocus, [0, 1], [0.94, 1.03]);
+  const juniorScale = interpolate(juniorFocus, [0, 1], [0.94, 1.03]);
+  const leadY = interpolate(leadFocus, [0, 1], [6, 0]);
+  const juniorY = interpolate(juniorFocus, [0, 1], [6, 0]);
+  const leadBright = interpolate(leadFocus, [0, 1], [0.78, 1]);
+  const juniorBright = interpolate(juniorFocus, [0, 1], [0.78, 1]);
   const accentColor = isLead ? S.accent : S.cyan;
 
   return (
@@ -314,11 +325,10 @@ const ShortsDialogueDock: React.FC<{
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
-            opacity: isLead ? 1 : 0.52,
-            transform: isLead
-              ? `translateY(${bounceY.toFixed(2)}px) scaleX(${(1.04 * ss.scaleX).toFixed(3)}) scaleY(${(1.04 * ss.scaleY).toFixed(3)})`
-              : `scale(0.92) translateY(${(8 + idleBreath).toFixed(2)}px) rotate(${idleNodDeg.toFixed(2)}deg)`,
-            transition: 'opacity 150ms ease',
+            opacity: leadOpacity,
+            transform: `translateY(${leadY.toFixed(2)}px) scale(${leadScale.toFixed(3)})`,
+            transformOrigin: 'bottom center',
+            filter: `brightness(${leadBright.toFixed(3)})`,
           }}
         >
           {leadSrc && (
@@ -344,11 +354,10 @@ const ShortsDialogueDock: React.FC<{
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
-            opacity: !isLead ? 1 : 0.52,
-            transform: !isLead
-              ? `translateY(${bounceY.toFixed(2)}px) scaleX(${(1.04 * ss.scaleX).toFixed(3)}) scaleY(${(1.04 * ss.scaleY).toFixed(3)})`
-              : `scale(0.92) translateY(${(8 + idleBreath).toFixed(2)}px) rotate(${(-idleNodDeg).toFixed(2)}deg)`,
-            transition: 'opacity 150ms ease',
+            opacity: juniorOpacity,
+            transform: `translateY(${juniorY.toFixed(2)}px) scale(${juniorScale.toFixed(3)})`,
+            transformOrigin: 'bottom center',
+            filter: `brightness(${juniorBright.toFixed(3)})`,
           }}
         >
           {juniorSrc && (
@@ -1309,13 +1318,30 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 display: 'flex',
                 alignItems: 'flex-end',
                 justifyContent: 'center',
-                opacity: isPhase2 ? 1 : 0.48,
+                opacity: interpolate(frame, [phase2Start, phase2Start + 8], [0.55, 1], {
+                  extrapolateLeft: 'clamp',
+                  extrapolateRight: 'clamp',
+                }),
                 filter: isPhase2
                   ? 'drop-shadow(0 16px 34px rgba(245,158,11,0.35))'
                   : 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
-                transform: isPhase2
-                  ? `scale(1.04) translateY(${interpolate(pop, [0, 1], [14, 0])}px)`
-                  : 'scale(0.92) translateY(10px)',
+                transform: `scale(${interpolate(
+                  frame,
+                  [phase2Start, phase2Start + 8],
+                  [0.94, 1.03],
+                  {
+                    extrapolateLeft: 'clamp',
+                    extrapolateRight: 'clamp',
+                  },
+                ).toFixed(3)}) translateY(${interpolate(
+                  frame,
+                  [phase2Start, phase2Start + 8],
+                  [8, 0],
+                  {
+                    extrapolateLeft: 'clamp',
+                    extrapolateRight: 'clamp',
+                  },
+                ).toFixed(2)}px)`,
                 transformOrigin: 'bottom center',
               }}
             >
@@ -1347,11 +1373,30 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 display: 'flex',
                 alignItems: 'flex-end',
                 justifyContent: 'center',
-                opacity: !isPhase2 ? 1 : 0.68,
+                opacity: interpolate(frame, [phase2Start, phase2Start + 8], [1, 0.72], {
+                  extrapolateLeft: 'clamp',
+                  extrapolateRight: 'clamp',
+                }),
                 filter: !isPhase2
                   ? 'drop-shadow(0 16px 34px rgba(56,189,248,0.35))'
                   : 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
-                transform: !isPhase2 ? 'scale(1.04)' : 'scale(0.94) translateY(6px)',
+                transform: `scale(${interpolate(
+                  frame,
+                  [phase2Start, phase2Start + 8],
+                  [1.03, 0.94],
+                  {
+                    extrapolateLeft: 'clamp',
+                    extrapolateRight: 'clamp',
+                  },
+                ).toFixed(3)}) translateY(${interpolate(
+                  frame,
+                  [phase2Start, phase2Start + 8],
+                  [0, 6],
+                  {
+                    extrapolateLeft: 'clamp',
+                    extrapolateRight: 'clamp',
+                  },
+                ).toFixed(2)}px)`,
                 transformOrigin: 'bottom center',
               }}
             >
@@ -1361,8 +1406,8 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 gesture={!isPhase2 ? 'head_tilt' : 'nod'}
                 expressiveBoost={1.3}
                 isSpeaking={!isPhase2}
-                elapsedInLine={!isPhase2 ? frame : -1}
-                audioFrames={phase2Start}
+                elapsedInLine={isPhase2 ? Math.max(0, frame - phase2Start) : frame}
+                audioFrames={isPhase2 ? Math.max(1, durationInFrames - phase2Start) : phase2Start}
                 audioSrc={assetSrc(opener?.audioFile)}
                 audioFrame={Math.max(0, frame - 2)}
                 width={600}
@@ -2177,6 +2222,7 @@ const ShortsChapterView: React.FC<{
             localFrame={localFrame}
             lineStartFrame={lineStart}
             audioFrames={timings[activeIndex]?.audioFrames ?? 0}
+            prevSpeaker={activeIndex > 0 ? timings[activeIndex - 1]?.line?.speaker : undefined}
           />
         </MicroShakeContainer>
       </GlitchEffect>

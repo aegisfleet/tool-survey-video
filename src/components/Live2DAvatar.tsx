@@ -90,6 +90,9 @@ interface CubismModelLike {
   setParameterValueById(id: CubismIdHandle, value: number, weight?: number): void;
   addParameterValueById(id: CubismIdHandle, value: number, weight?: number): void;
   multiplyParameterValueById(id: CubismIdHandle, value: number, weight?: number): void;
+  getDrawableCount(): number;
+  getDrawableId(index: number): CubismIdHandle;
+  getRenderOrders(): Int32Array;
   getModel(): {
     canvasinfo: {
       CanvasOriginX: number;
@@ -807,6 +810,8 @@ type StageHandle = {
   renderer: CubismRendererLike;
   expressions: Record<string, ExpressionData>;
   motions: Record<string, MotionData>;
+  hairFrontIdx: number;
+  underBangsIndices: number[];
 };
 
 const stageCache = new Map<SpeakerRole, Promise<StageHandle | null>>();
@@ -873,6 +878,18 @@ function getOrCreateStage(speakerRole: SpeakerRole): Promise<StageHandle | null>
     shaderLoadQueue = loadTask.catch(() => {});
     await loadTask;
 
+    let hairFrontIdx = -1;
+    const underBangsIndices: number[] = [];
+    const drawableCount = model.getDrawableCount();
+    for (let i = 0; i < drawableCount; i++) {
+      const did = model.getDrawableId(i)?.getString?.() ?? '';
+      if (did === 'ArtMeshHairFront') {
+        hairFrontIdx = i;
+      } else if (/^ArtMesh(Brow|Lash|Lower|White|Iris|Pupil|Glint|Eye)/i.test(did)) {
+        underBangsIndices.push(i);
+      }
+    }
+
     return {
       F,
       shared,
@@ -881,6 +898,8 @@ function getOrCreateStage(speakerRole: SpeakerRole): Promise<StageHandle | null>
       renderer,
       expressions: bundle.expressions,
       motions: bundle.motions,
+      hairFrontIdx,
+      underBangsIndices,
     };
   })().catch(() => null);
 
@@ -920,23 +939,36 @@ function applyEmotionChoreography(
   emotion: string,
   boost: number,
 ) {
-  const b = Math.max(0.6, Math.min(1.6, boost));
+  // Continuous breathing shared across speaking & listening so breathing never jumps on turn switches
+  model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 1.5 + phase) * 0.25, 1);
+
+  const b = Math.max(0, Math.min(1.6, boost));
+  if (b <= 0.001) return;
+
   if (!isSpeaking) {
-    // Calm, alive listening posture: steady breathing + occasional gentle listening nod (no pendulum)
+    // Calm, alive listening posture scaled smoothly to 0 at dialogue boundaries
     const nodCycle = (t + phase * 1.1) % 4.4;
-    const listenNod = nodCycle < 0.55 ? -Math.sin((nodCycle / 0.55) * Math.PI) * 3.8 : 0;
-    model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 1.35 + phase) * 0.28, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(t * 1.35 + phase) * 0.06, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), Math.sin(t * 0.42 + phase) * 1.3, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), listenNod, 1);
+    const listenNod = nodCycle < 0.55 ? -Math.sin((nodCycle / 0.55) * Math.PI) * 3.4 : 0;
+    const listenEnv = Math.min(1, b);
+    model.addParameterValueById(
+      idOf('ParamBodyLift'),
+      Math.sin(t * 1.5 + phase) * 0.04 * listenEnv,
+      1,
+    );
+    model.addParameterValueById(
+      idOf('ParamBodyAngleX'),
+      Math.sin(t * 0.42 + phase) * 1.2 * listenEnv,
+      1,
+    );
+    model.addParameterValueById(idOf('ParamAngleY'), listenNod * listenEnv, 1);
     return;
   }
 
-  // Smooth speech envelope: ramps in at line start, eases out during trailing breath pause
-  const rampIn = Math.min(1, localT / 0.22);
-  const rampOut =
-    audioSec > 0.6 ? Math.min(1, Math.max(0.18, (audioSec - localT + 0.2) / 0.45)) : 1;
-  const env = rampIn * rampOut;
+  // Smooth speech envelope: ramps cleanly from 0 at line start and returns to 0 at line end
+  const rampIn = Math.min(1, localT / 0.24);
+  const rampOut = audioSec > 0.7 ? Math.min(1, Math.max(0, (audioSec - localT) / 0.26)) : 1;
+  const smoothEnv = (u: number) => u * u * (3 - 2 * u);
+  const env = smoothEnv(rampIn) * smoothEnv(rampOut);
 
   // Non-periodic phrase emphasis pulse (~every 1.6-2.4s instead of metronomic oscillation)
   const seed = (audioSec * 1.7 + phase) % 6.28;
@@ -944,22 +976,19 @@ function applyEmotionChoreography(
   const emphasis = Math.max(0, beatRaw) ** 1.6 * env;
   const slowShift = Math.sin(localT * 0.52 + seed) * env;
 
-  // Natural breathing always present
-  model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 1.85 + phase) * 0.25, 1);
-
   if (emotion === 'sparkle' || emotion === 'happy' || emotion === 'playful') {
     // Upbeat buoyant energy kept within seamless neck/collar joint tolerances
-    model.addParameterValueById(idOf('ParamBodyLift'), (0.03 + emphasis * 0.08) * b, 1);
-    model.addParameterValueById(idOf('ParamLean'), (0.05 + emphasis * 0.08) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), (0.03 * env + emphasis * 0.08) * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (0.05 * env + emphasis * 0.08) * b, 1);
     model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.2 * b, 1);
     model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.11 * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (0.6 + emphasis * 1.8) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (0.6 * env + emphasis * 1.8) * b, 1);
     model.addParameterValueById(
       idOf('ParamAngleZ'),
       (slowShift * 2.4 + Math.sin(localT * 1.9 + seed) * 1.2 * env) * b,
       1,
     );
-    model.addParameterValueById(idOf('ParamBrowY'), (0.12 + emphasis * 0.18) * b, 1);
+    model.addParameterValueById(idOf('ParamBrowY'), (0.12 * env + emphasis * 0.18) * b, 1);
     model.addParameterValueById(idOf('ParamShrug'), emphasis * 0.05 * b, 1);
   } else if (emotion === 'surprised' || emotion === 'surprise') {
     // Crisp initial recoil/lift in the first 0.55s, then attentive forward lean
@@ -986,7 +1015,7 @@ function applyEmotionChoreography(
     // Sympathetic worried posture: gentle downward pitch & subtle tilt without pulling neck from collar
     const worryTilt = Math.sin(localT * 0.85 + phase) * 2.0 * env;
     model.addParameterValueById(idOf('ParamAngleY'), (-2.8 - emphasis * 1.4) * env * b, 1);
-    model.addParameterValueById(idOf('ParamAngleZ'), (1.8 + worryTilt) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), (1.8 * env + worryTilt) * b, 1);
     model.addParameterValueById(idOf('ParamBodyLift'), -0.06 * env * b, 1);
     model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.6 * b, 1);
     model.addParameterValueById(idOf('ParamLean'), -0.07 * env * b, 1);
@@ -1069,7 +1098,7 @@ function applyPoseForFrame(
     phase,
     p.isSpeaking,
     emotionKey,
-    p.expressiveBoost * (0.25 + 0.75 * lineHomeEnv),
+    p.expressiveBoost * lineHomeEnv,
   );
 
   // 5. Very subtle inward gaze bias (kept small so head/neck never shear from torso seam)
@@ -1080,7 +1109,7 @@ function applyPoseForFrame(
   // 6. Apply mapped Live2D expression (.exp3.json) with wide-awake eyelid safeguards
   const expName = EMOTION_TO_EXPRESSION[emotionKey] ?? null;
   const expData = expName ? expressions[expName] : null;
-  const expFade = evalElapsed >= 0 ? Math.min(1, Math.max(0.25, (evalElapsed + 1) / 6)) : 1;
+  const expFade = evalElapsed >= 0 ? lineHomeEnv : 1;
   const isPositiveOrNeutral = POSITIVE_OR_NEUTRAL_EMOTIONS.has(emotionKey);
   if (expData?.Parameters) {
     for (const param of expData.Parameters) {
@@ -1228,6 +1257,50 @@ function measureAvatarAlphaCoverage(
   };
 }
 
+/**
+ * Ensures bangs (ArtMeshHairFront) always render in front of eyebrows, eyelashes, and eye layers
+ * (ArtMeshBrow*, ArtMeshLash*, ArtMeshEye*) instead of anime-style see-through brows drawing on
+ * top of hair. Preserves renderOrders as a strict 0..N-1 permutation without disturbing hands or
+ * side-hair layers.
+ */
+function enforceBangsOverBrowsRenderOrder(
+  model: CubismModelLike,
+  hairFrontIdx: number,
+  underBangsIndices: number[],
+) {
+  if (hairFrontIdx < 0 || underBangsIndices.length === 0) return;
+  const renderOrders = model.getRenderOrders();
+  if (!renderOrders || renderOrders.length === 0) return;
+  const hairOrder = renderOrders[hairFrontIdx];
+  const above = underBangsIndices
+    .filter((idx) => idx < renderOrders.length && renderOrders[idx] > hairOrder)
+    .sort((a, b) => renderOrders[a] - renderOrders[b]);
+  if (above.length === 0) return;
+
+  const totalCount = renderOrders.length;
+  const slots = new Int32Array(totalCount);
+  for (let i = 0; i < totalCount; i++) {
+    slots[renderOrders[i]] = i;
+  }
+  const aboveSet = new Set(above);
+  const reordered: number[] = [];
+  for (let o = 0; o < totalCount; o++) {
+    const objIdx = slots[o];
+    if (aboveSet.has(objIdx)) continue;
+    if (objIdx === hairFrontIdx) {
+      for (const aIdx of above) {
+        reordered.push(aIdx);
+      }
+    }
+    reordered.push(objIdx);
+  }
+  if (reordered.length === totalCount) {
+    for (let o = 0; o < totalCount; o++) {
+      renderOrders[reordered[o]] = o;
+    }
+  }
+}
+
 function renderStageToTarget(
   stage: StageHandle,
   targetCanvas: HTMLCanvasElement,
@@ -1240,10 +1313,11 @@ function renderStageToTarget(
   const safeFps = Math.max(1, p.fps);
   const dt = 1 / safeFps;
 
-  // Deterministic 4-step physics warm-up so hair & cloth trail motion cleanly with zero worker drift
+  // Deterministic 14-step (~0.47s) physics warm-up so hair & cloth spring pendulums settle
+  // with smooth natural inertia and zero Remotion worker-to-worker drift.
   if (user._physics) {
     user._physics.initialize();
-    for (let offset = -3; offset <= 0; offset++) {
+    for (let offset = -13; offset <= 0; offset++) {
       applyPoseForFrame(stage, idOf, p, offset);
       user._physics.evaluate(model, dt);
     }
@@ -1255,6 +1329,7 @@ function renderStageToTarget(
   }
 
   model.update();
+  enforceBangsOverBrowsRenderOrder(model, stage.hairFrontIdx, stage.underBangsIndices);
 
   // Grow-only shared offscreen WebGL canvas: never shrink/reallocate the WebGL drawing buffer
   // mid-render when large (Opener) and smaller (Intro/Stage) avatars coexist in the same tab.
@@ -1306,6 +1381,7 @@ function renderStageToTarget(
 
     if (attempt > 0) {
       model.update();
+      enforceBangsOverBrowsRenderOrder(model, stage.hairFrontIdx, stage.underBangsIndices);
     }
     renderer.setIsCulling(false);
     renderer.setMvpMatrix(mvp);
