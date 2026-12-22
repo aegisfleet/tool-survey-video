@@ -3,7 +3,7 @@ import {interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {computeLineTimings} from '../timing';
 import {type CharacterProfile, type DialogueLine, resolveCharacterAvatar} from '../types';
 import {Live2DAvatar} from './Live2DAvatar';
-import {computeSquashStretch, KineticSubtitleText} from './MotionEffects';
+import {KineticSubtitleText} from './MotionEffects';
 
 export const CharacterStage: React.FC<{
   lead: CharacterProfile;
@@ -19,15 +19,18 @@ export const CharacterStage: React.FC<{
   let activeLine: DialogueLine | null = null;
   let activeStartFrame = 0;
   let activeAudioFrames = 0;
+  let activeIdx = timings.length - 1;
   if (timings.length > 0) {
     activeLine = timings[timings.length - 1].line;
     activeStartFrame = timings[timings.length - 1].startFrame;
     activeAudioFrames = timings[timings.length - 1].audioFrames;
-    for (const t of timings) {
+    for (let i = 0; i < timings.length; i++) {
+      const t = timings[i];
       if (frame < t.startFrame + t.durationFrames) {
         activeLine = t.line;
         activeStartFrame = t.startFrame;
         activeAudioFrames = t.audioFrames;
+        activeIdx = i;
         break;
       }
     }
@@ -53,28 +56,28 @@ export const CharacterStage: React.FC<{
     junior,
     speaking === 'junior' ? activeLine?.emotion : 'normal',
   );
-  const idleBreath = Math.sin(frame * 0.08) * 1.8;
-  const idleNodDeg = Math.sin(frame * 0.09) * 0.85;
-  const expressiveEmotion =
-    activeLine?.emotion === 'surprised' ||
-    activeLine?.emotion === 'sparkle' ||
-    activeLine?.emotion === 'playful' ||
-    activeLine?.emotion === 'caution';
   const elapsedInLine = frame - activeStartFrame;
-  const ssLead =
-    speaking === 'lead'
-      ? computeSquashStretch(elapsedInLine, expressiveEmotion)
-      : {scaleX: 1, scaleY: 1, translateY: 0};
-  const ssJunior =
-    speaking === 'junior'
-      ? computeSquashStretch(elapsedInLine, expressiveEmotion)
-      : {scaleX: 1, scaleY: 1, translateY: 0};
-  const bobLead =
-    (speaking === 'lead' ? Math.sin(frame * 0.25) * 3.5 : idleBreath) + ssLead.translateY;
-  const bobJunior =
-    (speaking === 'junior' ? Math.sin(frame * 0.25) * 3.5 : idleBreath) + ssJunior.translateY;
-  const rotLead = speaking === 'lead' ? 0 : idleNodDeg;
-  const rotJunior = speaking === 'junior' ? 0 : -idleNodDeg;
+  // Smooth 10-frame speaker-focus transition so avatars never snap in scale/opacity/brightness on speaker switches
+  const prevSpeaker = activeIdx > 0 ? timings[activeIdx - 1]?.line?.speaker : undefined;
+  const speakerChanged = prevSpeaker !== undefined && prevSpeaker !== speaking;
+  const focusRaw = speakerChanged
+    ? interpolate(elapsedInLine, [0, 10], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    : 1;
+  const focusEase = focusRaw * focusRaw * (3 - 2 * focusRaw);
+  const leadFocus = speaking === 'lead' ? focusEase : 1 - focusEase;
+  const juniorFocus = 1 - leadFocus;
+
+  const leadScale = interpolate(leadFocus, [0, 1], [0.96, 1.03]);
+  const juniorScale = interpolate(juniorFocus, [0, 1], [0.96, 1.03]);
+  const leadY = interpolate(leadFocus, [0, 1], [4, 0]);
+  const juniorY = interpolate(juniorFocus, [0, 1], [4, 0]);
+  const leadOpacity = interpolate(leadFocus, [0, 1], [0.76, 1]);
+  const juniorOpacity = interpolate(juniorFocus, [0, 1], [0.76, 1]);
+  const leadBright = interpolate(leadFocus, [0, 1], [0.8, 1]);
+  const juniorBright = interpolate(juniorFocus, [0, 1], [0.8, 1]);
   const barOpacity = interpolate(frame, [0, 12], [0, 1], {extrapolateRight: 'clamp'});
 
   return (
@@ -115,13 +118,10 @@ export const CharacterStage: React.FC<{
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'center',
-              transform: `translateY(${bobLead.toFixed(2)}px) rotate(${rotLead.toFixed(2)}deg) scaleX(${((speaking === 'lead' ? 1.04 : 0.95) * ssLead.scaleX).toFixed(3)}) scaleY(${((speaking === 'lead' ? 1.04 : 0.95) * ssLead.scaleY).toFixed(3)})`,
+              transform: `translateY(${leadY.toFixed(2)}px) scale(${leadScale.toFixed(3)})`,
               transformOrigin: 'bottom center',
-              opacity: speaking === 'lead' ? 1 : 0.68,
-              filter:
-                speaking === 'lead'
-                  ? 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.55)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7))'
-                  : 'brightness(0.74)',
+              opacity: leadOpacity,
+              filter: `brightness(${leadBright.toFixed(3)}) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65))`,
             }}
           >
             <Live2DAvatar
@@ -153,13 +153,10 @@ export const CharacterStage: React.FC<{
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'center',
-              transform: `translateY(${bobJunior.toFixed(2)}px) rotate(${rotJunior.toFixed(2)}deg) scaleX(${((speaking === 'junior' ? 1.04 : 0.95) * ssJunior.scaleX).toFixed(3)}) scaleY(${((speaking === 'junior' ? 1.04 : 0.95) * ssJunior.scaleY).toFixed(3)})`,
+              transform: `translateY(${juniorY.toFixed(2)}px) scale(${juniorScale.toFixed(3)})`,
               transformOrigin: 'bottom center',
-              opacity: speaking === 'junior' ? 1 : 0.68,
-              filter:
-                speaking === 'junior'
-                  ? 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.55)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7))'
-                  : 'brightness(0.74)',
+              opacity: juniorOpacity,
+              filter: `brightness(${juniorBright.toFixed(3)}) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65))`,
             }}
           >
             <Live2DAvatar
