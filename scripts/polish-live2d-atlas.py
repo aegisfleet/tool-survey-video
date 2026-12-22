@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Smooth high-frequency diagonal cheek-blush hash lines on staged Live2D atlas0.png
-textures for Shiraishi and Takahashi.
-
-When downscaled into video overlays and compressed with H.264 4:2:0, 1px diagonal
-cheek hatch lines alias into visible pink noise. Applying a skin-masked Gaussian
-smooth strictly inside the left/right cheek ellipses preserves crisp hair, outline,
-nose, and mouth pixels while turning the blush into a clean soft gradient.
+Polish staged Live2D atlas0.png textures for Shiraishi and Takahashi:
+1. Smooth high-frequency diagonal cheek-blush hash lines into a clean soft gradient.
+2. Repair temple/side-hair notches on ArtMeshFace where flat skin-colored eye-erasure
+   rectangles stamped by image-to-live2d overhang outward onto the brown side hair.
+   Restricts repair strictly to the largest connected flat-skin eye rectangle per side
+   and only columns with real brown hair immediately above (<= 12px) AND immediately
+   below (<= 10px), guaranteeing cheeks, ears, and eye sockets remain 100% untouched.
 """
 from collections import deque
 from pathlib import Path
@@ -28,10 +28,13 @@ def is_skin_rgb(r: int, g: int, b: int, a: int) -> bool:
     )
 
 
+def is_hair_rgb(r: int, g: int, b: int, a: int) -> bool:
+    return a > 200 and r < 175 and g < 135 and b < 115
+
+
 def find_face_bbox(img: Image.Image) -> tuple[int, int, int, int] | None:
     """Locate the largest warm-skin connected component (the face island) using pure Pillow."""
     w, h = img.size
-    # Downsample 4x for fast BFS connected-component search
     sw, sh = w // 4, h // 4
     small = img.resize((sw, sh), Image.Resampling.NEAREST)
     px = small.load()
@@ -73,18 +76,17 @@ def find_face_bbox(img: Image.Image) -> tuple[int, int, int, int] | None:
                                 q.append((nx, ny))
             if area > best_area:
                 best_area = area
-                best_box = (min_x * 4, min_y * 4, min(w, (max_x + 1) * 4), min(h, (max_y + 1) * 4))
+                best_box = (
+                    min_x * 4,
+                    min_y * 4,
+                    min(w, (max_x + 1) * 4),
+                    min(h, (max_y + 1) * 4),
+                )
 
     return best_box if best_area > 120 else None
 
 
-def smooth_cheeks(atlas_path: Path) -> bool:
-    img = Image.open(atlas_path).convert("RGBA")
-    bbox = find_face_bbox(img)
-    if not bbox:
-        print(f"Skipping {atlas_path}: face skin island not found")
-        return False
-
+def smooth_cheeks(img: Image.Image, bbox: tuple[int, int, int, int]) -> None:
     x0, y0, x1, y1 = bbox
     fw, fh = x1 - x0, y1 - y0
     face_crop = img.crop(bbox)
@@ -95,7 +97,6 @@ def smooth_cheeks(atlas_path: Path) -> bool:
     out_img = face_crop.copy()
     out_px = out_img.load()
 
-    # Left & right cheek ellipses in normalized face-bbox coordinates
     cheeks = [
         (0.20, 0.54, 0.14, 0.11),
         (0.80, 0.54, 0.14, 0.11),
@@ -105,7 +106,6 @@ def smooth_cheeks(atlas_path: Path) -> bool:
         ny = y / max(1, fh)
         for x in range(fw):
             nx = x / max(1, fw)
-            # Compute max smooth elliptical blend factor across both cheeks
             blend = 0.0
             for cx, cy, rx, ry in cheeks:
                 d2 = ((nx - cx) / rx) ** 2 + ((ny - cy) / ry) ** 2
@@ -116,7 +116,6 @@ def smooth_cheeks(atlas_path: Path) -> bool:
             if blend <= 0.01:
                 continue
             r, g, b, a = src_px[x, y]
-            # Only smooth warm skin/blush pixels; preserve dark hair/outlines/earrings untouched
             if not is_skin_rgb(r, g, b, a):
                 continue
             br, bg, bb, ba = blur_px[x, y]
@@ -128,8 +127,204 @@ def smooth_cheeks(atlas_path: Path) -> bool:
             out_px[x, y] = (nr, ng, nb, a)
 
     img.paste(out_img, (x0, y0))
+
+
+def largest_component(mask: list[list[bool]], x_lo: int, x_hi: int) -> list[tuple[int, int]]:
+    fh = len(mask)
+    visited = [[False] * len(mask[0]) for _ in range(fh)]
+    best: list[tuple[int, int]] = []
+    for y in range(fh):
+        for x in range(x_lo, x_hi):
+            if not mask[y][x] or visited[y][x]:
+                continue
+            q = deque([(x, y)])
+            visited[y][x] = True
+            comp: list[tuple[int, int]] = []
+            while q:
+                cx, cy = q.popleft()
+                comp.append((cx, cy))
+                for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                    if x_lo <= nx < x_hi and 0 <= ny < fh and mask[ny][nx] and not visited[ny][nx]:
+                        visited[ny][nx] = True
+                        q.append((nx, ny))
+            if len(comp) > len(best):
+                best = comp
+    return best
+
+
+def repair_temple_hair_overhang(img: Image.Image, bbox: tuple[int, int, int, int]) -> int:
+    """
+    Restore side-hair pixels overwritten by oversized flat-peach eye-erasure rectangles on
+    ArtMeshFace. Operates strictly on the largest connected flat-skin eye rectangle per side
+    and only on columns that have real brown hair immediately above (<= 12px) AND immediately
+    below (<= 10px), so cheeks, ears, and eye sockets remain 100% untouched.
+    """
+    w, h = img.size
+    bx0, by0, bx1, by1 = bbox
+    pad_x = 32
+    pad_y = 24
+    x0 = max(0, bx0 - pad_x)
+    y0 = max(0, by0 - pad_y)
+    x1 = min(w, bx1 + pad_x)
+    y1 = min(h, by1 + pad_y)
+    fw, fh = x1 - x0, y1 - y0
+    crop = img.crop((x0, y0, x1, y1))
+    px = crop.load()
+
+    skin = [[False] * fw for _ in range(fh)]
+    hair = [[False] * fw for _ in range(fh)]
+    for y in range(fh):
+        for x in range(fw):
+            r, g, b, a = px[x, y]
+            if is_skin_rgb(r, g, b, a):
+                skin[y][x] = True
+            elif is_hair_rgb(r, g, b, a):
+                hair[y][x] = True
+
+    low_xs = [x for y in range(int(fh * 0.55), fh) for x in range(fw) if skin[y][x]]
+    if not low_xs:
+        return 0
+    low_xs.sort()
+    mid_x = low_xs[len(low_xs) // 2]
+
+    # Detect flat constant-color skin pixels (3x3 max RGB delta <= 1) in upper eye zone
+    y_limit = int(fh * 0.62)
+    flat_core = [[False] * fw for _ in range(fh)]
+    for y in range(1, min(fh - 1, y_limit)):
+        for x in range(1, fw - 1):
+            if not skin[y][x]:
+                continue
+            r0, g0, b0, _ = px[x, y]
+            ok = True
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                r1, g1, b1, _ = px[nx, ny]
+                if max(abs(r1 - r0), abs(g1 - g0), abs(b1 - b0)) > 1:
+                    ok = False
+                    break
+            if ok:
+                flat_core[y][x] = True
+
+    fill_img = crop.copy()
+    fill_px = fill_img.load()
+    alpha_map = [[0.0] * fw for _ in range(fh)]
+    repaired = 0
+
+    for side in ("left", "right"):
+        x_lo = 1 if side == "left" else mid_x + 8
+        x_hi = mid_x - 8 if side == "left" else fw - 1
+        comp = largest_component(flat_core, x_lo, x_hi)
+        if len(comp) < 250:
+            continue
+
+        # Build 2px-dilated mask strictly around THIS eye rectangle connected component
+        comp_mask = [[False] * fw for _ in range(fh)]
+        for cx, cy in comp:
+            for dy in range(-2, 3):
+                yy = cy + dy
+                if 0 <= yy < fh:
+                    for dx in range(-2, 3):
+                        xx = cx + dx
+                        if x_lo <= xx < x_hi and skin[yy][xx]:
+                            comp_mask[yy][xx] = True
+
+        pts = [(x, y) for y in range(fh) for x in range(x_lo, x_hi) if comp_mask[y][x]]
+        fy_min = min(y for _, y in pts)
+        fy_max = max(y for _, y in pts)
+        fx_min = min(x for x, _ in pts)
+        fx_max = max(x for x, _ in pts)
+
+        def sample_hair_at(yy: int, cx: int) -> tuple[float, float, float] | None:
+            rs = gs = bs = 0.0
+            cnt = 0
+            for dx_w in (-1, 0, 1):
+                xx = cx + dx_w
+                if 0 <= xx < fw and hair[yy][xx] and not comp_mask[yy][xx]:
+                    r, g, b, _ = px[xx, yy]
+                    rs += r
+                    gs += g
+                    bs += b
+                    cnt += 1
+            return (rs / cnt, gs / cnt, bs / cnt) if cnt > 0 else None
+
+        # Determine which outer columns of this eye rectangle have REAL hair immediately above
+        # (within 12px of fy_min) AND immediately below (within 10px of fy_max).
+        hair_cols: set[int] = set()
+        col_anchors: dict[int, tuple[tuple[float, float, float], int, tuple[float, float, float], int]] = {}
+        for x in range(fx_min, fx_max + 1):
+            # Only consider outer temple zone (never inner eye socket near mid_x)
+            dist_from_outer = (x - fx_min) if side == "left" else (fx_max - x)
+            if dist_from_outer > 18:
+                continue
+            up_col = up_y = None
+            for yy in range(fy_min - 1, max(0, fy_min - 13), -1):
+                s = sample_hair_at(yy, x)
+                if s is not None:
+                    up_col, up_y = s, yy
+                    break
+            dn_col = dn_y = None
+            for yy in range(fy_max + 1, min(fh, fy_max + 11)):
+                s = sample_hair_at(yy, x)
+                if s is not None:
+                    dn_col, dn_y = s, yy
+                    break
+            if up_col is not None and dn_col is not None and up_y is not None and dn_y is not None:
+                hair_cols.add(x)
+                col_anchors[x] = (up_col, up_y, dn_col, dn_y)
+
+        if not hair_cols:
+            continue
+
+        # Innermost repaired hair column defines the smooth anti-aliased hairline edge
+        inner_x = max(hair_cols) if side == "left" else min(hair_cols)
+        for y in range(fy_min, fy_max + 1):
+            for x in hair_cols:
+                if not comp_mask[y][x]:
+                    continue
+                up_col, up_y, dn_col, dn_y = col_anchors[x]
+                w_dn = (y - up_y) / max(1.0, float(dn_y - up_y))
+                hr = up_col[0] * (1.0 - w_dn) + dn_col[0] * w_dn
+                hg = up_col[1] * (1.0 - w_dn) + dn_col[1] * w_dn
+                hb = up_col[2] * (1.0 - w_dn) + dn_col[2] * w_dn
+                _, _, _, a0 = px[x, y]
+                fill_px[x, y] = (int(round(hr)), int(round(hg)), int(round(hb)), a0)
+                dist_in = (inner_x - x) if side == "left" else (x - inner_x)
+                alpha_map[y][x] = 0.65 if dist_in == 0 else 1.0
+
+    smooth_fill = fill_img.filter(ImageFilter.GaussianBlur(radius=0.85))
+    sf_px = smooth_fill.load()
+    out_crop = crop.copy()
+    out_px = out_crop.load()
+    for y in range(fh):
+        for x in range(fw):
+            a_blend = alpha_map[y][x]
+            if a_blend <= 0.01:
+                continue
+            cr, cg, cb, ca = px[x, y]
+            fr, fg, fb, _ = sf_px[x, y]
+            nr = int(round(cr * (1.0 - a_blend) + fr * a_blend))
+            ng = int(round(cg * (1.0 - a_blend) + fg * a_blend))
+            nb = int(round(cb * (1.0 - a_blend) + fb * a_blend))
+            out_px[x, y] = (nr, ng, nb, ca)
+            repaired += 1
+
+    if repaired > 0:
+        img.paste(out_crop, (x0, y0))
+    return repaired
+
+
+def polish_atlas(atlas_path: Path) -> bool:
+    img = Image.open(atlas_path).convert("RGBA")
+    bbox = find_face_bbox(img)
+    if not bbox:
+        print(f"Skipping {atlas_path}: face skin island not found")
+        return False
+
+    smooth_cheeks(img, bbox)
+    repaired = repair_temple_hair_overhang(img, bbox)
     img.save(atlas_path)
-    print(f"Polished cheeks in {atlas_path} (face bbox={bbox})")
+    print(
+        f"Polished {atlas_path} (face bbox={bbox}, repaired_temple_hair_px={repaired})"
+    )
     return True
 
 
@@ -139,7 +334,7 @@ def main() -> None:
         if not atlas.exists():
             print(f"Skipping {name}: {atlas} not staged yet")
             continue
-        smooth_cheeks(atlas)
+        polish_atlas(atlas)
 
 
 if __name__ == "__main__":
