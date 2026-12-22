@@ -400,6 +400,11 @@ function evaluateMotionCurve(segments: number[], timeSec: number): number | null
 }
 
 const MOTION_SKIP_PARAMS = new Set(['ParamMouthOpenY', 'ParamEyeLOpen', 'ParamEyeROpen']);
+const FULL_WEIGHT_HAND_PREFIXES = ['ParamSign', 'ParamGrip', 'ParamCurl', 'ParamFan'];
+
+function isFullWeightHandParam(paramId: string): boolean {
+  return FULL_WEIGHT_HAND_PREFIXES.some((prefix) => paramId.startsWith(prefix));
+}
 
 function applyMotionAtTime(
   model: CubismModelLike,
@@ -414,7 +419,10 @@ function applyMotionAtTime(
     if (MOTION_SKIP_PARAMS.has(curve.Id)) continue;
     const val = evaluateMotionCurve(curve.Segments, timeSec);
     if (val !== null) {
-      model.setParameterValueById(idOf(curve.Id), val, weight);
+      // Apply discrete hand-pose & finger morphs at full weight (1.0) so partial weights
+      // never cross-blend a translucent ghost of the default hand mesh underneath.
+      const effectiveWeight = isFullWeightHandParam(curve.Id) && weight >= 0.35 ? 1 : weight;
+      model.setParameterValueById(idOf(curve.Id), val, effectiveWeight);
     }
   }
 }
@@ -440,9 +448,9 @@ const EMOTION_TO_EXPRESSION: Record<string, string | null> = {
 const EMOTION_TO_GESTURE: Record<string, string | null> = {
   explain: 'emphasize',
   confident: 'confident_turn',
-  sparkle: 'excited',
-  happy: 'excited',
-  playful: 'excited',
+  sparkle: 'emphasize',
+  happy: 'deep_nod',
+  playful: 'wave',
   thinking: 'head_tilt',
   sad: 'slight_shrug',
   caution: 'shake_head',
@@ -455,9 +463,9 @@ const EMOTION_GESTURE_POOLS: Record<string, string[]> = {
   explain: ['emphasize', 'look_slide', 'confident_turn', 'deep_nod', 'curious_lean'],
   confident: ['confident_turn', 'emphasize', 'deep_nod', 'look_slide'],
   gentle: ['deep_nod', 'curious_lean', 'nod'],
-  sparkle: ['excited', 'curious_lean', 'confident_turn', 'wave'],
-  happy: ['excited', 'deep_nod', 'curious_lean', 'nod'],
-  playful: ['excited', 'wave', 'curious_lean', 'confident_turn'],
+  sparkle: ['emphasize', 'curious_lean', 'confident_turn', 'wave'],
+  happy: ['emphasize', 'deep_nod', 'curious_lean', 'nod'],
+  playful: ['wave', 'curious_lean', 'confident_turn', 'emphasize'],
   thinking: ['head_tilt', 'slight_shrug', 'look_slide', 'curious_lean'],
   sad: ['slight_shrug', 'head_tilt', 'deep_nod'],
   caution: ['shake_head', 'slight_shrug', 'emphasize', 'deep_nod'],
@@ -470,7 +478,7 @@ const EMOTION_GESTURE_POOLS: Record<string, string[]> = {
 };
 
 const HOME_GAP_SEC = 0.12;
-const HAND_GESTURES = new Set(['emphasize', 'excited', 'wave']);
+const HAND_GESTURES = new Set(['emphasize', 'wave']);
 
 export type HomeToHomeSample = {
   gestureName: string | null;
@@ -1082,7 +1090,7 @@ function applyPoseForFrame(
         isPositiveOrNeutral &&
         (param.Id === 'ParamEyeLLower' || param.Id === 'ParamEyeRLower')
       ) {
-        val = Math.min(val, 0.12);
+        val = Math.min(val, 0.06);
       } else if (isPositiveOrNeutral && param.Id === 'ParamLidSlant' && val < 0) {
         val = val * 0.25;
       } else if (
@@ -1159,6 +1167,7 @@ function applyPoseForFrame(
     ['ParamHip', -0.08, 0.08],
     ['ParamHipY', -0.06, 0.06],
     ['ParamShrug', -0.04, 0.04],
+    ['ParamElbowL', -82, 20],
   ];
   for (const [paramName, minVal, maxVal] of neckSafeLimits) {
     const pid = idOf(paramName);

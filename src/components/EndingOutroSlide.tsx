@@ -120,7 +120,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
         <Live2DAvatar
           speakerRole="junior"
           emotion="sparkle"
-          gesture="excited"
+          gesture="wave"
           isSpeaking={false}
           elapsedInLine={frame}
           audioFrames={0}
