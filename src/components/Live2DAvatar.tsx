@@ -684,7 +684,8 @@ function getOrCreateStage(speakerRole: SpeakerRole): Promise<StageHandle | null>
       pendingShaderRequests = [];
       renderer.loadShaders(SHADER_SCHEME);
       await Promise.all(pendingShaderRequests);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // Allow CubismShader_WebGL.loadShaders() async response.text() + gl.compileShader() to finish
+      await new Promise((resolve) => setTimeout(resolve, 20));
     });
     shaderLoadQueue = loadTask.catch(() => {});
     await loadTask;
@@ -764,64 +765,64 @@ function applyEmotionChoreography(
   model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 1.85 + phase) * 0.25, 1);
 
   if (emotion === 'sparkle' || emotion === 'happy' || emotion === 'playful') {
-    // Upbeat buoyant energy: crisp vertical lift on beats, bright brow raise, lively asymmetric head tilt
-    model.addParameterValueById(idOf('ParamBodyLift'), (0.08 + emphasis * 0.24) * b, 1);
-    model.addParameterValueById(idOf('ParamLean'), (0.14 + emphasis * 0.22) * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 3.6 * b, 1);
-    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.26 * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (1.6 + emphasis * 3.8) * b, 1);
+    // Upbeat buoyant energy kept within seamless neck/collar joint tolerances
+    model.addParameterValueById(idOf('ParamBodyLift'), (0.03 + emphasis * 0.08) * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (0.05 + emphasis * 0.08) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.2 * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.11 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (0.6 + emphasis * 1.8) * b, 1);
     model.addParameterValueById(
       idOf('ParamAngleZ'),
-      (slowShift * 4.5 + Math.sin(localT * 1.9 + seed) * 2.2 * env) * b,
+      (slowShift * 2.4 + Math.sin(localT * 1.9 + seed) * 1.2 * env) * b,
       1,
     );
-    model.addParameterValueById(idOf('ParamBrowY'), (0.1 + emphasis * 0.18) * b, 1);
-    model.addParameterValueById(idOf('ParamShrug'), emphasis * 0.16 * b, 1);
+    model.addParameterValueById(idOf('ParamBrowY'), (0.12 + emphasis * 0.18) * b, 1);
+    model.addParameterValueById(idOf('ParamShrug'), emphasis * 0.05 * b, 1);
   } else if (emotion === 'surprised' || emotion === 'surprise') {
     // Crisp initial recoil/lift in the first 0.55s, then attentive forward lean
     const pop = localT < 0.55 ? Math.sin((localT / 0.55) * Math.PI) : 0;
-    model.addParameterValueById(idOf('ParamBodyLift'), (pop * 0.34 + emphasis * 0.14) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (pop * 5.5 + emphasis * 2.2) * b, 1);
-    model.addParameterValueById(idOf('ParamLean'), (-pop * 0.25 + 0.16 * env) * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.8 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), (pop * 0.1 + emphasis * 0.05) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (pop * 2.4 + emphasis * 1.2) * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (-pop * 0.09 + 0.07 * env) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.8 * b, 1);
     model.addParameterValueById(idOf('ParamBrowY'), (pop * 0.32 + emphasis * 0.14) * b, 1);
   } else if (emotion === 'thinking') {
     // Thoughtful held head tilt, subtle upward/sideways glance, calm slow posture
     const tiltDir = phase > 0.5 ? 1 : -1;
     model.addParameterValueById(
       idOf('ParamAngleZ'),
-      tiltDir * (5.8 + slowShift * 2.2) * env * b,
+      tiltDir * (3.2 + slowShift * 1.2) * env * b,
       1,
     );
-    model.addParameterValueById(idOf('ParamAngleX'), tiltDir * 3.2 * env * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), tiltDir * 2.2 * env * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), tiltDir * 2.4 * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), tiltDir * 1.4 * env * b, 1);
     model.addParameterValueById(idOf('ParamEyeBallX'), tiltDir * 0.22 * env, 1);
     model.addParameterValueById(idOf('ParamEyeBallY'), 0.16 * env, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(localT * 1.1) * 0.06 * env, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(localT * 1.1) * 0.04 * env, 1);
   } else if (emotion === 'sad') {
-    // Sympathetic worried posture: gentle downward pitch, slight shoulder drop, slow worried tilt
-    const worryTilt = Math.sin(localT * 0.85 + phase) * 3.8 * env;
-    model.addParameterValueById(idOf('ParamAngleY'), (-3.4 - emphasis * 1.8) * env * b, 1);
-    model.addParameterValueById(idOf('ParamAngleZ'), (3.5 + worryTilt) * b, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), -0.1 * env * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.4 * b, 1);
-    model.addParameterValueById(idOf('ParamLean'), -0.14 * env * b, 1);
+    // Sympathetic worried posture: gentle downward pitch & subtle tilt without pulling neck from collar
+    const worryTilt = Math.sin(localT * 0.85 + phase) * 2.0 * env;
+    model.addParameterValueById(idOf('ParamAngleY'), (-2.8 - emphasis * 1.4) * env * b, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), (1.8 + worryTilt) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), -0.06 * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.6 * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), -0.07 * env * b, 1);
   } else if (emotion === 'caution' || emotion === 'serious' || emotion === 'angry') {
     // Grounded authoritative delivery: minimal sway, deliberate emphasis nods, firm forward lean
-    model.addParameterValueById(idOf('ParamLean'), (0.18 + emphasis * 0.18) * env * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), -emphasis * 4.2 * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.6 * b, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), -emphasis * 0.08 * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (0.08 + emphasis * 0.08) * env * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), -emphasis * 3.4 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.2 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), -emphasis * 0.05 * b, 1);
   } else {
     // explain / confident / normal: composed presenter cadence with natural emphasis nods & slight posture shifts
-    model.addParameterValueById(idOf('ParamLean'), (0.1 + emphasis * 0.2) * env * b, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), emphasis * 0.15 * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 3.2 * b, 1);
-    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.24 * b, 1);
-    model.addParameterValueById(idOf('ParamHip'), slowShift * 0.16 * b, 1);
-    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 3.8 + emphasis * 2.0) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (-emphasis * 3.4 + 0.8 * env) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleZ'), slowShift * 3.2 * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (0.05 + emphasis * 0.08) * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), emphasis * 0.07 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.0 * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.1 * b, 1);
+    model.addParameterValueById(idOf('ParamHip'), slowShift * 0.1 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 2.8 + emphasis * 1.6) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (-emphasis * 2.8 + 0.4 * env) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), slowShift * 2.0 * b, 1);
     model.addParameterValueById(idOf('ParamBrowY'), emphasis * 0.14 * b, 1);
   }
 }
@@ -893,10 +894,10 @@ function applyPoseForFrame(
     p.expressiveBoost,
   );
 
-  // 5. Subtle inward gaze bias so left/right presenters face toward the slide/each other
-  const inwardYaw = p.speakerRole === 'lead' ? 4.5 : -4.5;
-  model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.7);
-  model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.3, 0.6);
+  // 5. Very subtle inward gaze bias (kept small so head/neck never shear from torso seam)
+  const inwardYaw = p.speakerRole === 'lead' ? 1.5 : -1.5;
+  model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.6);
+  model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.5, 0.6);
 
   // 6. Apply mapped Live2D expression (.exp3.json) with wide-awake eyelid safeguards
   const expName = EMOTION_TO_EXPRESSION[emotionKey] ?? null;
@@ -978,6 +979,28 @@ function applyPoseForFrame(
     const currentMouth = model.getParameterValueById(mouthId);
     model.setParameterValueById(mouthId, Math.max(currentMouth, mouthOpen));
   }
+
+  // 9. Neck/collar seam safeguard: clamp stacked head & upper-body parameters so the neck mesh
+  // never separates or tears away from the shirt collar / shoulders on extreme gestures or boost.
+  const neckSafeLimits: Array<[string, number, number]> = [
+    ['ParamAngleX', -3.2, 3.2],
+    ['ParamAngleY', -4.5, 1.0],
+    ['ParamAngleZ', -2.8, 2.8],
+    ['ParamBodyAngleX', -2.6, 2.6],
+    ['ParamBodyLift', -0.06, 0.05],
+    ['ParamLean', -0.08, 0.08],
+    ['ParamTurn', -0.1, 0.1],
+    ['ParamHip', -0.08, 0.08],
+    ['ParamHipY', -0.06, 0.06],
+    ['ParamShrug', -0.04, 0.04],
+  ];
+  for (const [paramName, minVal, maxVal] of neckSafeLimits) {
+    const pid = idOf(paramName);
+    const cur = model.getParameterValueById(pid);
+    if (cur < minVal || cur > maxVal) {
+      model.setParameterValueById(pid, Math.max(minVal, Math.min(maxVal, cur)), 1);
+    }
+  }
 }
 
 function renderStageToTarget(stage: StageHandle, targetCanvas: HTMLCanvasElement, p: DrawParams) {
@@ -1003,10 +1026,11 @@ function renderStageToTarget(stage: StageHandle, targetCanvas: HTMLCanvasElement
 
   model.update();
 
-  // Resize shared offscreen WebGL canvas to match current target size
-  if (glCanvas.width !== p.pixelW || glCanvas.height !== p.pixelH) {
-    glCanvas.width = p.pixelW;
-    glCanvas.height = p.pixelH;
+  // Grow-only shared offscreen WebGL canvas: never shrink/reallocate the WebGL drawing buffer
+  // mid-render when large (Opener) and smaller (Intro/Stage) avatars coexist in the same tab.
+  if (glCanvas.width < p.pixelW || glCanvas.height < p.pixelH) {
+    glCanvas.width = Math.max(glCanvas.width, p.pixelW);
+    glCanvas.height = Math.max(glCanvas.height, p.pixelH);
   }
   user.setRenderTargetSize(p.pixelW, p.pixelH);
 
@@ -1025,6 +1049,10 @@ function renderStageToTarget(stage: StageHandle, targetCanvas: HTMLCanvasElement
   const viewY = (boxTop + boxBot) / 2;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.STENCIL_TEST);
+  gl.colorMask(true, true, true, true);
   gl.viewport(0, 0, p.pixelW, p.pixelH);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1038,17 +1066,23 @@ function renderStageToTarget(stage: StageHandle, targetCanvas: HTMLCanvasElement
   renderer.setMvpMatrix(mvp);
   renderer.setRenderState(null, [0, 0, p.pixelW, p.pixelH]);
   renderer.drawModel(SHADER_SCHEME);
-  gl.flush();
+  // Synchronous GPU barrier so NVIDIA ANGLE-EGL completes all drawables/masks before 2D blit
+  gl.finish();
 
-  // Blit rendered frame onto this avatar's visible 2D canvas
+  // Blit rendered frame onto this avatar's visible 2D canvas.
+  // WebGL viewport [0, 0, pixelW, pixelH] sits at the bottom-left of glCanvas, so srcY = height - pixelH.
   if (targetCanvas.width !== p.pixelW || targetCanvas.height !== p.pixelH) {
     targetCanvas.width = p.pixelW;
     targetCanvas.height = p.pixelH;
   }
   const ctx = targetCanvas.getContext('2d');
   if (ctx) {
+    const srcY = glCanvas.height - p.pixelH;
     ctx.clearRect(0, 0, p.pixelW, p.pixelH);
-    ctx.drawImage(glCanvas, 0, 0, p.pixelW, p.pixelH, 0, 0, p.pixelW, p.pixelH);
+    ctx.drawImage(glCanvas, 0, srcY, p.pixelW, p.pixelH, 0, 0, p.pixelW, p.pixelH);
+    // Force Chromium Skia 2D canvas to materialize the blit synchronously before another
+    // avatar on the same frame clears/overwrites the shared WebGL canvas.
+    ctx.getImageData(0, 0, 1, 1);
   }
 }
 
