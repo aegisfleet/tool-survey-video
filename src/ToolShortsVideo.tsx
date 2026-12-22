@@ -2,7 +2,6 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
-  Img,
   interpolate,
   Loop,
   OffthreadVideo,
@@ -307,8 +306,9 @@ const ShortsDialogueDock: React.FC<{
       >
         <div
           style={{
-            width: 220,
-            height: 220,
+            width: 340,
+            height: 225,
+            marginLeft: -52,
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
@@ -327,16 +327,18 @@ const ShortsDialogueDock: React.FC<{
               isSpeaking={isLead}
               elapsedInLine={localFrame - lineStartFrame}
               audioFrames={audioFrames}
-              width={220}
-              height={220}
+              audioSrc={isLead ? assetSrc(activeLine?.audioFile) : undefined}
+              width={340}
+              height={225}
               fallbackSrc={leadSrc}
             />
           )}
         </div>
         <div
           style={{
-            width: 220,
-            height: 220,
+            width: 340,
+            height: 225,
+            marginRight: -52,
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
@@ -355,8 +357,9 @@ const ShortsDialogueDock: React.FC<{
               isSpeaking={!isLead}
               elapsedInLine={localFrame - lineStartFrame}
               audioFrames={audioFrames}
-              width={220}
-              height={220}
+              audioSrc={!isLead ? assetSrc(activeLine?.audioFile) : undefined}
+              width={340}
+              height={225}
               fallbackSrc={juniorSrc}
             />
           )}
@@ -759,7 +762,6 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
   const juniorSrc = resolveAvatar(props.characters.junior, isPhase2 ? 'sparkle' : 'thinking');
   const activeSpeaker = isPhase2 ? props.characters.lead : props.characters.junior;
   const activeSpeakerColor = isPhase2 ? S.accent : S.cyan;
-  const speakerBounceY = Math.sin(phaseFrame * 0.28) * 4;
 
   const phaseColor = isPhase2 ? S.ok : S.ng;
   const phaseSoft = isPhase2 ? S.okSoft : S.ngSoft;
@@ -1256,42 +1258,76 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               justifyContent: 'space-around',
               alignItems: 'flex-end',
               width: '100%',
-              height: 360,
-              padding: '0 24px',
+              height: 380,
+              padding: '0 8px',
             }}
           >
-            {leadSrc && (
-              <Img
-                src={leadSrc}
-                style={{
-                  height: 356,
-                  objectFit: 'contain',
-                  opacity: isPhase2 ? 1 : 0.45,
-                  filter: isPhase2
-                    ? 'drop-shadow(0 16px 34px rgba(245,158,11,0.35))'
-                    : 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
-                  transform: isPhase2
-                    ? `scale(1.06) translateY(${interpolate(pop, [0, 1], [16, 0]) + speakerBounceY}px)`
-                    : 'scale(0.92) translateY(10px)',
-                }}
+            <div
+              style={{
+                width: 460,
+                height: 380,
+                marginLeft: -24,
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'center',
+                opacity: isPhase2 ? 1 : 0.48,
+                filter: isPhase2
+                  ? 'drop-shadow(0 16px 34px rgba(245,158,11,0.35))'
+                  : 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
+                transform: isPhase2
+                  ? `scale(1.04) translateY(${interpolate(pop, [0, 1], [14, 0])}px)`
+                  : 'scale(0.92) translateY(10px)',
+                transformOrigin: 'bottom center',
+              }}
+            >
+              <Live2DAvatar
+                speakerRole="lead"
+                emotion={isPhase2 ? 'sparkle' : 'normal'}
+                gesture={isPhase2 ? 'excited' : 'none'}
+                expressiveBoost={1.3}
+                isSpeaking={isPhase2}
+                elapsedInLine={isPhase2 ? Math.max(0, frame - phase2Start) : -1}
+                audioFrames={Math.max(1, durationInFrames - phase2Start)}
+                audioSrc={assetSrc(opener?.audioFile)}
+                audioFrame={Math.max(0, frame - 2)}
+                width={460}
+                height={380}
+                bustFraction={0.39}
+                fallbackSrc={leadSrc ?? ''}
               />
-            )}
-            {juniorSrc && (
-              <Img
-                src={juniorSrc}
-                style={{
-                  height: 356,
-                  objectFit: 'contain',
-                  opacity: !isPhase2 ? 1 : 0.68,
-                  filter: !isPhase2
-                    ? 'drop-shadow(0 16px 34px rgba(56,189,248,0.35))'
-                    : 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
-                  transform: !isPhase2
-                    ? `scale(1.06) translateY(${speakerBounceY}px)`
-                    : 'scale(0.95) translateY(6px)',
-                }}
+            </div>
+            <div
+              style={{
+                width: 460,
+                height: 380,
+                marginRight: -24,
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'center',
+                opacity: !isPhase2 ? 1 : 0.68,
+                filter: !isPhase2
+                  ? 'drop-shadow(0 16px 34px rgba(56,189,248,0.35))'
+                  : 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
+                transform: !isPhase2 ? 'scale(1.04)' : 'scale(0.94) translateY(6px)',
+                transformOrigin: 'bottom center',
+              }}
+            >
+              <Live2DAvatar
+                speakerRole="junior"
+                emotion={!isPhase2 ? 'sad' : 'sparkle'}
+                gesture={!isPhase2 ? 'head_tilt' : 'nod'}
+                expressiveBoost={1.3}
+                isSpeaking={!isPhase2}
+                elapsedInLine={!isPhase2 ? frame : -1}
+                audioFrames={phase2Start}
+                audioSrc={assetSrc(opener?.audioFile)}
+                audioFrame={Math.max(0, frame - 2)}
+                width={460}
+                height={380}
+                bustFraction={0.39}
+                fallbackSrc={juniorSrc ?? ''}
               />
-            )}
+            </div>
           </div>
           {/* Grounding stage bar with active speaker highlight */}
           <div
