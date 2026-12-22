@@ -2,7 +2,6 @@ import type React from 'react';
 import {
   AbsoluteFill,
   Audio,
-  Img,
   interpolate,
   Sequence,
   spring,
@@ -14,6 +13,7 @@ import {getSeSource} from '../se';
 import {resolveThemeAccent, THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {CheckIcon, CrossIcon} from './Icons';
+import {Live2DAvatar} from './Live2DAvatar';
 import {GlitchEffect} from './MotionEffects';
 import {OmniClipLayer} from './OmniClipLayer';
 import {Opener3DStage} from './Opener3DStage';
@@ -405,14 +405,28 @@ export const OpenerHookSlide: React.FC<{
                   height: '100%',
                 }}
               >
-                <Img
-                  src={staticFile(resolveCharacterAvatar(props.characters.junior, 'thinking'))}
+                <div
                   style={{
-                    height: 760,
-                    objectFit: 'contain',
+                    width: 480,
+                    height: 740,
                     filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
                   }}
-                />
+                >
+                  <Live2DAvatar
+                    speakerRole="junior"
+                    emotion="thinking"
+                    gesture="head_tilt"
+                    isSpeaking={frame < dropFrame}
+                    elapsedInLine={frame}
+                    audioFrames={dropFrame}
+                    width={480}
+                    height={740}
+                    bustFraction={0.62}
+                    fallbackSrc={staticFile(
+                      resolveCharacterAvatar(props.characters.junior, 'thinking'),
+                    )}
+                  />
+                </div>
               </div>
             </div>
 
@@ -640,14 +654,28 @@ export const OpenerHookSlide: React.FC<{
                   height: '100%',
                 }}
               >
-                <Img
-                  src={staticFile(resolveCharacterAvatar(props.characters.lead, 'explain'))}
+                <div
                   style={{
-                    height: 790,
-                    objectFit: 'contain',
+                    width: 500,
+                    height: 770,
                     filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
                   }}
-                />
+                >
+                  <Live2DAvatar
+                    speakerRole="lead"
+                    emotion="explain"
+                    gesture="emphasize"
+                    isSpeaking={frame >= dropFrame}
+                    elapsedInLine={Math.max(0, frame - dropFrame)}
+                    audioFrames={Math.max(1, durationInFrames - dropFrame)}
+                    width={500}
+                    height={770}
+                    bustFraction={0.62}
+                    fallbackSrc={staticFile(
+                      resolveCharacterAvatar(props.characters.lead, 'explain'),
+                    )}
+                  />
+                </div>
               </div>
             </div>
 

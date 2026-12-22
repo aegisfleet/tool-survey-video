@@ -12,6 +12,9 @@ import type {CharacterEmotion, SpeakerRole} from '../types';
 
 const SHADER_SCHEME = 'l2v-shaders:/';
 
+export type Live2DGesture =
+  'auto' | 'none' | 'nod' | 'emphasize' | 'excited' | 'head_tilt' | 'shake_head' | 'wave';
+
 type Live2DManifest = {
   sdkReady: boolean;
   core: string;
@@ -29,6 +32,22 @@ type ExpressionData = {
   Parameters?: ExpressionParam[];
 };
 
+type MotionCurve = {
+  Target: string;
+  Id: string;
+  Segments: number[];
+};
+
+type MotionData = {
+  Meta?: {
+    Duration?: number;
+    Loop?: boolean;
+    FadeInTime?: number;
+    FadeOutTime?: number;
+  };
+  Curves?: MotionCurve[];
+};
+
 type Model3Json = {
   FileReferences?: {
     Moc?: string;
@@ -36,6 +55,7 @@ type Model3Json = {
     Physics?: string;
     Pose?: string;
     Expressions?: Array<{Name: string; File: string}>;
+    Motions?: Record<string, Array<{File: string}>>;
   };
 };
 
@@ -130,6 +150,7 @@ type CachedModelBundle = {
   poseBuffer: ArrayBuffer | null;
   textures: HTMLImageElement[];
   expressions: Record<string, ExpressionData>;
+  motions: Record<string, MotionData>;
 };
 
 let manifestPromise: Promise<Live2DManifest | null> | null = null;
@@ -230,6 +251,11 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+function motionKeyFromFile(filePath: string): string {
+  const base = filePath.split('/').pop() ?? filePath;
+  return base.replace(/\.motion3\.json$/i, '').toLowerCase();
+}
+
 function loadModelBundle(model3RelPath: string): Promise<CachedModelBundle | null> {
   const cached = modelBundleCache.get(model3RelPath);
   if (cached) return cached;
@@ -244,39 +270,139 @@ function loadModelBundle(model3RelPath: string): Promise<CachedModelBundle | nul
     const refs = settings.FileReferences;
     if (!refs?.Moc) return null;
 
-    const [mocBuffer, physicsBuffer, poseBuffer, textures, expEntries] = await Promise.all([
-      fetch(resolveAsset(refs.Moc)).then((r) => r.arrayBuffer()),
-      refs.Physics
-        ? fetch(resolveAsset(refs.Physics))
-            .then((r) => (r.ok ? r.arrayBuffer() : null))
-            .catch(() => null)
-        : Promise.resolve(null),
-      refs.Pose
-        ? fetch(resolveAsset(refs.Pose))
-            .then((r) => (r.ok ? r.arrayBuffer() : null))
-            .catch(() => null)
-        : Promise.resolve(null),
-      Promise.all((refs.Textures ?? []).map((t) => loadImage(resolveAsset(t)))),
-      Promise.all(
-        (refs.Expressions ?? []).map(async (e) => {
-          const r = await fetch(resolveAsset(e.File));
-          if (!r.ok) return null;
-          const data = (await r.json()) as ExpressionData;
-          return [e.Name.toLowerCase(), data] as const;
-        }),
-      ),
-    ]);
+    const motionFiles: string[] = [];
+    for (const list of Object.values(refs.Motions ?? {})) {
+      for (const item of list) {
+        if (item.File) motionFiles.push(item.File);
+      }
+    }
+
+    const [mocBuffer, physicsBuffer, poseBuffer, textures, expEntries, motionEntries] =
+      await Promise.all([
+        fetch(resolveAsset(refs.Moc)).then((r) => r.arrayBuffer()),
+        refs.Physics
+          ? fetch(resolveAsset(refs.Physics))
+              .then((r) => (r.ok ? r.arrayBuffer() : null))
+              .catch(() => null)
+          : Promise.resolve(null),
+        refs.Pose
+          ? fetch(resolveAsset(refs.Pose))
+              .then((r) => (r.ok ? r.arrayBuffer() : null))
+              .catch(() => null)
+          : Promise.resolve(null),
+        Promise.all((refs.Textures ?? []).map((t) => loadImage(resolveAsset(t)))),
+        Promise.all(
+          (refs.Expressions ?? []).map(async (e) => {
+            const r = await fetch(resolveAsset(e.File));
+            if (!r.ok) return null;
+            const data = (await r.json()) as ExpressionData;
+            return [e.Name.toLowerCase(), data] as const;
+          }),
+        ),
+        Promise.all(
+          motionFiles.map(async (file) => {
+            const r = await fetch(resolveAsset(file));
+            if (!r.ok) return null;
+            const data = (await r.json()) as MotionData;
+            return [motionKeyFromFile(file), data] as const;
+          }),
+        ),
+      ]);
 
     const expressions: Record<string, ExpressionData> = {};
     for (const entry of expEntries) {
       if (entry) expressions[entry[0]] = entry[1];
     }
+    const motions: Record<string, MotionData> = {};
+    for (const entry of motionEntries) {
+      if (entry) motions[entry[0]] = entry[1];
+    }
 
-    return {mocBuffer, physicsBuffer, poseBuffer, textures, expressions};
+    return {mocBuffer, physicsBuffer, poseBuffer, textures, expressions, motions};
   })().catch(() => null);
 
   modelBundleCache.set(model3RelPath, promise);
   return promise;
+}
+
+/** Deterministic Cubism 3/4/5 .motion3.json curve evaluator (supports Linear, Restricted Bezier, Stepped, InverseStepped). */
+function evaluateMotionCurve(segments: number[], timeSec: number): number | null {
+  if (segments.length < 2) return null;
+  let t0 = segments[0];
+  let v0 = segments[1];
+  if (timeSec <= t0) return v0;
+
+  let i = 2;
+  while (i < segments.length) {
+    const segType = segments[i];
+    if (segType === 0) {
+      // Linear: [0, t1, v1]
+      const t1 = segments[i + 1];
+      const v1 = segments[i + 2];
+      if (timeSec <= t1) {
+        const u = t1 > t0 ? (timeSec - t0) / (t1 - t0) : 1;
+        return v0 + (v1 - v0) * u;
+      }
+      t0 = t1;
+      v0 = v1;
+      i += 3;
+    } else if (segType === 1) {
+      // Restricted cubic Bezier: [1, c1t, c1v, c2t, c2v, t1, v1]
+      const c1v = segments[i + 2];
+      const c2v = segments[i + 4];
+      const t1 = segments[i + 5];
+      const v1 = segments[i + 6];
+      if (timeSec <= t1) {
+        const u = t1 > t0 ? (timeSec - t0) / (t1 - t0) : 1;
+        const inv = 1 - u;
+        return (
+          inv * inv * inv * v0 + 3 * inv * inv * u * c1v + 3 * inv * u * u * c2v + u * u * u * v1
+        );
+      }
+      t0 = t1;
+      v0 = v1;
+      i += 7;
+    } else if (segType === 2) {
+      // Stepped: [2, t1, v1]
+      const t1 = segments[i + 1];
+      const v1 = segments[i + 2];
+      if (timeSec < t1) return v0;
+      t0 = t1;
+      v0 = v1;
+      i += 3;
+    } else if (segType === 3) {
+      // InverseStepped: [3, t1, v1]
+      const t1 = segments[i + 1];
+      const v1 = segments[i + 2];
+      if (timeSec <= t1) return v1;
+      t0 = t1;
+      v0 = v1;
+      i += 3;
+    } else {
+      break;
+    }
+  }
+  return v0;
+}
+
+const MOTION_SKIP_PARAMS = new Set(['ParamMouthOpenY', 'ParamEyeLOpen', 'ParamEyeROpen']);
+
+function applyMotionAtTime(
+  model: CubismModelLike,
+  idOf: (name: string) => CubismIdHandle,
+  motion: MotionData | undefined,
+  timeSec: number,
+  weight: number,
+) {
+  if (!motion?.Curves || weight <= 0.001) return;
+  for (const curve of motion.Curves) {
+    if (curve.Target !== 'Parameter') continue;
+    if (MOTION_SKIP_PARAMS.has(curve.Id)) continue;
+    const val = evaluateMotionCurve(curve.Segments, timeSec);
+    if (val !== null) {
+      model.setParameterValueById(idOf(curve.Id), val, weight);
+    }
+  }
 }
 
 const EMOTION_TO_EXPRESSION: Record<string, string | null> = {
@@ -294,6 +420,16 @@ const EMOTION_TO_EXPRESSION: Record<string, string | null> = {
   embarrassed: 'embarrassed',
   angry: 'angry',
   sad: 'sad',
+};
+
+const EMOTION_TO_GESTURE: Record<string, string | null> = {
+  explain: 'emphasize',
+  sparkle: 'excited',
+  playful: 'excited',
+  thinking: 'head_tilt',
+  caution: 'shake_head',
+  surprised: 'nod',
+  normal: 'nod',
 };
 
 function computeDeterministicBlink(frame: number, fps: number, phaseFrames: number): number {
@@ -329,6 +465,7 @@ type StageHandle = {
   model: CubismModelLike;
   renderer: CubismRendererLike;
   expressions: Record<string, ExpressionData>;
+  motions: Record<string, MotionData>;
   view: {x: number; y: number; scale: number};
   canvasWidth: number;
   canvasHeight: number;
@@ -337,17 +474,19 @@ type StageHandle = {
 export const Live2DAvatar: React.FC<{
   speakerRole: SpeakerRole;
   emotion?: CharacterEmotion;
+  gesture?: Live2DGesture;
   isSpeaking: boolean;
   elapsedInLine: number;
   audioFrames: number;
   width: number;
   height: number;
   fallbackSrc: string;
-  /** Bust-up framing fraction of full body height (0.48 = head to chest/waist). */
+  /** Bust-up framing fraction of full body height (0.41 = head + shoulders + upper blazer). */
   bustFraction?: number;
 }> = ({
   speakerRole,
   emotion = 'normal',
+  gesture = 'auto',
   isSpeaking,
   elapsedInLine,
   audioFrames,
@@ -471,7 +610,7 @@ export const Live2DAvatar: React.FC<{
       const boxTop = y1 - fullH * 0.015;
       const boxBot = y1 - fullH * bustFraction;
       const boxH = boxTop - boxBot;
-      const boxW = fullW * 0.6;
+      const boxW = fullW * 0.62;
       const scale = Math.min(pixelW / (boxW * 1.06), pixelH / (boxH * 1.04));
       const view = {
         x: x0 + fullW / 2,
@@ -486,6 +625,7 @@ export const Live2DAvatar: React.FC<{
         model,
         renderer,
         expressions: bundle.expressions,
+        motions: bundle.motions,
         view,
         canvasWidth: pixelW,
         canvasHeight: pixelH,
@@ -513,15 +653,51 @@ export const Live2DAvatar: React.FC<{
     const stage = stageRef.current;
     if (status !== 'ready' || !stage) return;
 
-    const {F, gl, user, model, renderer, expressions, view, canvasWidth, canvasHeight} = stage;
+    const {F, gl, user, model, renderer, expressions, motions, view, canvasWidth, canvasHeight} =
+      stage;
     const idOf = (name: string) => F.CubismFramework.getIdManager().getId(name);
-    const t = frame / Math.max(1, fps);
+    const safeFps = Math.max(1, fps);
+    const t = frame / safeFps;
     const phase = speakerRole === 'lead' ? 0 : 1.7;
 
     // 1. Reset to default pose for 100% deterministic frame rendering
     model.loadParameters();
 
-    // 2. Apply mapped Live2D expression (.exp3.json) with smooth 6-frame fade-in
+    // 2. Apply base Live2D idle motion (S = speaking, L = listening) deterministically
+    const baseMotion = isSpeaking ? motions.s : motions.l;
+    if (baseMotion) {
+      const baseDur = Math.max(0.5, baseMotion.Meta?.Duration ?? 4.0);
+      applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.85);
+    }
+
+    // 3. Layer deterministic gesture motion (.motion3.json) when speaking or explicitly requested
+    const resolvedGesture =
+      gesture === 'none'
+        ? null
+        : gesture === 'auto'
+          ? isSpeaking
+            ? (EMOTION_TO_GESTURE[emotion ?? 'normal'] ?? null)
+            : null
+          : gesture;
+    const gestureMotion = resolvedGesture ? motions[resolvedGesture] : undefined;
+    if (gestureMotion) {
+      const gDur = Math.max(0.4, gestureMotion.Meta?.Duration ?? 2.0);
+      const localT = elapsedInLine >= 0 ? elapsedInLine / safeFps : t;
+      const loopGesture = gesture === 'wave';
+      const sampleT = loopGesture ? localT % gDur : Math.min(localT, gDur);
+      const fadeIn = Math.min(1, localT / 0.18);
+      const fadeOut = loopGesture ? 1 : Math.min(1, Math.max(0, (gDur - localT + 0.25) / 0.25));
+      const gWeight =
+        Math.max(0, Math.min(1, fadeIn * fadeOut)) * (gesture === 'wave' ? 0.95 : 0.72);
+      applyMotionAtTime(model, idOf, gestureMotion, sampleT, gWeight);
+    }
+
+    // 4. Subtle inward gaze bias so left/right presenters face toward the slide/each other
+    const inwardYaw = speakerRole === 'lead' ? 4.5 : -4.5;
+    model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.7);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.3, 0.6);
+
+    // 5. Apply mapped Live2D expression (.exp3.json) with smooth 6-frame fade-in
     const expName = EMOTION_TO_EXPRESSION[emotion ?? 'normal'] ?? null;
     const expData = expName ? expressions[expName] : null;
     const expFade = elapsedInLine >= 0 ? Math.min(1, Math.max(0.25, (elapsedInLine + 1) / 6)) : 1;
@@ -538,31 +714,14 @@ export const Live2DAvatar: React.FC<{
       }
     }
 
-    // 3. Natural breathing + subtle speaking head/body sway (facing slightly inward)
-    const inwardYaw = speakerRole === 'lead' ? 5.5 : -5.5;
-    const speakAmp = isSpeaking ? 1.0 : 0.35;
-    const angleX = inwardYaw + Math.sin(t * 1.45 + phase) * 5.2 * speakAmp;
-    const angleY = isSpeaking
-      ? Math.sin(t * 2.8 + phase) * 4.2 + 1.5
-      : Math.sin(t * 0.9 + phase) * 1.6;
-    const angleZ = Math.sin(t * 1.15 + phase) * (isSpeaking ? 4.0 : 1.5);
-    const bodyX = inwardYaw * 0.35 + Math.sin(t * 1.05 + phase) * 2.2 * speakAmp;
-    const breath = 0.5 + 0.5 * Math.sin(t * 2.1 + phase);
-
-    model.setParameterValueById(idOf('ParamAngleX'), angleX);
-    model.setParameterValueById(idOf('ParamAngleY'), angleY);
-    model.setParameterValueById(idOf('ParamAngleZ'), angleZ);
-    model.setParameterValueById(idOf('ParamBodyAngleX'), bodyX);
-    model.setParameterValueById(idOf('ParamBreath'), breath);
-
-    // 4. Deterministic blink (multiplies expression eye open so closed smiles stay closed)
+    // 6. Deterministic blink (multiplies expression eye open so closed smiles stay closed)
     const blinkFactor = computeDeterministicBlink(frame, fps, speakerRole === 'lead' ? 14 : 58);
     const eyeL = idOf('ParamEyeLOpen');
     const eyeR = idOf('ParamEyeROpen');
     model.multiplyParameterValueById(eyeL, blinkFactor);
     model.multiplyParameterValueById(eyeR, blinkFactor);
 
-    // 5. Deterministic lip-sync
+    // 7. Deterministic lip-sync
     const mouthOpen = computeDeterministicMouthOpen(
       frame,
       fps,
@@ -576,18 +735,18 @@ export const Live2DAvatar: React.FC<{
       model.setParameterValueById(mouthId, Math.max(currentMouth, mouthOpen));
     }
 
-    // 6. Physics & pose
+    // 8. Physics & pose
     if (user._physics) {
       user._physics.initialize();
-      user._physics.evaluate(model, 1 / Math.max(1, fps));
+      user._physics.evaluate(model, 1 / safeFps);
     }
     if (user._pose) {
-      user._pose.updateParameters(model, 1 / Math.max(1, fps));
+      user._pose.updateParameters(model, 1 / safeFps);
     }
 
     model.update();
 
-    // 7. Draw to transparent WebGL canvas
+    // 9. Draw to transparent WebGL canvas
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvasWidth, canvasHeight);
     gl.clearColor(0, 0, 0, 0);
@@ -602,7 +761,7 @@ export const Live2DAvatar: React.FC<{
     renderer.setMvpMatrix(mvp);
     renderer.setRenderState(null, [0, 0, canvasWidth, canvasHeight]);
     renderer.drawModel(SHADER_SCHEME);
-  }, [status, frame, fps, speakerRole, emotion, isSpeaking, elapsedInLine, audioFrames]);
+  }, [status, frame, fps, speakerRole, emotion, gesture, isSpeaking, elapsedInLine, audioFrames]);
 
   if (status === 'fallback') {
     return (

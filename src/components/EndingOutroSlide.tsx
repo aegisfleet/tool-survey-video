@@ -2,7 +2,6 @@ import type React from 'react';
 import {
   AbsoluteFill,
   Audio,
-  Img,
   interpolate,
   Sequence,
   spring,
@@ -15,6 +14,7 @@ import {THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {EndCard3DBackdrop} from './EndCard3DBackdrop';
 import {PlayIcon} from './Icons';
+import {Live2DAvatar} from './Live2DAvatar';
 import {OmniClipLayer} from './OmniClipLayer';
 
 const PARTICLES = [
@@ -80,32 +80,56 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
         })}
       </svg>
 
-      <Img
-        src={staticFile(resolveCharacterAvatar(props.characters.lead, 'playful'))}
+      <div
         style={{
           position: 'absolute',
           left: 24,
           bottom: -18,
+          width: 380,
           height: 500,
-          objectFit: 'contain',
           transform: `translateY(${interpolate(enter, [0, 1], [60, 0])}px)`,
           opacity: interpolate(enter, [0, 1], [0, 0.96]),
           filter: 'drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65))',
         }}
-      />
-      <Img
-        src={staticFile(resolveCharacterAvatar(props.characters.junior, 'sparkle'))}
+      >
+        <Live2DAvatar
+          speakerRole="lead"
+          emotion="playful"
+          gesture="wave"
+          isSpeaking={false}
+          elapsedInLine={frame}
+          audioFrames={0}
+          width={380}
+          height={500}
+          bustFraction={0.58}
+          fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.lead, 'playful'))}
+        />
+      </div>
+      <div
         style={{
           position: 'absolute',
           right: 24,
           bottom: -18,
+          width: 380,
           height: 500,
-          objectFit: 'contain',
           transform: `translateY(${interpolate(enter, [0, 1], [60, 0])}px)`,
           opacity: interpolate(enter, [0, 1], [0, 0.96]),
           filter: 'drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65))',
         }}
-      />
+      >
+        <Live2DAvatar
+          speakerRole="junior"
+          emotion="sparkle"
+          gesture="wave"
+          isSpeaking={false}
+          elapsedInLine={frame}
+          audioFrames={0}
+          width={380}
+          height={500}
+          bustFraction={0.58}
+          fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.junior, 'sparkle'))}
+        />
+      </div>
 
       <div
         style={{
