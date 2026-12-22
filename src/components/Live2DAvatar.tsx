@@ -664,9 +664,11 @@ function getOrCreateStage(speakerRole: SpeakerRole): Promise<StageHandle | null>
 
     renderer.startUp(gl);
     renderer.setIsPremultipliedAlpha(true);
-    renderer.setIsCulling(true);
+    renderer.setIsCulling(false);
+    // Batch mask mode avoids framework.js drawDrawable() clearing the mask buffer to transparent
+    // and skipping redraw when VertexPositionsDidChange is false on single-frame physics warm-ups.
     const enableHighPrecisionMask = renderer.useHighPrecisionMask.bind(renderer);
-    enableHighPrecisionMask(true);
+    enableHighPrecisionMask(false);
 
     bundle.textures.forEach((img, idx) => {
       const tex = gl.createTexture();
@@ -1003,7 +1005,49 @@ function applyPoseForFrame(
   }
 }
 
-function renderStageToTarget(stage: StageHandle, targetCanvas: HTMLCanvasElement, p: DrawParams) {
+let probeCanvas: HTMLCanvasElement | null = null;
+const baselineCoverageCache = new Map<string, {body: number; core: number}>();
+
+function measureAvatarAlphaCoverage(
+  canvas: HTMLCanvasElement,
+): {body: number; core: number} | null {
+  if (!probeCanvas) {
+    probeCanvas = document.createElement('canvas');
+    probeCanvas.width = 32;
+    probeCanvas.height = 32;
+  }
+  const pctx = probeCanvas.getContext('2d', {willReadFrequently: true});
+  if (!pctx) return null;
+  pctx.clearRect(0, 0, 32, 32);
+  pctx.drawImage(canvas, 0, 0, 32, 32);
+  const data = pctx.getImageData(0, 0, 32, 32).data;
+  let bodySum = 0;
+  let bodyCount = 0;
+  let coreSum = 0;
+  let coreCount = 0;
+  for (let y = 6; y < 28; y++) {
+    for (let x = 10; x < 22; x++) {
+      const a = data[(y * 32 + x) * 4 + 3] / 255;
+      bodySum += a;
+      bodyCount++;
+      if (y >= 8 && y < 18 && x >= 12 && x < 20) {
+        coreSum += a;
+        coreCount++;
+      }
+    }
+  }
+  return {
+    body: bodyCount > 0 ? bodySum / bodyCount : 0,
+    core: coreCount > 0 ? coreSum / coreCount : 0,
+  };
+}
+
+function renderStageToTarget(
+  stage: StageHandle,
+  targetCanvas: HTMLCanvasElement,
+  p: DrawParams,
+  lastGoodCanvas?: HTMLCanvasElement | null,
+) {
   const {F, shared, user, model, renderer} = stage;
   const {canvas: glCanvas, gl} = shared;
   const idOf = (name: string) => F.CubismFramework.getIdManager().getId(name);
@@ -1048,41 +1092,81 @@ function renderStageToTarget(stage: StageHandle, targetCanvas: HTMLCanvasElement
   const viewX = x0 + fullW / 2;
   const viewY = (boxTop + boxBot) / 2;
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.disable(gl.SCISSOR_TEST);
-  gl.disable(gl.DEPTH_TEST);
-  gl.disable(gl.STENCIL_TEST);
-  gl.colorMask(true, true, true, true);
-  gl.viewport(0, 0, p.pixelW, p.pixelH);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-
   const sx = (2 * scale) / p.pixelW;
   const sy = (2 * scale) / p.pixelH;
   const mvp = new F.CubismMatrix44();
   mvp.setMatrix(
     new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -viewX * sx, -viewY * sy, 0, 1]),
   );
-  renderer.setMvpMatrix(mvp);
-  renderer.setRenderState(null, [0, 0, p.pixelW, p.pixelH]);
-  renderer.drawModel(SHADER_SCHEME);
-  // Synchronous GPU barrier so NVIDIA ANGLE-EGL completes all drawables/masks before 2D blit
-  gl.finish();
 
-  // Blit rendered frame onto this avatar's visible 2D canvas.
-  // WebGL viewport [0, 0, pixelW, pixelH] sits at the bottom-left of glCanvas, so srcY = height - pixelH.
   if (targetCanvas.width !== p.pixelW || targetCanvas.height !== p.pixelH) {
     targetCanvas.width = p.pixelW;
     targetCanvas.height = p.pixelH;
   }
   const ctx = targetCanvas.getContext('2d');
-  if (ctx) {
-    const srcY = glCanvas.height - p.pixelH;
-    ctx.clearRect(0, 0, p.pixelW, p.pixelH);
-    ctx.drawImage(glCanvas, 0, srcY, p.pixelW, p.pixelH, 0, 0, p.pixelW, p.pixelH);
-    // Force Chromium Skia 2D canvas to materialize the blit synchronously before another
-    // avatar on the same frame clears/overwrites the shared WebGL canvas.
-    ctx.getImageData(0, 0, 1, 1);
+  const covKey = `${p.speakerRole}:${p.bustFraction.toFixed(2)}`;
+  const baseline = baselineCoverageCache.get(covKey);
+
+  let renderedOk = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    gl.colorMask(true, true, true, true);
+    gl.viewport(0, 0, p.pixelW, p.pixelH);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    if (attempt > 0) {
+      model.update();
+    }
+    renderer.setIsCulling(false);
+    renderer.setMvpMatrix(mvp);
+    renderer.setRenderState(null, [0, 0, p.pixelW, p.pixelH]);
+    renderer.drawModel(SHADER_SCHEME);
+    // Synchronous GPU barrier so NVIDIA ANGLE-EGL completes all drawables/masks before 2D blit
+    gl.finish();
+
+    if (ctx) {
+      const srcY = glCanvas.height - p.pixelH;
+      ctx.clearRect(0, 0, p.pixelW, p.pixelH);
+      ctx.drawImage(glCanvas, 0, srcY, p.pixelW, p.pixelH, 0, 0, p.pixelW, p.pixelH);
+      ctx.getImageData(0, 0, 1, 1);
+    }
+
+    const cov = measureAvatarAlphaCoverage(targetCanvas);
+    if (!cov) {
+      renderedOk = true;
+      break;
+    }
+    const coreMin = baseline ? Math.max(0.62, baseline.core * 0.85) : 0.62;
+    const bodyMin = baseline ? baseline.body * 0.82 : 0.35;
+    if (cov.core >= coreMin && cov.body >= bodyMin) {
+      if (!baseline && cov.core >= 0.72) {
+        baselineCoverageCache.set(covKey, cov);
+      }
+      renderedOk = true;
+      break;
+    }
+  }
+
+  // Fail-closed: save clean frame or reuse last verified frame instead of ever showing a hole
+  if (ctx && lastGoodCanvas) {
+    if (renderedOk) {
+      if (lastGoodCanvas.width !== p.pixelW || lastGoodCanvas.height !== p.pixelH) {
+        lastGoodCanvas.width = p.pixelW;
+        lastGoodCanvas.height = p.pixelH;
+      }
+      const lctx = lastGoodCanvas.getContext('2d');
+      if (lctx) {
+        lctx.clearRect(0, 0, p.pixelW, p.pixelH);
+        lctx.drawImage(targetCanvas, 0, 0);
+      }
+    } else if (lastGoodCanvas.width === p.pixelW && lastGoodCanvas.height === p.pixelH) {
+      ctx.clearRect(0, 0, p.pixelW, p.pixelH);
+      ctx.drawImage(lastGoodCanvas, 0, 0);
+    }
   }
 }
 
@@ -1122,6 +1206,10 @@ export const Live2DAvatar: React.FC<{
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lastGoodCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  if (!lastGoodCanvasRef.current && typeof document !== 'undefined') {
+    lastGoodCanvasRef.current = document.createElement('canvas');
+  }
   const stageRef = useRef<StageHandle | null>(null);
   const envelopeRef = useRef<Float32Array | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
@@ -1189,7 +1277,12 @@ export const Live2DAvatar: React.FC<{
           return;
         }
         stageRef.current = stage;
-        renderStageToTarget(stage, canvasRef.current, drawParamsRef.current);
+        renderStageToTarget(
+          stage,
+          canvasRef.current,
+          drawParamsRef.current,
+          lastGoodCanvasRef.current,
+        );
         setStatus('ready');
         finishDelay();
       })
@@ -1208,22 +1301,27 @@ export const Live2DAvatar: React.FC<{
     const stage = stageRef.current;
     const canvas = canvasRef.current;
     if (status !== 'ready' || !stage || !canvas) return;
-    renderStageToTarget(stage, canvas, {
-      frame,
-      fps,
-      speakerRole,
-      emotion,
-      gesture,
-      expressiveBoost,
-      isSpeaking,
-      elapsedInLine,
-      audioFrames,
-      audioFrame,
-      audioEnvelope: envelopeRef.current,
-      bustFraction,
-      pixelW,
-      pixelH,
-    });
+    renderStageToTarget(
+      stage,
+      canvas,
+      {
+        frame,
+        fps,
+        speakerRole,
+        emotion,
+        gesture,
+        expressiveBoost,
+        isSpeaking,
+        elapsedInLine,
+        audioFrames,
+        audioFrame,
+        audioEnvelope: envelopeRef.current,
+        bustFraction,
+        pixelW,
+        pixelH,
+      },
+      lastGoodCanvasRef.current,
+    );
   }, [
     status,
     frame,
