@@ -409,6 +409,7 @@ function applyMotionAtTime(
 const EMOTION_TO_EXPRESSION: Record<string, string | null> = {
   normal: null,
   explain: 'gentle',
+  confident: 'gentle',
   gentle: 'gentle',
   playful: 'happy',
   happy: 'happy',
@@ -425,13 +426,27 @@ const EMOTION_TO_EXPRESSION: Record<string, string | null> = {
 
 const EMOTION_TO_GESTURE: Record<string, string | null> = {
   explain: 'emphasize',
+  confident: 'emphasize',
   sparkle: 'excited',
+  happy: 'excited',
   playful: 'excited',
   thinking: 'head_tilt',
+  sad: 'head_tilt',
   caution: 'shake_head',
+  serious: 'shake_head',
   surprised: 'nod',
   normal: 'nod',
 };
+
+const POSITIVE_OR_NEUTRAL_EMOTIONS = new Set([
+  'normal',
+  'explain',
+  'confident',
+  'gentle',
+  'playful',
+  'happy',
+  'sparkle',
+]);
 
 function computeDeterministicBlink(frame: number, fps: number, phaseFrames: number): number {
   const period = Math.round(fps * 3.4);
@@ -459,18 +474,121 @@ function computeDeterministicMouthOpen(
   return Math.max(0, Math.min(0.88, raw * pauseGate));
 }
 
+type SharedWebGL = {
+  canvas: HTMLCanvasElement;
+  gl: WebGLRenderingContext | WebGL2RenderingContext;
+};
+
+let sharedWebGL: SharedWebGL | null = null;
+
+/**
+ * Single shared offscreen WebGL context per browser tab.
+ * CubismShaderManager_WebGL is a process-wide singleton bound to one WebGL context; sharing one
+ * offscreen WebGL context across all avatars prevents cross-canvas shader/mask stomping (black
+ * drawable flashes) and avoids hitting Chromium's 16-WebGL-context limit across chapters.
+ */
+function getSharedWebGL(): SharedWebGL | null {
+  if (sharedWebGL) return sharedWebGL;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const glOpts: WebGLContextAttributes = {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: true,
+    preserveDrawingBuffer: true,
+  };
+  const gl = canvas.getContext('webgl2', glOpts) || canvas.getContext('webgl', glOpts);
+  if (!gl) return null;
+  sharedWebGL = {canvas, gl};
+  return sharedWebGL;
+}
+
 type StageHandle = {
   F: CubismFrameworkGlobal;
-  gl: WebGLRenderingContext | WebGL2RenderingContext;
+  shared: SharedWebGL;
   user: CubismUserModelInstance;
   model: CubismModelLike;
   renderer: CubismRendererLike;
   expressions: Record<string, ExpressionData>;
   motions: Record<string, MotionData>;
-  view: {x: number; y: number; scale: number};
-  canvasWidth: number;
-  canvasHeight: number;
 };
+
+const stageCache = new Map<SpeakerRole, Promise<StageHandle | null>>();
+
+function getOrCreateStage(speakerRole: SpeakerRole): Promise<StageHandle | null> {
+  const cached = stageCache.get(speakerRole);
+  if (cached) return cached;
+
+  const promise = (async (): Promise<StageHandle | null> => {
+    const manifest = await loadManifest();
+    const modelRelPath = manifest?.models?.[speakerRole];
+    if (!manifest?.sdkReady || !modelRelPath) return null;
+
+    const [F, bundle] = await Promise.all([loadCubismRuntime(), loadModelBundle(modelRelPath)]);
+    if (!F || !bundle) return null;
+
+    const shared = getSharedWebGL();
+    if (!shared) return null;
+    const {gl} = shared;
+
+    const user = new F.CubismUserModel();
+    user.loadModel(bundle.mocBuffer.slice(0), false);
+    const model = user.getModel();
+    if (!model) return null;
+
+    if (bundle.physicsBuffer) {
+      user.loadPhysics(bundle.physicsBuffer.slice(0), bundle.physicsBuffer.byteLength);
+    }
+    if (bundle.poseBuffer) {
+      user.loadPose(bundle.poseBuffer.slice(0), bundle.poseBuffer.byteLength);
+    }
+
+    user.createRenderer(shared.canvas.width, shared.canvas.height);
+    const renderer = user.getRenderer();
+    if (!renderer) return null;
+
+    renderer.startUp(gl);
+    renderer.setIsPremultipliedAlpha(true);
+    renderer.setIsCulling(true);
+    const enableHighPrecisionMask = renderer.useHighPrecisionMask.bind(renderer);
+    enableHighPrecisionMask(true);
+
+    bundle.textures.forEach((img, idx) => {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      renderer.bindTexture(idx, tex);
+    });
+
+    const loadTask = shaderLoadQueue.then(async () => {
+      pendingShaderRequests = [];
+      renderer.loadShaders(SHADER_SCHEME);
+      await Promise.all(pendingShaderRequests);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    shaderLoadQueue = loadTask.catch(() => {});
+    await loadTask;
+
+    return {
+      F,
+      shared,
+      user,
+      model,
+      renderer,
+      expressions: bundle.expressions,
+      motions: bundle.motions,
+    };
+  })().catch(() => null);
+
+  stageCache.set(speakerRole, promise);
+  return promise;
+}
 
 type DrawParams = {
   frame: number;
@@ -482,92 +600,113 @@ type DrawParams = {
   isSpeaking: boolean;
   elapsedInLine: number;
   audioFrames: number;
+  bustFraction: number;
+  pixelW: number;
+  pixelH: number;
 };
 
 /**
- * Natural VTuber-style upper-body sway, torso weight shift, breathing, and coupled head follow-through.
- * Pure function of time so parallel Remotion worker tabs remain 100% deterministic.
+ * Emotion- and speech-matched procedural body choreography (no monotonous pendulum sway).
+ * Pure function of time + dialogue metadata so parallel Remotion workers stay 100% deterministic.
  */
-function applyVtuberBodyDynamics(
+function applyEmotionChoreography(
   model: CubismModelLike,
   idOf: (name: string) => CubismIdHandle,
   t: number,
+  localT: number,
+  audioSec: number,
   phase: number,
   isSpeaking: boolean,
+  emotion: string,
   boost: number,
 ) {
-  const b = Math.max(0.5, Math.min(1.8, boost));
-  if (isSpeaking) {
-    // Organic multi-harmonic torso sway + speech-beat emphasis
-    const swayPrimary = Math.sin(t * 1.55 + phase);
-    const swaySecondary = Math.sin(t * 0.68 + phase * 1.4);
-    const talkBeat = Math.sin(t * 4.2 + phase) * 0.55 + Math.sin(t * 6.9 + phase * 0.7) * 0.45;
-    const positiveBeat = Math.max(0, talkBeat);
+  const b = Math.max(0.6, Math.min(1.6, boost));
+  if (!isSpeaking) {
+    // Calm, alive listening posture: steady breathing + occasional gentle listening nod (no pendulum)
+    const nodCycle = (t + phase * 1.1) % 4.4;
+    const listenNod = nodCycle < 0.55 ? -Math.sin((nodCycle / 0.55) * Math.PI) * 3.8 : 0;
+    model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 1.35 + phase) * 0.28, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(t * 1.35 + phase) * 0.06, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), Math.sin(t * 0.42 + phase) * 1.3, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), listenNod, 1);
+    return;
+  }
 
-    model.addParameterValueById(
-      idOf('ParamBodyAngleX'),
-      (swayPrimary * 4.8 + swaySecondary * 2.4) * b,
-      1,
-    );
-    model.addParameterValueById(
-      idOf('ParamLean'),
-      (Math.sin(t * 1.55 + phase - 0.35) * 0.38 + Math.sin(t * 2.9 + phase) * 0.14) * b,
-      1,
-    );
-    model.addParameterValueById(idOf('ParamTurn'), Math.sin(t * 1.12 + phase + 0.5) * 0.32 * b, 1);
-    model.addParameterValueById(idOf('ParamHip'), Math.sin(t * 1.55 + phase + 0.25) * 0.28 * b, 1);
-    model.addParameterValueById(idOf('ParamHipY'), Math.sin(t * 2.1 + phase) * 0.14 * b, 1);
-    model.addParameterValueById(
-      idOf('ParamBodyLift'),
-      (Math.sin(t * 2.1 + phase) * 0.15 + positiveBeat * 0.14) * b,
-      1,
-    );
-    model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 2.0 + phase) * 0.3, 1);
-    model.addParameterValueById(
-      idOf('ParamShrug'),
-      Math.max(0, Math.sin(t * 2.6 + phase)) * 0.15 * b,
-      1,
-    );
+  // Smooth speech envelope: ramps in at line start, eases out during trailing breath pause
+  const rampIn = Math.min(1, localT / 0.22);
+  const rampOut =
+    audioSec > 0.6 ? Math.min(1, Math.max(0.18, (audioSec - localT + 0.2) / 0.45)) : 1;
+  const env = rampIn * rampOut;
 
-    // Coupled head follow-through (slightly phase-shifted from torso)
-    model.addParameterValueById(
-      idOf('ParamAngleX'),
-      (Math.sin(t * 1.32 + phase + 0.4) * 5.2 + Math.sin(t * 2.55 + phase) * 2.2) * b,
-      1,
-    );
-    model.addParameterValueById(
-      idOf('ParamAngleY'),
-      (Math.sin(t * 2.15 + phase) * 2.8 + talkBeat * 2.4) * b,
-      1,
-    );
+  // Non-periodic phrase emphasis pulse (~every 1.6-2.4s instead of metronomic oscillation)
+  const seed = (audioSec * 1.7 + phase) % 6.28;
+  const beatRaw = Math.sin(localT * 2.35 + seed) * Math.cos(localT * 1.12 + seed * 0.5);
+  const emphasis = Math.max(0, beatRaw) ** 1.6 * env;
+  const slowShift = Math.sin(localT * 0.52 + seed) * env;
+
+  // Natural breathing always present
+  model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 1.85 + phase) * 0.25, 1);
+
+  if (emotion === 'sparkle' || emotion === 'happy' || emotion === 'playful') {
+    // Upbeat buoyant energy: crisp vertical lift on beats, bright brow raise, lively asymmetric head tilt
+    model.addParameterValueById(idOf('ParamBodyLift'), (0.08 + emphasis * 0.24) * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (0.14 + emphasis * 0.22) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 3.6 * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.26 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (1.6 + emphasis * 3.8) * b, 1);
     model.addParameterValueById(
       idOf('ParamAngleZ'),
-      (Math.sin(t * 1.55 + phase + 0.55) * 5.2 + Math.cos(t * 0.82 + phase) * 2.0) * b,
+      (slowShift * 4.5 + Math.sin(localT * 1.9 + seed) * 2.2 * env) * b,
       1,
     );
-
-    // Subtle micro-expressions: expressive brow lift & natural gaze micro-movement
-    model.addParameterValueById(idOf('ParamBrowY'), positiveBeat * 0.14 * b, 1);
-    model.addParameterValueById(idOf('ParamEyeBallX'), Math.sin(t * 1.15 + phase) * 0.14, 1);
-    model.addParameterValueById(idOf('ParamEyeBallY'), Math.sin(t * 0.88 + phase) * 0.08, 1);
-  } else {
-    // Relaxed alive listening posture: gentle weight shift, breathing, and periodic soft nods
-    const swayIdle = Math.sin(t * 1.02 + phase);
-    const nodCycle = (t + phase * 0.9) % 3.8;
-    const listenNod = nodCycle < 0.55 ? -Math.sin((nodCycle / 0.55) * Math.PI) * 4.5 : 0;
-
+    model.addParameterValueById(idOf('ParamBrowY'), (0.1 + emphasis * 0.18) * b, 1);
+    model.addParameterValueById(idOf('ParamShrug'), emphasis * 0.16 * b, 1);
+  } else if (emotion === 'surprised' || emotion === 'surprise') {
+    // Crisp initial recoil/lift in the first 0.55s, then attentive forward lean
+    const pop = localT < 0.55 ? Math.sin((localT / 0.55) * Math.PI) : 0;
+    model.addParameterValueById(idOf('ParamBodyLift'), (pop * 0.34 + emphasis * 0.14) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (pop * 5.5 + emphasis * 2.2) * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (-pop * 0.25 + 0.16 * env) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.8 * b, 1);
+    model.addParameterValueById(idOf('ParamBrowY'), (pop * 0.32 + emphasis * 0.14) * b, 1);
+  } else if (emotion === 'thinking') {
+    // Thoughtful held head tilt, subtle upward/sideways glance, calm slow posture
+    const tiltDir = phase > 0.5 ? 1 : -1;
     model.addParameterValueById(
-      idOf('ParamBodyAngleX'),
-      (swayIdle * 2.6 + Math.sin(t * 0.46 + phase) * 1.2) * b,
+      idOf('ParamAngleZ'),
+      tiltDir * (5.8 + slowShift * 2.2) * env * b,
       1,
     );
-    model.addParameterValueById(idOf('ParamLean'), Math.sin(t * 1.02 + phase - 0.3) * 0.2 * b, 1);
-    model.addParameterValueById(idOf('ParamTurn'), Math.sin(t * 0.74 + phase) * 0.15 * b, 1);
-    model.addParameterValueById(idOf('ParamHip'), Math.sin(t * 1.02 + phase + 0.2) * 0.14 * b, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(t * 1.45 + phase) * 0.09, 1);
-    model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 1.45 + phase) * 0.28, 1);
-    model.addParameterValueById(idOf('ParamAngleZ'), Math.sin(t * 1.02 + phase + 0.5) * 2.6 * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), listenNod, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), tiltDir * 3.2 * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), tiltDir * 2.2 * env * b, 1);
+    model.addParameterValueById(idOf('ParamEyeBallX'), tiltDir * 0.22 * env, 1);
+    model.addParameterValueById(idOf('ParamEyeBallY'), 0.16 * env, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(localT * 1.1) * 0.06 * env, 1);
+  } else if (emotion === 'sad') {
+    // Sympathetic worried posture: gentle downward pitch, slight shoulder drop, slow worried tilt
+    const worryTilt = Math.sin(localT * 0.85 + phase) * 3.8 * env;
+    model.addParameterValueById(idOf('ParamAngleY'), (-3.4 - emphasis * 1.8) * env * b, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), (3.5 + worryTilt) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), -0.1 * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.4 * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), -0.14 * env * b, 1);
+  } else if (emotion === 'caution' || emotion === 'serious' || emotion === 'angry') {
+    // Grounded authoritative delivery: minimal sway, deliberate emphasis nods, firm forward lean
+    model.addParameterValueById(idOf('ParamLean'), (0.18 + emphasis * 0.18) * env * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), -emphasis * 4.2 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.6 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), -emphasis * 0.08 * b, 1);
+  } else {
+    // explain / confident / normal: composed presenter cadence with natural emphasis nods & slight posture shifts
+    model.addParameterValueById(idOf('ParamLean'), (0.1 + emphasis * 0.2) * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), emphasis * 0.15 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 3.2 * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.24 * b, 1);
+    model.addParameterValueById(idOf('ParamHip'), slowShift * 0.16 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 3.8 + emphasis * 2.0) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (-emphasis * 3.4 + 0.8 * env) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), slowShift * 3.2 * b, 1);
+    model.addParameterValueById(idOf('ParamBrowY'), emphasis * 0.14 * b, 1);
   }
 }
 
@@ -582,7 +721,10 @@ function applyPoseForFrame(
   const evalFrame = Math.max(0, p.frame + frameOffset);
   const evalElapsed = p.elapsedInLine >= 0 ? Math.max(0, p.elapsedInLine + frameOffset) : -1;
   const t = evalFrame / safeFps;
+  const localT = evalElapsed >= 0 ? evalElapsed / safeFps : t;
+  const audioSec = p.audioFrames > 0 ? p.audioFrames / safeFps : 0;
   const phase = p.speakerRole === 'lead' ? 0 : 1.7;
+  const emotionKey = p.emotion ?? 'normal';
 
   // 1. Reset to default pose for 100% deterministic frame rendering
   model.loadParameters();
@@ -591,60 +733,85 @@ function applyPoseForFrame(
   const baseMotion = p.isSpeaking ? motions.s : motions.l;
   if (baseMotion) {
     const baseDur = Math.max(0.5, baseMotion.Meta?.Duration ?? 4.0);
-    applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.82);
+    applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.78);
   }
 
-  // 3. Layer deterministic gesture motion (.motion3.json) when speaking or explicitly requested
+  // 3. Layer deterministic gesture motion (.motion3.json) matched to dialogue/emotion
   const resolvedGesture =
     p.gesture === 'none'
       ? null
       : p.gesture === 'auto'
         ? p.isSpeaking
-          ? (EMOTION_TO_GESTURE[p.emotion ?? 'normal'] ?? null)
+          ? (EMOTION_TO_GESTURE[emotionKey] ?? null)
           : null
         : p.gesture;
   const gestureMotion = resolvedGesture ? motions[resolvedGesture] : undefined;
   if (gestureMotion) {
     const gDur = Math.max(0.4, gestureMotion.Meta?.Duration ?? 2.0);
-    const localT = evalElapsed >= 0 ? evalElapsed / safeFps : t;
     const loopGesture =
-      p.gesture === 'wave' || (!p.isSpeaking && p.gesture !== 'auto' && p.gesture !== 'none');
-    const cycleDur = p.gesture === 'wave' ? gDur : gDur + 0.55;
+      p.gesture === 'wave' ||
+      (!p.isSpeaking && p.gesture !== 'auto' && p.gesture !== 'none') ||
+      (p.isSpeaking && audioSec > gDur + 1.6);
+    const cycleDur = p.gesture === 'wave' ? gDur : p.isSpeaking ? gDur + 1.45 : gDur + 0.55;
     const cycleT = loopGesture ? localT % cycleDur : localT;
     const sampleT = Math.min(cycleT, gDur);
-    const fadeIn = Math.min(1, cycleT / 0.18);
+    const fadeIn = Math.min(1, cycleT / 0.2);
     const fadeOut =
-      p.gesture === 'wave' ? 1 : Math.min(1, Math.max(0, (gDur - cycleT + 0.22) / 0.22));
+      p.gesture === 'wave' ? 1 : Math.min(1, Math.max(0, (gDur - cycleT + 0.24) / 0.24));
     const gWeight =
       Math.max(0, Math.min(1, fadeIn * fadeOut)) *
-      (p.gesture === 'wave' ? 0.95 : Math.min(0.95, 0.72 * p.expressiveBoost));
+      (p.gesture === 'wave' ? 0.95 : Math.min(0.92, 0.74 * p.expressiveBoost));
     applyMotionAtTime(model, idOf, gestureMotion, sampleT, gWeight);
   }
 
-  // 4. Organic VTuber upper-body sway, torso lean, breathing, and coupled head follow-through
-  applyVtuberBodyDynamics(model, idOf, t, phase, p.isSpeaking, p.expressiveBoost);
+  // 4. Emotion- & speech-matched procedural body choreography
+  applyEmotionChoreography(
+    model,
+    idOf,
+    t,
+    localT,
+    audioSec,
+    phase,
+    p.isSpeaking,
+    emotionKey,
+    p.expressiveBoost,
+  );
 
   // 5. Subtle inward gaze bias so left/right presenters face toward the slide/each other
   const inwardYaw = p.speakerRole === 'lead' ? 4.5 : -4.5;
   model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.7);
   model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.3, 0.6);
 
-  // 6. Apply mapped Live2D expression (.exp3.json) with smooth 6-frame fade-in
-  const expName = EMOTION_TO_EXPRESSION[p.emotion ?? 'normal'] ?? null;
+  // 6. Apply mapped Live2D expression (.exp3.json) with wide-awake eyelid safeguards
+  const expName = EMOTION_TO_EXPRESSION[emotionKey] ?? null;
   const expData = expName ? expressions[expName] : null;
   const expFade = evalElapsed >= 0 ? Math.min(1, Math.max(0.25, (evalElapsed + 1) / 6)) : 1;
+  const isPositiveOrNeutral = POSITIVE_OR_NEUTRAL_EMOTIONS.has(emotionKey);
   if (expData?.Parameters) {
     for (const param of expData.Parameters) {
       const pid = idOf(param.Id);
-      const val =
+      let val = param.Value;
+      // Keep eyelids wide awake: high ParamEyeSmile / ParamEyeLower / negative ParamLidSlant
+      // makes the model look drowsy/half-asleep when combined with open eyes.
+      if (param.Id === 'ParamEyeLSmile' || param.Id === 'ParamEyeRSmile') {
+        val = Math.min(val, isPositiveOrNeutral ? 0.16 : 0.28);
+      } else if (
+        isPositiveOrNeutral &&
+        (param.Id === 'ParamEyeLLower' || param.Id === 'ParamEyeRLower')
+      ) {
+        val = Math.min(val, 0.12);
+      } else if (isPositiveOrNeutral && param.Id === 'ParamLidSlant' && val < 0) {
+        val = val * 0.25;
+      } else if (
         p.expressiveBoost > 1.05 &&
         (param.Id === 'ParamBrowAngle' ||
           param.Id === 'ParamBrowY' ||
-          param.Id === 'ParamEyeLSmile' ||
-          param.Id === 'ParamEyeRSmile' ||
-          param.Id === 'ParamEyeLight')
-          ? Math.max(-1, Math.min(1, param.Value * Math.min(1.25, p.expressiveBoost)))
-          : param.Value;
+          param.Id === 'ParamEyeLight' ||
+          param.Id === 'ParamMouthForm')
+      ) {
+        val = Math.max(-1, Math.min(1, val * Math.min(1.25, p.expressiveBoost)));
+      }
+
       if (param.Blend === 'Add') {
         model.addParameterValueById(pid, val, expFade);
       } else if (param.Blend === 'Multiply') {
@@ -654,8 +821,12 @@ function applyPoseForFrame(
       }
     }
   }
+  // Subtle awake eye-sparkle boost on positive/presenter expressions
+  if (isPositiveOrNeutral) {
+    model.addParameterValueById(idOf('ParamEyeLight'), 0.22, expFade);
+  }
 
-  // 7. Deterministic blink (multiplies expression eye open so closed smiles stay closed)
+  // 7. Deterministic blink (multiplies expression eye open cleanly)
   const blinkFactor = computeDeterministicBlink(
     evalFrame,
     p.fps,
@@ -681,13 +852,14 @@ function applyPoseForFrame(
   }
 }
 
-function renderStageFrame(stage: StageHandle, p: DrawParams) {
-  const {F, gl, user, model, renderer, view, canvasWidth, canvasHeight} = stage;
+function renderStageToTarget(stage: StageHandle, targetCanvas: HTMLCanvasElement, p: DrawParams) {
+  const {F, shared, user, model, renderer} = stage;
+  const {canvas: glCanvas, gl} = shared;
   const idOf = (name: string) => F.CubismFramework.getIdManager().getId(name);
   const safeFps = Math.max(1, p.fps);
   const dt = 1 / safeFps;
 
-  // Deterministic 4-step physics warm-up so hair & cloth trail body sway cleanly with zero worker-tab drift
+  // Deterministic 4-step physics warm-up so hair & cloth trail motion cleanly with zero worker drift
   if (user._physics) {
     user._physics.initialize();
     for (let offset = -3; offset <= 0; offset++) {
@@ -703,21 +875,53 @@ function renderStageFrame(stage: StageHandle, p: DrawParams) {
 
   model.update();
 
-  // 9. Draw to transparent WebGL canvas
+  // Resize shared offscreen WebGL canvas to match current target size
+  if (glCanvas.width !== p.pixelW || glCanvas.height !== p.pixelH) {
+    glCanvas.width = p.pixelW;
+    glCanvas.height = p.pixelH;
+  }
+  user.setRenderTargetSize(p.pixelW, p.pixelH);
+
+  // Compute bust-up camera framing from canvasinfo
+  const ci = model.getModel().canvasinfo;
+  const x0 = -ci.CanvasOriginX / ci.PixelsPerUnit;
+  const y1 = ci.CanvasOriginY / ci.PixelsPerUnit;
+  const fullW = ci.CanvasWidth / ci.PixelsPerUnit;
+  const fullH = ci.CanvasHeight / ci.PixelsPerUnit;
+  const boxTop = y1 - fullH * 0.015;
+  const boxBot = y1 - fullH * p.bustFraction;
+  const boxH = boxTop - boxBot;
+  const boxW = fullW * 0.62;
+  const scale = Math.min(p.pixelW / (boxW * 1.06), p.pixelH / (boxH * 1.04));
+  const viewX = x0 + fullW / 2;
+  const viewY = (boxTop + boxBot) / 2;
+
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, canvasWidth, canvasHeight);
+  gl.viewport(0, 0, p.pixelW, p.pixelH);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
 
-  const sx = (2 * view.scale) / canvasWidth;
-  const sy = (2 * view.scale) / canvasHeight;
+  const sx = (2 * scale) / p.pixelW;
+  const sy = (2 * scale) / p.pixelH;
   const mvp = new F.CubismMatrix44();
   mvp.setMatrix(
-    new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -view.x * sx, -view.y * sy, 0, 1]),
+    new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -viewX * sx, -viewY * sy, 0, 1]),
   );
   renderer.setMvpMatrix(mvp);
-  renderer.setRenderState(null, [0, 0, canvasWidth, canvasHeight]);
+  renderer.setRenderState(null, [0, 0, p.pixelW, p.pixelH]);
   renderer.drawModel(SHADER_SCHEME);
+  gl.flush();
+
+  // Blit rendered frame onto this avatar's visible 2D canvas
+  if (targetCanvas.width !== p.pixelW || targetCanvas.height !== p.pixelH) {
+    targetCanvas.width = p.pixelW;
+    targetCanvas.height = p.pixelH;
+  }
+  const ctx = targetCanvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, p.pixelW, p.pixelH);
+    ctx.drawImage(glCanvas, 0, 0, p.pixelW, p.pixelH, 0, 0, p.pixelW, p.pixelH);
+  }
 }
 
 export const Live2DAvatar: React.FC<{
@@ -757,7 +961,7 @@ export const Live2DAvatar: React.FC<{
   const pixelW = Math.round(width * dpr);
   const pixelH = Math.round(height * dpr);
 
-  const drawParamsRef = useRef({
+  const drawParamsRef = useRef<DrawParams>({
     frame,
     fps,
     speakerRole,
@@ -767,6 +971,9 @@ export const Live2DAvatar: React.FC<{
     isSpeaking,
     elapsedInLine,
     audioFrames,
+    bustFraction,
+    pixelW,
+    pixelH,
   });
   drawParamsRef.current = {
     frame,
@@ -778,12 +985,14 @@ export const Live2DAvatar: React.FC<{
     isSpeaking,
     elapsedInLine,
     audioFrames,
+    bustFraction,
+    pixelW,
+    pixelH,
   };
 
   useEffect(() => {
     let cancelled = false;
     let resolved = false;
-    let createdStage: StageHandle | null = null;
     const renderHandle = delayRender(`Live2DAvatar-${speakerRole}`);
 
     const finishDelay = () => {
@@ -793,146 +1002,38 @@ export const Live2DAvatar: React.FC<{
       }
     };
 
-    (async () => {
-      const manifest = await loadManifest();
-      const modelRelPath = manifest?.models?.[speakerRole];
-      if (!manifest?.sdkReady || !modelRelPath) {
+    getOrCreateStage(speakerRole)
+      .then((stage) => {
+        if (cancelled) {
+          finishDelay();
+          return;
+        }
+        if (!stage || !canvasRef.current) {
+          setStatus('fallback');
+          finishDelay();
+          return;
+        }
+        stageRef.current = stage;
+        renderStageToTarget(stage, canvasRef.current, drawParamsRef.current);
+        setStatus('ready');
+        finishDelay();
+      })
+      .catch(() => {
         if (!cancelled) setStatus('fallback');
         finishDelay();
-        return;
-      }
-
-      const [F, bundle] = await Promise.all([loadCubismRuntime(), loadModelBundle(modelRelPath)]);
-      if (cancelled || !F || !bundle || !canvasRef.current) {
-        if (!cancelled) setStatus('fallback');
-        finishDelay();
-        return;
-      }
-
-      const canvas = canvasRef.current;
-      canvas.width = pixelW;
-      canvas.height = pixelH;
-      const glOpts: WebGLContextAttributes = {
-        alpha: true,
-        premultipliedAlpha: true,
-        antialias: true,
-        preserveDrawingBuffer: true,
-      };
-      const gl = canvas.getContext('webgl2', glOpts) || canvas.getContext('webgl', glOpts);
-      if (!gl) {
-        if (!cancelled) setStatus('fallback');
-        finishDelay();
-        return;
-      }
-
-      const user = new F.CubismUserModel();
-      user.loadModel(bundle.mocBuffer.slice(0), false);
-      const model = user.getModel();
-      if (!model) {
-        if (!cancelled) setStatus('fallback');
-        finishDelay();
-        return;
-      }
-      if (bundle.physicsBuffer) {
-        user.loadPhysics(bundle.physicsBuffer.slice(0), bundle.physicsBuffer.byteLength);
-      }
-      if (bundle.poseBuffer) {
-        user.loadPose(bundle.poseBuffer.slice(0), bundle.poseBuffer.byteLength);
-      }
-
-      user.createRenderer(pixelW, pixelH);
-      const renderer = user.getRenderer();
-      if (!renderer) {
-        if (!cancelled) setStatus('fallback');
-        finishDelay();
-        return;
-      }
-      renderer.startUp(gl);
-      renderer.setIsPremultipliedAlpha(true);
-      renderer.setIsCulling(true);
-      const enableHighPrecisionMask = renderer.useHighPrecisionMask.bind(renderer);
-      enableHighPrecisionMask(true);
-
-      bundle.textures.forEach((img, idx) => {
-        const tex = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-        renderer.bindTexture(idx, tex);
       });
-
-      const loadTask = shaderLoadQueue.then(async () => {
-        pendingShaderRequests = [];
-        renderer.loadShaders(SHADER_SCHEME);
-        await Promise.all(pendingShaderRequests);
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
-      shaderLoadQueue = loadTask.catch(() => {});
-      await loadTask;
-
-      if (cancelled) {
-        user.release?.();
-        finishDelay();
-        return;
-      }
-
-      // Compute bust-up camera framing from canvasinfo
-      const ci = model.getModel().canvasinfo;
-      const x0 = -ci.CanvasOriginX / ci.PixelsPerUnit;
-      const y1 = ci.CanvasOriginY / ci.PixelsPerUnit;
-      const fullW = ci.CanvasWidth / ci.PixelsPerUnit;
-      const fullH = ci.CanvasHeight / ci.PixelsPerUnit;
-      const boxTop = y1 - fullH * 0.015;
-      const boxBot = y1 - fullH * bustFraction;
-      const boxH = boxTop - boxBot;
-      const boxW = fullW * 0.62;
-      const scale = Math.min(pixelW / (boxW * 1.06), pixelH / (boxH * 1.04));
-      const view = {
-        x: x0 + fullW / 2,
-        y: (boxTop + boxBot) / 2,
-        scale,
-      };
-
-      createdStage = {
-        F,
-        gl,
-        user,
-        model,
-        renderer,
-        expressions: bundle.expressions,
-        motions: bundle.motions,
-        view,
-        canvasWidth: pixelW,
-        canvasHeight: pixelH,
-      };
-      stageRef.current = createdStage;
-      // Draw the initial frame synchronously before continueRender so frame 0 is never blank
-      renderStageFrame(createdStage, drawParamsRef.current);
-      setStatus('ready');
-      finishDelay();
-    })().catch(() => {
-      if (!cancelled) setStatus('fallback');
-      finishDelay();
-    });
 
     return () => {
       cancelled = true;
       finishDelay();
-      if (createdStage) {
-        stageRef.current = null;
-        createdStage.user.release?.();
-      }
     };
-  }, [speakerRole, pixelW, pixelH, bustFraction]);
+  }, [speakerRole]);
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (status !== 'ready' || !stage) return;
-    renderStageFrame(stage, {
+    const canvas = canvasRef.current;
+    if (status !== 'ready' || !stage || !canvas) return;
+    renderStageToTarget(stage, canvas, {
       frame,
       fps,
       speakerRole,
@@ -942,6 +1043,9 @@ export const Live2DAvatar: React.FC<{
       isSpeaking,
       elapsedInLine,
       audioFrames,
+      bustFraction,
+      pixelW,
+      pixelH,
     });
   }, [
     status,
@@ -954,6 +1058,9 @@ export const Live2DAvatar: React.FC<{
     isSpeaking,
     elapsedInLine,
     audioFrames,
+    bustFraction,
+    pixelW,
+    pixelH,
   ]);
 
   if (status === 'fallback') {
@@ -970,17 +1077,8 @@ export const Live2DAvatar: React.FC<{
     );
   }
 
-  const tSec = frame / Math.max(1, fps);
-  const swayPhase = speakerRole === 'lead' ? 0 : 1.7;
-  const swayAmp = (isSpeaking ? 1 : 0.45) * Math.min(1.35, expressiveBoost);
-  const cssSwayX = Math.sin(tSec * (isSpeaking ? 1.55 : 1.02) + swayPhase) * 3.8 * swayAmp;
-  const cssSwayRot =
-    Math.sin(tSec * (isSpeaking ? 1.55 : 1.02) + swayPhase - 0.25) * 0.95 * swayAmp;
-  const cssBounceY = isSpeaking ? -Math.abs(Math.sin(tSec * 2.1 + swayPhase)) * 2.4 * swayAmp : 0;
-
   return (
     <canvas
-      key={`${speakerRole}-${pixelW}-${pixelH}-${bustFraction}`}
       ref={canvasRef}
       width={pixelW}
       height={pixelH}
@@ -988,8 +1086,6 @@ export const Live2DAvatar: React.FC<{
         width: '100%',
         height: '100%',
         display: 'block',
-        transform: `translate3d(${cssSwayX.toFixed(2)}px, ${cssBounceY.toFixed(2)}px, 0) rotate(${cssSwayRot.toFixed(2)}deg)`,
-        transformOrigin: 'bottom center',
       }}
     />
   );

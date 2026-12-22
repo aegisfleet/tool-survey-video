@@ -323,6 +323,7 @@ const ShortsDialogueDock: React.FC<{
             <Live2DAvatar
               speakerRole="lead"
               emotion={isLead ? activeLine?.emotion : 'normal'}
+              gesture={isLead ? (activeLine?.gesture ?? 'auto') : 'none'}
               isSpeaking={isLead}
               elapsedInLine={localFrame - lineStartFrame}
               audioFrames={audioFrames}
@@ -350,6 +351,7 @@ const ShortsDialogueDock: React.FC<{
             <Live2DAvatar
               speakerRole="junior"
               emotion={!isLead ? activeLine?.emotion : 'normal'}
+              gesture={!isLead ? (activeLine?.gesture ?? 'auto') : 'none'}
               isSpeaking={!isLead}
               elapsedInLine={localFrame - lineStartFrame}
               audioFrames={audioFrames}
