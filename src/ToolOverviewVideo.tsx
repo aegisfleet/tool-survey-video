@@ -196,9 +196,10 @@ const CharacterIntroCard: React.FC<{
   active: boolean;
   emotion?: string;
   gesture?: DialogueLine['gesture'];
+  audioSrc?: string;
   elapsedInLine: number;
   audioFrames: number;
-}> = ({profile, isLead, active, emotion, gesture, elapsedInLine, audioFrames}) => {
+}> = ({profile, isLead, active, emotion, gesture, audioSrc, elapsedInLine, audioFrames}) => {
   const roleAccent = isLead ? THEME.accent : '#38BDF8';
   return (
     <div
@@ -233,11 +234,14 @@ const CharacterIntroCard: React.FC<{
       >
         <div
           style={{
-            width: 350,
+            width: 440,
             height: 410,
+            marginLeft: -40,
+            marginRight: -40,
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
+            pointerEvents: 'none',
             filter: active ? 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.6))' : 'brightness(0.84)',
           }}
         >
@@ -248,7 +252,8 @@ const CharacterIntroCard: React.FC<{
             isSpeaking={active}
             elapsedInLine={active ? elapsedInLine : -1}
             audioFrames={active ? audioFrames : 0}
-            width={350}
+            audioSrc={active ? audioSrc : undefined}
+            width={440}
             height={410}
             bustFraction={0.42}
             fallbackSrc={staticFile(resolveCharacterAvatar(profile, active ? emotion : 'normal'))}
@@ -407,6 +412,12 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
             isLead
             active={speaking === 'lead'}
             emotion={activeLine?.emotion}
+            gesture={speaking === 'lead' ? activeLine?.gesture : 'none'}
+            audioSrc={
+              speaking === 'lead' && activeLine?.audioFile
+                ? staticFile(activeLine.audioFile)
+                : undefined
+            }
             elapsedInLine={elapsedInLine}
             audioFrames={activeAudioFrames}
           />
@@ -415,6 +426,12 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
             isLead={false}
             active={speaking === 'junior'}
             emotion={activeLine?.emotion}
+            gesture={speaking === 'junior' ? activeLine?.gesture : 'none'}
+            audioSrc={
+              speaking === 'junior' && activeLine?.audioFile
+                ? staticFile(activeLine.audioFile)
+                : undefined
+            }
             elapsedInLine={elapsedInLine}
             audioFrames={activeAudioFrames}
           />

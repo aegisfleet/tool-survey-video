@@ -474,6 +474,120 @@ function computeDeterministicMouthOpen(
   return Math.max(0, Math.min(0.88, raw * pauseGate));
 }
 
+const wavEnvelopeCache = new Map<string, Promise<Float32Array | null>>();
+
+/**
+ * Pure-JS RIFF/WAVE PCM RMS envelope extractor (30fps-aligned).
+ * Computes exact per-frame speech amplitude directly from the actual WAV file so lip-sync
+ * opens on every real syllable and closes cleanly on every real pause with zero lag.
+ */
+function parseWavToFrameEnvelope(buffer: ArrayBuffer, fps: number): Float32Array | null {
+  if (buffer.byteLength < 44) return null;
+  const view = new DataView(buffer);
+  const tag = (off: number) =>
+    String.fromCharCode(
+      view.getUint8(off),
+      view.getUint8(off + 1),
+      view.getUint8(off + 2),
+      view.getUint8(off + 3),
+    );
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+
+  let audioFormat = 1;
+  let numChannels = 1;
+  let sampleRate = 24000;
+  let bitsPerSample = 16;
+  let dataOffset = -1;
+  let dataSize = 0;
+
+  let pos = 12;
+  while (pos + 8 <= buffer.byteLength) {
+    const chunkId = tag(pos);
+    const chunkSize = view.getUint32(pos + 4, true);
+    const body = pos + 8;
+    if (chunkId === 'fmt ' && body + 16 <= buffer.byteLength) {
+      audioFormat = view.getUint16(body, true);
+      numChannels = view.getUint16(body + 2, true);
+      sampleRate = view.getUint32(body + 4, true);
+      bitsPerSample = view.getUint16(body + 14, true);
+    } else if (chunkId === 'data') {
+      dataOffset = body;
+      dataSize = Math.min(chunkSize, buffer.byteLength - body);
+      break;
+    }
+    pos = body + chunkSize + (chunkSize % 2);
+  }
+  if (dataOffset < 0 || dataSize <= 0 || sampleRate <= 0 || numChannels <= 0) return null;
+
+  const bytesPerSample = Math.max(1, bitsPerSample >> 3);
+  const blockAlign = bytesPerSample * numChannels;
+  const totalSamples = Math.floor(dataSize / blockAlign);
+  const hop = Math.max(1, Math.round(sampleRate / Math.max(1, fps)));
+  const numFrames = Math.max(1, Math.ceil(totalSamples / hop));
+  const rawRms = new Float32Array(numFrames);
+
+  for (let f = 0; f < numFrames; f++) {
+    const start = f * hop;
+    const end = Math.min(totalSamples, start + hop);
+    if (end <= start) continue;
+    let sumSq = 0;
+    for (let s = start; s < end; s++) {
+      const bytePos = dataOffset + s * blockAlign;
+      let sample = 0;
+      if (audioFormat === 3 && bitsPerSample === 32) {
+        sample = view.getFloat32(bytePos, true);
+      } else if (bitsPerSample === 16) {
+        sample = view.getInt16(bytePos, true) / 32768;
+      } else if (bitsPerSample === 24) {
+        const b0 = view.getUint8(bytePos);
+        const b1 = view.getUint8(bytePos + 1);
+        const b2 = view.getInt8(bytePos + 2);
+        sample = ((b2 << 16) | (b1 << 8) | b0) / 8388608;
+      } else if (bitsPerSample === 8) {
+        sample = (view.getUint8(bytePos) - 128) / 128;
+      }
+      sumSq += sample * sample;
+    }
+    rawRms[f] = Math.sqrt(sumSq / (end - start));
+  }
+
+  // Normalize against 92nd-percentile speech energy so quiet & loud clips open consistently
+  const sorted = Array.from(rawRms).sort((a, b) => a - b);
+  const ref = Math.max(0.035, sorted[Math.floor(sorted.length * 0.92)] ?? 0.15);
+  const out = new Float32Array(numFrames);
+  for (let f = 0; f < numFrames; f++) {
+    const norm = rawRms[f] / ref;
+    // Tight noise gate so real pauses close the mouth completely
+    out[f] = norm < 0.08 ? 0 : Math.min(0.95, Math.min(1.2, norm) ** 0.72 * 0.88);
+  }
+  return out;
+}
+
+function normalizeAudioUrl(audioSrc: string): string {
+  const idx = audioSrc.lastIndexOf('/public/');
+  if (idx >= 0) {
+    return staticFile(audioSrc.slice(idx + '/public/'.length));
+  }
+  return audioSrc;
+}
+
+function loadWavEnvelope(
+  audioSrc: string | null | undefined,
+  fps: number,
+): Promise<Float32Array | null> {
+  if (!audioSrc || !/\.wav(?:$|\?)/i.test(audioSrc)) return Promise.resolve(null);
+  const resolvedUrl = normalizeAudioUrl(audioSrc);
+  const key = `${resolvedUrl}@${fps}`;
+  const cached = wavEnvelopeCache.get(key);
+  if (cached) return cached;
+  const p = fetch(resolvedUrl)
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .then((buf) => (buf ? parseWavToFrameEnvelope(buf, fps) : null))
+    .catch(() => null);
+  wavEnvelopeCache.set(key, p);
+  return p;
+}
+
 type SharedWebGL = {
   canvas: HTMLCanvasElement;
   gl: WebGLRenderingContext | WebGL2RenderingContext;
@@ -600,6 +714,8 @@ type DrawParams = {
   isSpeaking: boolean;
   elapsedInLine: number;
   audioFrames: number;
+  audioFrame?: number;
+  audioEnvelope: Float32Array | null;
   bustFraction: number;
   pixelW: number;
   pixelH: number;
@@ -837,14 +953,26 @@ function applyPoseForFrame(
   model.multiplyParameterValueById(eyeL, blinkFactor);
   model.multiplyParameterValueById(eyeR, blinkFactor);
 
-  // 8. Deterministic lip-sync
-  const mouthOpen = computeDeterministicMouthOpen(
-    evalFrame,
-    p.fps,
-    p.isSpeaking,
-    evalElapsed,
-    p.audioFrames,
-  );
+  // 8. Real WAV RMS lip-sync (with +1 frame lookahead so mouth never lags behind voice)
+  let mouthOpen = 0;
+  if (p.isSpeaking) {
+    if (p.audioEnvelope && p.audioEnvelope.length > 0) {
+      const baseAudioF = p.audioFrame !== undefined ? p.audioFrame + frameOffset : evalElapsed;
+      if (baseAudioF >= 0 && baseAudioF < p.audioEnvelope.length) {
+        const f0 = Math.min(p.audioEnvelope.length - 1, Math.max(0, Math.floor(baseAudioF)));
+        const f1 = Math.min(p.audioEnvelope.length - 1, f0 + 1);
+        mouthOpen = p.audioEnvelope[f0] * 0.4 + p.audioEnvelope[f1] * 0.6;
+      }
+    } else {
+      mouthOpen = computeDeterministicMouthOpen(
+        evalFrame,
+        p.fps,
+        p.isSpeaking,
+        evalElapsed,
+        p.audioFrames,
+      );
+    }
+  }
   if (mouthOpen > 0) {
     const mouthId = idOf('ParamMouthOpenY');
     const currentMouth = model.getParameterValueById(mouthId);
@@ -933,6 +1061,10 @@ export const Live2DAvatar: React.FC<{
   isSpeaking: boolean;
   elapsedInLine: number;
   audioFrames: number;
+  /** Optional WAV URL (via staticFile/assetSrc) for real frame-accurate RMS lip-sync. */
+  audioSrc?: string | null;
+  /** Optional explicit frame index into audioSrc (defaults to elapsedInLine). */
+  audioFrame?: number;
   width: number;
   height: number;
   fallbackSrc: string;
@@ -946,6 +1078,8 @@ export const Live2DAvatar: React.FC<{
   isSpeaking,
   elapsedInLine,
   audioFrames,
+  audioSrc,
+  audioFrame,
   width,
   height,
   fallbackSrc,
@@ -955,6 +1089,7 @@ export const Live2DAvatar: React.FC<{
   const {fps} = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<StageHandle | null>(null);
+  const envelopeRef = useRef<Float32Array | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
 
   const dpr = 2;
@@ -971,6 +1106,8 @@ export const Live2DAvatar: React.FC<{
     isSpeaking,
     elapsedInLine,
     audioFrames,
+    audioFrame,
+    audioEnvelope: envelopeRef.current,
     bustFraction,
     pixelW,
     pixelH,
@@ -985,6 +1122,8 @@ export const Live2DAvatar: React.FC<{
     isSpeaking,
     elapsedInLine,
     audioFrames,
+    audioFrame,
+    audioEnvelope: envelopeRef.current,
     bustFraction,
     pixelW,
     pixelH,
@@ -1002,12 +1141,14 @@ export const Live2DAvatar: React.FC<{
       }
     };
 
-    getOrCreateStage(speakerRole)
-      .then((stage) => {
+    Promise.all([getOrCreateStage(speakerRole), loadWavEnvelope(audioSrc, fps)])
+      .then(([stage, env]) => {
         if (cancelled) {
           finishDelay();
           return;
         }
+        envelopeRef.current = env;
+        drawParamsRef.current.audioEnvelope = env;
         if (!stage || !canvasRef.current) {
           setStatus('fallback');
           finishDelay();
@@ -1027,7 +1168,7 @@ export const Live2DAvatar: React.FC<{
       cancelled = true;
       finishDelay();
     };
-  }, [speakerRole]);
+  }, [speakerRole, audioSrc, fps]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -1043,6 +1184,8 @@ export const Live2DAvatar: React.FC<{
       isSpeaking,
       elapsedInLine,
       audioFrames,
+      audioFrame,
+      audioEnvelope: envelopeRef.current,
       bustFraction,
       pixelW,
       pixelH,
@@ -1058,6 +1201,7 @@ export const Live2DAvatar: React.FC<{
     isSpeaking,
     elapsedInLine,
     audioFrames,
+    audioFrame,
     bustFraction,
     pixelW,
     pixelH,

@@ -108,9 +108,9 @@ export const CharacterStage: React.FC<{
           <div
             style={{
               position: 'absolute',
-              left: 10,
+              left: -46,
               bottom: 0,
-              width: 268,
+              width: 380,
               height: 274,
               display: 'flex',
               alignItems: 'flex-end',
@@ -131,7 +131,12 @@ export const CharacterStage: React.FC<{
               isSpeaking={speaking === 'lead'}
               elapsedInLine={elapsedInLine}
               audioFrames={activeAudioFrames}
-              width={268}
+              audioSrc={
+                speaking === 'lead' && activeLine?.audioFile
+                  ? staticFile(activeLine.audioFile)
+                  : undefined
+              }
+              width={380}
               height={274}
               fallbackSrc={staticFile(leadAvatar)}
             />
@@ -141,9 +146,9 @@ export const CharacterStage: React.FC<{
           <div
             style={{
               position: 'absolute',
-              right: 10,
+              right: -46,
               bottom: 0,
-              width: 274,
+              width: 380,
               height: 262,
               display: 'flex',
               alignItems: 'flex-end',
@@ -164,7 +169,12 @@ export const CharacterStage: React.FC<{
               isSpeaking={speaking === 'junior'}
               elapsedInLine={elapsedInLine}
               audioFrames={activeAudioFrames}
-              width={274}
+              audioSrc={
+                speaking === 'junior' && activeLine?.audioFile
+                  ? staticFile(activeLine.audioFile)
+                  : undefined
+              }
+              width={380}
               height={262}
               fallbackSrc={staticFile(juniorAvatar)}
             />

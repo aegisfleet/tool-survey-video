@@ -673,6 +673,8 @@ export const OpenerHookSlide: React.FC<{
               isSpeaking={frame < dropFrame}
               elapsedInLine={frame}
               audioFrames={dropFrame}
+              audioSrc={opener.audioFile ? staticFile(opener.audioFile) : undefined}
+              audioFrame={Math.max(0, frame - 2)}
               width={880}
               height={980}
               bustFraction={0.34}
@@ -701,6 +703,8 @@ export const OpenerHookSlide: React.FC<{
               isSpeaking={frame >= dropFrame}
               elapsedInLine={Math.max(0, frame - dropFrame)}
               audioFrames={Math.max(1, durationInFrames - dropFrame)}
+              audioSrc={opener.audioFile ? staticFile(opener.audioFile) : undefined}
+              audioFrame={Math.max(0, frame - 2)}
               width={880}
               height={980}
               bustFraction={0.34}
