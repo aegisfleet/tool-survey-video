@@ -478,17 +478,110 @@ type DrawParams = {
   speakerRole: SpeakerRole;
   emotion?: CharacterEmotion;
   gesture: Live2DGesture;
+  expressiveBoost: number;
   isSpeaking: boolean;
   elapsedInLine: number;
   audioFrames: number;
 };
 
-function renderStageFrame(stage: StageHandle, p: DrawParams) {
-  const {F, gl, user, model, renderer, expressions, motions, view, canvasWidth, canvasHeight} =
-    stage;
-  const idOf = (name: string) => F.CubismFramework.getIdManager().getId(name);
+/**
+ * Natural VTuber-style upper-body sway, torso weight shift, breathing, and coupled head follow-through.
+ * Pure function of time so parallel Remotion worker tabs remain 100% deterministic.
+ */
+function applyVtuberBodyDynamics(
+  model: CubismModelLike,
+  idOf: (name: string) => CubismIdHandle,
+  t: number,
+  phase: number,
+  isSpeaking: boolean,
+  boost: number,
+) {
+  const b = Math.max(0.5, Math.min(1.8, boost));
+  if (isSpeaking) {
+    // Organic multi-harmonic torso sway + speech-beat emphasis
+    const swayPrimary = Math.sin(t * 1.55 + phase);
+    const swaySecondary = Math.sin(t * 0.68 + phase * 1.4);
+    const talkBeat = Math.sin(t * 4.2 + phase) * 0.55 + Math.sin(t * 6.9 + phase * 0.7) * 0.45;
+    const positiveBeat = Math.max(0, talkBeat);
+
+    model.addParameterValueById(
+      idOf('ParamBodyAngleX'),
+      (swayPrimary * 4.8 + swaySecondary * 2.4) * b,
+      1,
+    );
+    model.addParameterValueById(
+      idOf('ParamLean'),
+      (Math.sin(t * 1.55 + phase - 0.35) * 0.38 + Math.sin(t * 2.9 + phase) * 0.14) * b,
+      1,
+    );
+    model.addParameterValueById(idOf('ParamTurn'), Math.sin(t * 1.12 + phase + 0.5) * 0.32 * b, 1);
+    model.addParameterValueById(idOf('ParamHip'), Math.sin(t * 1.55 + phase + 0.25) * 0.28 * b, 1);
+    model.addParameterValueById(idOf('ParamHipY'), Math.sin(t * 2.1 + phase) * 0.14 * b, 1);
+    model.addParameterValueById(
+      idOf('ParamBodyLift'),
+      (Math.sin(t * 2.1 + phase) * 0.15 + positiveBeat * 0.14) * b,
+      1,
+    );
+    model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 2.0 + phase) * 0.3, 1);
+    model.addParameterValueById(
+      idOf('ParamShrug'),
+      Math.max(0, Math.sin(t * 2.6 + phase)) * 0.15 * b,
+      1,
+    );
+
+    // Coupled head follow-through (slightly phase-shifted from torso)
+    model.addParameterValueById(
+      idOf('ParamAngleX'),
+      (Math.sin(t * 1.32 + phase + 0.4) * 5.2 + Math.sin(t * 2.55 + phase) * 2.2) * b,
+      1,
+    );
+    model.addParameterValueById(
+      idOf('ParamAngleY'),
+      (Math.sin(t * 2.15 + phase) * 2.8 + talkBeat * 2.4) * b,
+      1,
+    );
+    model.addParameterValueById(
+      idOf('ParamAngleZ'),
+      (Math.sin(t * 1.55 + phase + 0.55) * 5.2 + Math.cos(t * 0.82 + phase) * 2.0) * b,
+      1,
+    );
+
+    // Subtle micro-expressions: expressive brow lift & natural gaze micro-movement
+    model.addParameterValueById(idOf('ParamBrowY'), positiveBeat * 0.14 * b, 1);
+    model.addParameterValueById(idOf('ParamEyeBallX'), Math.sin(t * 1.15 + phase) * 0.14, 1);
+    model.addParameterValueById(idOf('ParamEyeBallY'), Math.sin(t * 0.88 + phase) * 0.08, 1);
+  } else {
+    // Relaxed alive listening posture: gentle weight shift, breathing, and periodic soft nods
+    const swayIdle = Math.sin(t * 1.02 + phase);
+    const nodCycle = (t + phase * 0.9) % 3.8;
+    const listenNod = nodCycle < 0.55 ? -Math.sin((nodCycle / 0.55) * Math.PI) * 4.5 : 0;
+
+    model.addParameterValueById(
+      idOf('ParamBodyAngleX'),
+      (swayIdle * 2.6 + Math.sin(t * 0.46 + phase) * 1.2) * b,
+      1,
+    );
+    model.addParameterValueById(idOf('ParamLean'), Math.sin(t * 1.02 + phase - 0.3) * 0.2 * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), Math.sin(t * 0.74 + phase) * 0.15 * b, 1);
+    model.addParameterValueById(idOf('ParamHip'), Math.sin(t * 1.02 + phase + 0.2) * 0.14 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(t * 1.45 + phase) * 0.09, 1);
+    model.addParameterValueById(idOf('ParamBreath'), Math.sin(t * 1.45 + phase) * 0.28, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), Math.sin(t * 1.02 + phase + 0.5) * 2.6 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), listenNod, 1);
+  }
+}
+
+function applyPoseForFrame(
+  stage: StageHandle,
+  idOf: (name: string) => CubismIdHandle,
+  p: DrawParams,
+  frameOffset: number,
+) {
+  const {model, expressions, motions} = stage;
   const safeFps = Math.max(1, p.fps);
-  const t = p.frame / safeFps;
+  const evalFrame = Math.max(0, p.frame + frameOffset);
+  const evalElapsed = p.elapsedInLine >= 0 ? Math.max(0, p.elapsedInLine + frameOffset) : -1;
+  const t = evalFrame / safeFps;
   const phase = p.speakerRole === 'lead' ? 0 : 1.7;
 
   // 1. Reset to default pose for 100% deterministic frame rendering
@@ -498,7 +591,7 @@ function renderStageFrame(stage: StageHandle, p: DrawParams) {
   const baseMotion = p.isSpeaking ? motions.s : motions.l;
   if (baseMotion) {
     const baseDur = Math.max(0.5, baseMotion.Meta?.Duration ?? 4.0);
-    applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.85);
+    applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.82);
   }
 
   // 3. Layer deterministic gesture motion (.motion3.json) when speaking or explicitly requested
@@ -513,7 +606,7 @@ function renderStageFrame(stage: StageHandle, p: DrawParams) {
   const gestureMotion = resolvedGesture ? motions[resolvedGesture] : undefined;
   if (gestureMotion) {
     const gDur = Math.max(0.4, gestureMotion.Meta?.Duration ?? 2.0);
-    const localT = p.elapsedInLine >= 0 ? p.elapsedInLine / safeFps : t;
+    const localT = evalElapsed >= 0 ? evalElapsed / safeFps : t;
     const loopGesture =
       p.gesture === 'wave' || (!p.isSpeaking && p.gesture !== 'auto' && p.gesture !== 'none');
     const cycleDur = p.gesture === 'wave' ? gDur : gDur + 0.55;
@@ -523,45 +616,62 @@ function renderStageFrame(stage: StageHandle, p: DrawParams) {
     const fadeOut =
       p.gesture === 'wave' ? 1 : Math.min(1, Math.max(0, (gDur - cycleT + 0.22) / 0.22));
     const gWeight =
-      Math.max(0, Math.min(1, fadeIn * fadeOut)) * (p.gesture === 'wave' ? 0.95 : 0.72);
+      Math.max(0, Math.min(1, fadeIn * fadeOut)) *
+      (p.gesture === 'wave' ? 0.95 : Math.min(0.95, 0.72 * p.expressiveBoost));
     applyMotionAtTime(model, idOf, gestureMotion, sampleT, gWeight);
   }
 
-  // 4. Subtle inward gaze bias so left/right presenters face toward the slide/each other
+  // 4. Organic VTuber upper-body sway, torso lean, breathing, and coupled head follow-through
+  applyVtuberBodyDynamics(model, idOf, t, phase, p.isSpeaking, p.expressiveBoost);
+
+  // 5. Subtle inward gaze bias so left/right presenters face toward the slide/each other
   const inwardYaw = p.speakerRole === 'lead' ? 4.5 : -4.5;
   model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.7);
   model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.3, 0.6);
 
-  // 5. Apply mapped Live2D expression (.exp3.json) with smooth 6-frame fade-in
+  // 6. Apply mapped Live2D expression (.exp3.json) with smooth 6-frame fade-in
   const expName = EMOTION_TO_EXPRESSION[p.emotion ?? 'normal'] ?? null;
   const expData = expName ? expressions[expName] : null;
-  const expFade = p.elapsedInLine >= 0 ? Math.min(1, Math.max(0.25, (p.elapsedInLine + 1) / 6)) : 1;
+  const expFade = evalElapsed >= 0 ? Math.min(1, Math.max(0.25, (evalElapsed + 1) / 6)) : 1;
   if (expData?.Parameters) {
     for (const param of expData.Parameters) {
       const pid = idOf(param.Id);
+      const val =
+        p.expressiveBoost > 1.05 &&
+        (param.Id === 'ParamBrowAngle' ||
+          param.Id === 'ParamBrowY' ||
+          param.Id === 'ParamEyeLSmile' ||
+          param.Id === 'ParamEyeRSmile' ||
+          param.Id === 'ParamEyeLight')
+          ? Math.max(-1, Math.min(1, param.Value * Math.min(1.25, p.expressiveBoost)))
+          : param.Value;
       if (param.Blend === 'Add') {
-        model.addParameterValueById(pid, param.Value, expFade);
+        model.addParameterValueById(pid, val, expFade);
       } else if (param.Blend === 'Multiply') {
-        model.multiplyParameterValueById(pid, param.Value, expFade);
+        model.multiplyParameterValueById(pid, val, expFade);
       } else {
-        model.setParameterValueById(pid, param.Value, expFade);
+        model.setParameterValueById(pid, val, expFade);
       }
     }
   }
 
-  // 6. Deterministic blink (multiplies expression eye open so closed smiles stay closed)
-  const blinkFactor = computeDeterministicBlink(p.frame, p.fps, p.speakerRole === 'lead' ? 14 : 58);
+  // 7. Deterministic blink (multiplies expression eye open so closed smiles stay closed)
+  const blinkFactor = computeDeterministicBlink(
+    evalFrame,
+    p.fps,
+    p.speakerRole === 'lead' ? 14 : 58,
+  );
   const eyeL = idOf('ParamEyeLOpen');
   const eyeR = idOf('ParamEyeROpen');
   model.multiplyParameterValueById(eyeL, blinkFactor);
   model.multiplyParameterValueById(eyeR, blinkFactor);
 
-  // 7. Deterministic lip-sync
+  // 8. Deterministic lip-sync
   const mouthOpen = computeDeterministicMouthOpen(
-    p.frame,
+    evalFrame,
     p.fps,
     p.isSpeaking,
-    p.elapsedInLine,
+    evalElapsed,
     p.audioFrames,
   );
   if (mouthOpen > 0) {
@@ -569,14 +679,26 @@ function renderStageFrame(stage: StageHandle, p: DrawParams) {
     const currentMouth = model.getParameterValueById(mouthId);
     model.setParameterValueById(mouthId, Math.max(currentMouth, mouthOpen));
   }
+}
 
-  // 8. Physics & pose
+function renderStageFrame(stage: StageHandle, p: DrawParams) {
+  const {F, gl, user, model, renderer, view, canvasWidth, canvasHeight} = stage;
+  const idOf = (name: string) => F.CubismFramework.getIdManager().getId(name);
+  const safeFps = Math.max(1, p.fps);
+  const dt = 1 / safeFps;
+
+  // Deterministic 4-step physics warm-up so hair & cloth trail body sway cleanly with zero worker-tab drift
   if (user._physics) {
     user._physics.initialize();
-    user._physics.evaluate(model, 1 / safeFps);
+    for (let offset = -3; offset <= 0; offset++) {
+      applyPoseForFrame(stage, idOf, p, offset);
+      user._physics.evaluate(model, dt);
+    }
+  } else {
+    applyPoseForFrame(stage, idOf, p, 0);
   }
   if (user._pose) {
-    user._pose.updateParameters(model, 1 / safeFps);
+    user._pose.updateParameters(model, dt);
   }
 
   model.update();
@@ -602,6 +724,8 @@ export const Live2DAvatar: React.FC<{
   speakerRole: SpeakerRole;
   emotion?: CharacterEmotion;
   gesture?: Live2DGesture;
+  /** Multiplier for body sway & expression energy (default 1.0; use ~1.35 for high-impact openers). */
+  expressiveBoost?: number;
   isSpeaking: boolean;
   elapsedInLine: number;
   audioFrames: number;
@@ -614,6 +738,7 @@ export const Live2DAvatar: React.FC<{
   speakerRole,
   emotion = 'normal',
   gesture = 'auto',
+  expressiveBoost = 1.0,
   isSpeaking,
   elapsedInLine,
   audioFrames,
@@ -638,6 +763,7 @@ export const Live2DAvatar: React.FC<{
     speakerRole,
     emotion,
     gesture,
+    expressiveBoost,
     isSpeaking,
     elapsedInLine,
     audioFrames,
@@ -648,6 +774,7 @@ export const Live2DAvatar: React.FC<{
     speakerRole,
     emotion,
     gesture,
+    expressiveBoost,
     isSpeaking,
     elapsedInLine,
     audioFrames,
@@ -811,11 +938,23 @@ export const Live2DAvatar: React.FC<{
       speakerRole,
       emotion,
       gesture,
+      expressiveBoost,
       isSpeaking,
       elapsedInLine,
       audioFrames,
     });
-  }, [status, frame, fps, speakerRole, emotion, gesture, isSpeaking, elapsedInLine, audioFrames]);
+  }, [
+    status,
+    frame,
+    fps,
+    speakerRole,
+    emotion,
+    gesture,
+    expressiveBoost,
+    isSpeaking,
+    elapsedInLine,
+    audioFrames,
+  ]);
 
   if (status === 'fallback') {
     return (
@@ -831,6 +970,14 @@ export const Live2DAvatar: React.FC<{
     );
   }
 
+  const tSec = frame / Math.max(1, fps);
+  const swayPhase = speakerRole === 'lead' ? 0 : 1.7;
+  const swayAmp = (isSpeaking ? 1 : 0.45) * Math.min(1.35, expressiveBoost);
+  const cssSwayX = Math.sin(tSec * (isSpeaking ? 1.55 : 1.02) + swayPhase) * 3.8 * swayAmp;
+  const cssSwayRot =
+    Math.sin(tSec * (isSpeaking ? 1.55 : 1.02) + swayPhase - 0.25) * 0.95 * swayAmp;
+  const cssBounceY = isSpeaking ? -Math.abs(Math.sin(tSec * 2.1 + swayPhase)) * 2.4 * swayAmp : 0;
+
   return (
     <canvas
       key={`${speakerRole}-${pixelW}-${pixelH}-${bustFraction}`}
@@ -841,6 +988,8 @@ export const Live2DAvatar: React.FC<{
         width: '100%',
         height: '100%',
         display: 'block',
+        transform: `translate3d(${cssSwayX.toFixed(2)}px, ${cssBounceY.toFixed(2)}px, 0) rotate(${cssSwayRot.toFixed(2)}deg)`,
+        transformOrigin: 'bottom center',
       }}
     />
   );

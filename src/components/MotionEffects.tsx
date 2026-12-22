@@ -472,7 +472,7 @@ export const DiagonalShapeTransition: React.FC<{
   const p2y = sScene <= 1 ? sScene * height : height;
 
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{isolation: 'isolate'}}>
       <AbsoluteFill style={{clipPath: diagonalClipPolygon(sScene)}}>{children}</AbsoluteFill>
       <svg
         width={width}

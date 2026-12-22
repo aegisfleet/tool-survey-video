@@ -141,7 +141,12 @@ export const OpenerHookSlide: React.FC<{
   return (
     <GlitchEffect triggerFrame={silenceStart} durationFrames={7} intensity={1.0}>
       <AbsoluteFill
-        style={{backgroundColor: THEME.bgDark, overflow: 'hidden', lineBreak: 'strict'}}
+        style={{
+          backgroundColor: THEME.bgDark,
+          overflow: 'hidden',
+          lineBreak: 'strict',
+          isolation: 'isolate',
+        }}
       >
         {opener.audioFile ? (
           <Sequence from={2} durationInFrames={Math.max(1, durationInFrames - 2)}>
@@ -201,10 +206,10 @@ export const OpenerHookSlide: React.FC<{
                 transformOrigin: '42% 48%',
                 opacity: isInterrupt ? 0.42 : 1,
                 display: 'grid',
-                gridTemplateColumns: '1.22fr 0.78fr',
+                gridTemplateColumns: '1.12fr 0.88fr',
                 alignItems: 'center',
-                padding: '80px 100px',
-                gap: 36,
+                padding: '64px 72px',
+                gap: 24,
               }}
             >
               {metricShock ? (
@@ -530,10 +535,10 @@ export const OpenerHookSlide: React.FC<{
                 transform: `scale(${okScale})`,
                 transformOrigin: '50% 50%',
                 display: 'grid',
-                gridTemplateColumns: '1.24fr 0.76fr',
+                gridTemplateColumns: '1.12fr 0.88fr',
                 alignItems: 'center',
-                padding: '70px 96px',
-                gap: 32,
+                padding: '64px 72px',
+                gap: 24,
               }}
             >
               <div style={{display: 'flex', flexDirection: 'column', gap: 24}}>
@@ -638,10 +643,10 @@ export const OpenerHookSlide: React.FC<{
         <div
           style={{
             position: 'absolute',
-            right: 76,
-            bottom: 0,
-            width: 540,
-            height: 580,
+            right: 16,
+            bottom: -24,
+            width: 720,
+            height: 820,
             pointerEvents: 'none',
             zIndex: 6,
           }}
@@ -654,20 +659,23 @@ export const OpenerHookSlide: React.FC<{
               alignItems: 'flex-end',
               justifyContent: 'center',
               opacity: isPhaseDrop || isInterrupt ? 0 : 1,
-              filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
+              transform: `scale(${interpolate(frame, [0, silenceStart], [0.98, 1.05], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}).toFixed(3)})`,
+              transformOrigin: 'bottom center',
+              filter: 'drop-shadow(0 22px 48px rgba(0,0,0,0.72))',
             }}
           >
             <Live2DAvatar
               key="opener-junior"
               speakerRole="junior"
-              emotion="thinking"
+              emotion="sad"
               gesture="head_tilt"
+              expressiveBoost={1.35}
               isSpeaking={frame < dropFrame}
               elapsedInLine={frame}
               audioFrames={dropFrame}
-              width={540}
-              height={580}
-              bustFraction={0.42}
+              width={720}
+              height={820}
+              bustFraction={0.39}
               fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.junior, 'thinking'))}
             />
           </div>
@@ -679,21 +687,24 @@ export const OpenerHookSlide: React.FC<{
               alignItems: 'flex-end',
               justifyContent: 'center',
               opacity: isPhaseDrop ? 1 : 0,
-              filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
+              transform: `scale(${interpolate(dropSpring, [0, 1], [0.92, 1.02]).toFixed(3)})`,
+              transformOrigin: 'bottom center',
+              filter: 'drop-shadow(0 22px 48px rgba(0,0,0,0.72))',
             }}
           >
             <Live2DAvatar
               key="opener-lead"
               speakerRole="lead"
-              emotion="explain"
-              gesture="emphasize"
+              emotion="sparkle"
+              gesture="excited"
+              expressiveBoost={1.35}
               isSpeaking={frame >= dropFrame}
               elapsedInLine={Math.max(0, frame - dropFrame)}
               audioFrames={Math.max(1, durationInFrames - dropFrame)}
-              width={540}
-              height={580}
-              bustFraction={0.42}
-              fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.lead, 'explain'))}
+              width={720}
+              height={820}
+              bustFraction={0.39}
+              fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.lead, 'sparkle'))}
             />
           </div>
         </div>
