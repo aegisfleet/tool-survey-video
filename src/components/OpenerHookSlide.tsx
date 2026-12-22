@@ -715,7 +715,7 @@ export const OpenerHookSlide: React.FC<{
               key="opener-lead"
               speakerRole="lead"
               emotion="sparkle"
-              gesture="emphasize"
+              gesture="auto"
               expressiveBoost={1.35}
               isSpeaking={frame >= dropFrame}
               elapsedInLine={Math.max(0, frame - dropFrame)}
