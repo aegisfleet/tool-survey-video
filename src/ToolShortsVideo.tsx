@@ -1291,12 +1291,10 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               width: '100%',
               height: 380,
               padding: '0 8px',
-              opacity: interpolate(
-                frame,
-                [Math.max(0, durationInFrames - 7), Math.max(1, durationInFrames - 1)],
-                [1, 0],
-                {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
-              ),
+              opacity: interpolate(frame, [durationInFrames + 2, durationInFrames + 6], [1, 0], {
+                extrapolateLeft: 'clamp',
+                extrapolateRight: 'clamp',
+              }),
             }}
           >
             <div
@@ -1324,7 +1322,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               <Live2DAvatar
                 speakerRole="lead"
                 emotion={isPhase2 ? 'sparkle' : 'normal'}
-                gesture={isPhase2 ? 'emphasize' : 'none'}
+                gesture={isPhase2 ? 'auto' : 'none'}
                 expressiveBoost={1.3}
                 isSpeaking={isPhase2}
                 elapsedInLine={isPhase2 ? Math.max(0, frame - phase2Start) : -1}

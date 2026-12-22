@@ -400,10 +400,8 @@ function evaluateMotionCurve(segments: number[], timeSec: number): number | null
 }
 
 const MOTION_SKIP_PARAMS = new Set(['ParamMouthOpenY', 'ParamEyeLOpen', 'ParamEyeROpen']);
-const FULL_WEIGHT_HAND_PREFIXES = ['ParamSign', 'ParamGrip', 'ParamCurl', 'ParamFan'];
-
-function isFullWeightHandParam(paramId: string): boolean {
-  return FULL_WEIGHT_HAND_PREFIXES.some((prefix) => paramId.startsWith(prefix));
+function isDiscreteHandSignParam(paramId: string): boolean {
+  return paramId === 'ParamSignL' || paramId === 'ParamSignR';
 }
 
 function applyMotionAtTime(
@@ -417,11 +415,17 @@ function applyMotionAtTime(
   for (const curve of motion.Curves) {
     if (curve.Target !== 'Parameter') continue;
     if (MOTION_SKIP_PARAMS.has(curve.Id)) continue;
-    const val = evaluateMotionCurve(curve.Segments, timeSec);
+    let val = evaluateMotionCurve(curve.Segments, timeSec);
     if (val !== null) {
-      // Apply discrete hand-pose & finger morphs at full weight (1.0) so partial weights
-      // never cross-blend a translucent ghost of the default hand mesh underneath.
-      const effectiveWeight = isFullWeightHandParam(curve.Id) && weight >= 0.35 ? 1 : weight;
+      // Remap single-finger pointing sign (4) in emphasize.motion3.json to open palm (3)
+      // so the presenter gesture reads as a polite open-hand guide rather than an awkward single finger.
+      const isSign = isDiscreteHandSignParam(curve.Id);
+      if (isSign && Math.round(val) === 4) {
+        val = 3;
+      }
+      // Apply only discrete integer hand-sign switches at full weight (1.0) so partial weights
+      // never cross-blend a ghost hand underneath while continuous finger curls stay smooth.
+      const effectiveWeight = isSign && weight >= 0.35 ? 1 : weight;
       model.setParameterValueById(idOf(curve.Id), val, effectiveWeight);
     }
   }
@@ -1167,7 +1171,6 @@ function applyPoseForFrame(
     ['ParamHip', -0.08, 0.08],
     ['ParamHipY', -0.06, 0.06],
     ['ParamShrug', -0.04, 0.04],
-    ['ParamElbowL', -82, 20],
   ];
   for (const [paramName, minVal, maxVal] of neckSafeLimits) {
     const pid = idOf(paramName);
@@ -1175,6 +1178,16 @@ function applyPoseForFrame(
     if (cur < minVal || cur > maxVal) {
       model.setParameterValueById(pid, Math.max(minVal, Math.min(maxVal, cur)), 1);
     }
+  }
+  // Soft-knee elbow compression: smoothly eases extreme bends past -65 deg toward -82 deg
+  // instead of hitting a hard flat clamp that causes visible mid-swing stutter.
+  const elbowPid = idOf('ParamElbowL');
+  const elbowCur = model.getParameterValueById(elbowPid);
+  if (elbowCur < -65) {
+    const eased = Math.max(-82, -65 + (elbowCur + 65) * 0.45);
+    model.setParameterValueById(elbowPid, eased, 1);
+  } else if (elbowCur > 20) {
+    model.setParameterValueById(elbowPid, 20, 1);
   }
 }
 
