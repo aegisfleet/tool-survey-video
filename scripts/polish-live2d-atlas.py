@@ -217,6 +217,7 @@ def repair_temple_hair_overhang(img: Image.Image, bbox: tuple[int, int, int, int
             continue
 
         # Build 2px-dilated mask strictly around THIS eye rectangle connected component
+        # (including 1px anti-aliased peach fringe at the top/outer borders so no pale seam remains)
         comp_mask = [[False] * fw for _ in range(fh)]
         for cx, cy in comp:
             for dy in range(-2, 3):
@@ -224,7 +225,7 @@ def repair_temple_hair_overhang(img: Image.Image, bbox: tuple[int, int, int, int
                 if 0 <= yy < fh:
                     for dx in range(-2, 3):
                         xx = cx + dx
-                        if x_lo <= xx < x_hi and skin[yy][xx]:
+                        if x_lo <= xx < x_hi and (skin[yy][xx] or (not hair[yy][xx] and px[xx, yy][3] > 180)):
                             comp_mask[yy][xx] = True
 
         pts = [(x, y) for y in range(fh) for x in range(x_lo, x_hi) if comp_mask[y][x]]
@@ -234,6 +235,10 @@ def repair_temple_hair_overhang(img: Image.Image, bbox: tuple[int, int, int, int
         fx_max = max(x for x, _ in pts)
 
         def sample_hair_at(yy: int, cx: int) -> tuple[float, float, float] | None:
+            if not (0 <= cx < fw and 0 <= yy < fh):
+                return None
+            if not hair[yy][cx] or comp_mask[yy][cx]:
+                return None
             rs = gs = bs = 0.0
             cnt = 0
             for dx_w in (-1, 0, 1):
@@ -246,23 +251,24 @@ def repair_temple_hair_overhang(img: Image.Image, bbox: tuple[int, int, int, int
                     cnt += 1
             return (rs / cnt, gs / cnt, bs / cnt) if cnt > 0 else None
 
-        # Determine which outer columns of this eye rectangle have REAL hair immediately above
-        # (within 12px of fy_min) AND immediately below (within 10px of fy_max).
+        # Only repair outer columns that sit DIRECTLY above real side hair at the exact bottom edge
+        # of the eye rectangle (within 2px of fy_max) AND directly below real hair at the top edge
+        # (within 4px of fy_min). Checking strictly within 2px below prevents the cheek's lower
+        # jawline curvature from pulling brown paint inward onto cheek/temple skin.
         hair_cols: set[int] = set()
         col_anchors: dict[int, tuple[tuple[float, float, float], int, tuple[float, float, float], int]] = {}
         for x in range(fx_min, fx_max + 1):
-            # Only consider outer temple zone (never inner eye socket near mid_x)
             dist_from_outer = (x - fx_min) if side == "left" else (fx_max - x)
-            if dist_from_outer > 18:
+            if dist_from_outer > 8:
                 continue
             up_col = up_y = None
-            for yy in range(fy_min - 1, max(0, fy_min - 13), -1):
+            for yy in range(fy_min - 1, max(0, fy_min - 5), -1):
                 s = sample_hair_at(yy, x)
                 if s is not None:
                     up_col, up_y = s, yy
                     break
             dn_col = dn_y = None
-            for yy in range(fy_max + 1, min(fh, fy_max + 11)):
+            for yy in range(fy_max + 1, min(fh, fy_max + 3)):
                 s = sample_hair_at(yy, x)
                 if s is not None:
                     dn_col, dn_y = s, yy
@@ -274,13 +280,18 @@ def repair_temple_hair_overhang(img: Image.Image, bbox: tuple[int, int, int, int
         if not hair_cols:
             continue
 
-        # Innermost repaired hair column defines the smooth anti-aliased hairline edge
+        # Innermost repaired hair column defines the smooth anti-aliased hairline edge.
+        # Fill EVERY column from inner_x out to the outer rectangle edge (fx_min / fx_max) so
+        # no 1px peach stripe can survive above an ear or highlight at the outermost column.
         inner_x = max(hair_cols) if side == "left" else min(hair_cols)
+        fill_xs = range(fx_min, inner_x + 1) if side == "left" else range(inner_x, fx_max + 1)
+        valid_anchor_xs = sorted(col_anchors.keys())
         for y in range(fy_min, fy_max + 1):
-            for x in hair_cols:
+            for x in fill_xs:
                 if not comp_mask[y][x]:
                     continue
-                up_col, up_y, dn_col, dn_y = col_anchors[x]
+                ax = x if x in col_anchors else min(valid_anchor_xs, key=lambda k: abs(k - x))
+                up_col, up_y, dn_col, dn_y = col_anchors[ax]
                 w_dn = (y - up_y) / max(1.0, float(dn_y - up_y))
                 hr = up_col[0] * (1.0 - w_dn) + dn_col[0] * w_dn
                 hg = up_col[1] * (1.0 - w_dn) + dn_col[1] * w_dn
@@ -288,7 +299,7 @@ def repair_temple_hair_overhang(img: Image.Image, bbox: tuple[int, int, int, int
                 _, _, _, a0 = px[x, y]
                 fill_px[x, y] = (int(round(hr)), int(round(hg)), int(round(hb)), a0)
                 dist_in = (inner_x - x) if side == "left" else (x - inner_x)
-                alpha_map[y][x] = 0.65 if dist_in == 0 else 1.0
+                alpha_map[y][x] = 0.55 if dist_in == 0 else 1.0
 
     smooth_fill = fill_img.filter(ImageFilter.GaussianBlur(radius=0.85))
     sf_px = smooth_fill.load()
