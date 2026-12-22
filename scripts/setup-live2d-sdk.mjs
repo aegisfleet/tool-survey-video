@@ -129,6 +129,11 @@ function main() {
     execFileSync('python3', [motionGenScript], {stdio: 'inherit'});
   }
 
+  const atlasPolishScript = path.join(SCRIPT_DIR, 'polish-live2d-atlas.py');
+  if (fs.existsSync(atlasPolishScript) && fs.existsSync(MODELS_OUT)) {
+    execFileSync('python3', [atlasPolishScript], {stdio: 'inherit'});
+  }
+
   console.log('Staged Live2D runtime & models:', manifest);
 }
 
