@@ -195,7 +195,9 @@ const CharacterIntroCard: React.FC<{
   isLead: boolean;
   active: boolean;
   emotion?: string;
-}> = ({profile, isLead, active, emotion}) => {
+  elapsedInLine: number;
+  audioFrames: number;
+}> = ({profile, isLead, active, emotion, elapsedInLine, audioFrames}) => {
   const roleAccent = isLead ? THEME.accent : '#38BDF8';
   return (
     <div
@@ -230,8 +232,8 @@ const CharacterIntroCard: React.FC<{
       >
         <div
           style={{
-            width: 340,
-            height: 520,
+            width: 350,
+            height: 410,
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
@@ -242,11 +244,11 @@ const CharacterIntroCard: React.FC<{
             speakerRole={isLead ? 'lead' : 'junior'}
             emotion={active ? emotion : 'normal'}
             isSpeaking={active}
-            elapsedInLine={active ? 12 : -1}
-            audioFrames={0}
-            width={340}
-            height={520}
-            bustFraction={0.56}
+            elapsedInLine={active ? elapsedInLine : -1}
+            audioFrames={active ? audioFrames : 0}
+            width={350}
+            height={410}
+            bustFraction={0.42}
             fallbackSrc={staticFile(resolveCharacterAvatar(profile, active ? emotion : 'normal'))}
           />
         </div>
@@ -352,14 +354,16 @@ type SlideProps = {
 
 const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
   const {intro} = props.scenes;
-  const {activeLine, cameraScale} = getActiveLineState(
+  const {activeLine, elapsedInLine, cameraScale} = getActiveLineState(
     frame,
     intro.dialogue,
     narrationOffset,
     narrationFrames,
   );
   const speaking = activeLine?.speaker ?? 'lead';
+  const activeAudioFrames = activeLine?.durationSec ? Math.round(activeLine.durationSec * fps) : 0;
 
   return (
     <AbsoluteFill>
@@ -401,12 +405,16 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
             isLead
             active={speaking === 'lead'}
             emotion={activeLine?.emotion}
+            elapsedInLine={elapsedInLine}
+            audioFrames={activeAudioFrames}
           />
           <CharacterIntroCard
             profile={props.characters.junior}
             isLead={false}
             active={speaking === 'junior'}
             emotion={activeLine?.emotion}
+            elapsedInLine={elapsedInLine}
+            audioFrames={activeAudioFrames}
           />
         </div>
       </SceneBox>

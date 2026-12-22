@@ -397,37 +397,8 @@ export const OpenerHookSlide: React.FC<{
                 </div>
               )}
 
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  justifyContent: 'center',
-                  height: '100%',
-                }}
-              >
-                <div
-                  style={{
-                    width: 480,
-                    height: 740,
-                    filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
-                  }}
-                >
-                  <Live2DAvatar
-                    speakerRole="junior"
-                    emotion="thinking"
-                    gesture="head_tilt"
-                    isSpeaking={frame < dropFrame}
-                    elapsedInLine={frame}
-                    audioFrames={dropFrame}
-                    width={480}
-                    height={740}
-                    bustFraction={0.62}
-                    fallbackSrc={staticFile(
-                      resolveCharacterAvatar(props.characters.junior, 'thinking'),
-                    )}
-                  />
-                </div>
-              </div>
+              {/* Right column reserved for persistent bust-up Live2D presenter layer */}
+              <div style={{height: '100%'}} />
             </div>
 
             {/* Viewfinder HUD */}
@@ -646,37 +617,8 @@ export const OpenerHookSlide: React.FC<{
                 ) : null}
               </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  justifyContent: 'center',
-                  height: '100%',
-                }}
-              >
-                <div
-                  style={{
-                    width: 500,
-                    height: 770,
-                    filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
-                  }}
-                >
-                  <Live2DAvatar
-                    speakerRole="lead"
-                    emotion="explain"
-                    gesture="emphasize"
-                    isSpeaking={frame >= dropFrame}
-                    elapsedInLine={Math.max(0, frame - dropFrame)}
-                    audioFrames={Math.max(1, durationInFrames - dropFrame)}
-                    width={500}
-                    height={770}
-                    bustFraction={0.62}
-                    fallbackSrc={staticFile(
-                      resolveCharacterAvatar(props.characters.lead, 'explain'),
-                    )}
-                  />
-                </div>
-              </div>
+              {/* Right column reserved for persistent bust-up Live2D presenter layer */}
+              <div style={{height: '100%'}} />
             </div>
 
             {flashOpacity > 0 ? (
@@ -691,6 +633,70 @@ export const OpenerHookSlide: React.FC<{
             ) : null}
           </AbsoluteFill>
         )}
+
+        {/* Persistent bust-up Live2D presenters: stay mounted across NG -> OK Drop to prevent WebGL flicker */}
+        <div
+          style={{
+            position: 'absolute',
+            right: 76,
+            bottom: 0,
+            width: 540,
+            height: 580,
+            pointerEvents: 'none',
+            zIndex: 6,
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              opacity: isPhaseDrop || isInterrupt ? 0 : 1,
+              filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
+            }}
+          >
+            <Live2DAvatar
+              key="opener-junior"
+              speakerRole="junior"
+              emotion="thinking"
+              gesture="head_tilt"
+              isSpeaking={frame < dropFrame}
+              elapsedInLine={frame}
+              audioFrames={dropFrame}
+              width={540}
+              height={580}
+              bustFraction={0.42}
+              fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.junior, 'thinking'))}
+            />
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              opacity: isPhaseDrop ? 1 : 0,
+              filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.65))',
+            }}
+          >
+            <Live2DAvatar
+              key="opener-lead"
+              speakerRole="lead"
+              emotion="explain"
+              gesture="emphasize"
+              isSpeaking={frame >= dropFrame}
+              elapsedInLine={Math.max(0, frame - dropFrame)}
+              audioFrames={Math.max(1, durationInFrames - dropFrame)}
+              width={540}
+              height={580}
+              bustFraction={0.42}
+              fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.lead, 'explain'))}
+            />
+          </div>
+        </div>
       </AbsoluteFill>
     </GlitchEffect>
   );

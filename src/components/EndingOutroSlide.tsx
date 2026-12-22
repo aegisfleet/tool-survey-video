@@ -83,10 +83,10 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
       <div
         style={{
           position: 'absolute',
-          left: 24,
-          bottom: -18,
+          left: 20,
+          bottom: 0,
           width: 380,
-          height: 500,
+          height: 410,
           transform: `translateY(${interpolate(enter, [0, 1], [60, 0])}px)`,
           opacity: interpolate(enter, [0, 1], [0, 0.96]),
           filter: 'drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65))',
@@ -95,23 +95,23 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
         <Live2DAvatar
           speakerRole="lead"
           emotion="playful"
-          gesture="wave"
+          gesture="nod"
           isSpeaking={false}
           elapsedInLine={frame}
           audioFrames={0}
           width={380}
-          height={500}
-          bustFraction={0.58}
+          height={410}
+          bustFraction={0.42}
           fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.lead, 'playful'))}
         />
       </div>
       <div
         style={{
           position: 'absolute',
-          right: 24,
-          bottom: -18,
+          right: 20,
+          bottom: 0,
           width: 380,
-          height: 500,
+          height: 410,
           transform: `translateY(${interpolate(enter, [0, 1], [60, 0])}px)`,
           opacity: interpolate(enter, [0, 1], [0, 0.96]),
           filter: 'drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65))',
@@ -120,13 +120,13 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
         <Live2DAvatar
           speakerRole="junior"
           emotion="sparkle"
-          gesture="wave"
+          gesture="excited"
           isSpeaking={false}
           elapsedInLine={frame}
           audioFrames={0}
           width={380}
-          height={500}
-          bustFraction={0.58}
+          height={410}
+          bustFraction={0.42}
           fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.junior, 'sparkle'))}
         />
       </div>
