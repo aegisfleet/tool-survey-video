@@ -157,6 +157,7 @@ let manifestPromise: Promise<Live2DManifest | null> | null = null;
 let runtimePromise: Promise<CubismFrameworkGlobal | null> | null = null;
 const modelBundleCache = new Map<string, Promise<CachedModelBundle | null>>();
 let pendingShaderRequests: Promise<Response>[] = [];
+let shaderLoadQueue: Promise<void> = Promise.resolve();
 
 function installShaderFetchShim(shaderTable: Record<string, string>) {
   const win = window as Window & {fetch: typeof fetch & {__l2vShaderShim?: boolean}};
@@ -471,6 +472,132 @@ type StageHandle = {
   canvasHeight: number;
 };
 
+type DrawParams = {
+  frame: number;
+  fps: number;
+  speakerRole: SpeakerRole;
+  emotion?: CharacterEmotion;
+  gesture: Live2DGesture;
+  isSpeaking: boolean;
+  elapsedInLine: number;
+  audioFrames: number;
+};
+
+function renderStageFrame(stage: StageHandle, p: DrawParams) {
+  const {F, gl, user, model, renderer, expressions, motions, view, canvasWidth, canvasHeight} =
+    stage;
+  const idOf = (name: string) => F.CubismFramework.getIdManager().getId(name);
+  const safeFps = Math.max(1, p.fps);
+  const t = p.frame / safeFps;
+  const phase = p.speakerRole === 'lead' ? 0 : 1.7;
+
+  // 1. Reset to default pose for 100% deterministic frame rendering
+  model.loadParameters();
+
+  // 2. Apply base Live2D idle motion (S = speaking, L = listening) deterministically
+  const baseMotion = p.isSpeaking ? motions.s : motions.l;
+  if (baseMotion) {
+    const baseDur = Math.max(0.5, baseMotion.Meta?.Duration ?? 4.0);
+    applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.85);
+  }
+
+  // 3. Layer deterministic gesture motion (.motion3.json) when speaking or explicitly requested
+  const resolvedGesture =
+    p.gesture === 'none'
+      ? null
+      : p.gesture === 'auto'
+        ? p.isSpeaking
+          ? (EMOTION_TO_GESTURE[p.emotion ?? 'normal'] ?? null)
+          : null
+        : p.gesture;
+  const gestureMotion = resolvedGesture ? motions[resolvedGesture] : undefined;
+  if (gestureMotion) {
+    const gDur = Math.max(0.4, gestureMotion.Meta?.Duration ?? 2.0);
+    const localT = p.elapsedInLine >= 0 ? p.elapsedInLine / safeFps : t;
+    const loopGesture =
+      p.gesture === 'wave' || (!p.isSpeaking && p.gesture !== 'auto' && p.gesture !== 'none');
+    const cycleDur = p.gesture === 'wave' ? gDur : gDur + 0.55;
+    const cycleT = loopGesture ? localT % cycleDur : localT;
+    const sampleT = Math.min(cycleT, gDur);
+    const fadeIn = Math.min(1, cycleT / 0.18);
+    const fadeOut =
+      p.gesture === 'wave' ? 1 : Math.min(1, Math.max(0, (gDur - cycleT + 0.22) / 0.22));
+    const gWeight =
+      Math.max(0, Math.min(1, fadeIn * fadeOut)) * (p.gesture === 'wave' ? 0.95 : 0.72);
+    applyMotionAtTime(model, idOf, gestureMotion, sampleT, gWeight);
+  }
+
+  // 4. Subtle inward gaze bias so left/right presenters face toward the slide/each other
+  const inwardYaw = p.speakerRole === 'lead' ? 4.5 : -4.5;
+  model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.7);
+  model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.3, 0.6);
+
+  // 5. Apply mapped Live2D expression (.exp3.json) with smooth 6-frame fade-in
+  const expName = EMOTION_TO_EXPRESSION[p.emotion ?? 'normal'] ?? null;
+  const expData = expName ? expressions[expName] : null;
+  const expFade = p.elapsedInLine >= 0 ? Math.min(1, Math.max(0.25, (p.elapsedInLine + 1) / 6)) : 1;
+  if (expData?.Parameters) {
+    for (const param of expData.Parameters) {
+      const pid = idOf(param.Id);
+      if (param.Blend === 'Add') {
+        model.addParameterValueById(pid, param.Value, expFade);
+      } else if (param.Blend === 'Multiply') {
+        model.multiplyParameterValueById(pid, param.Value, expFade);
+      } else {
+        model.setParameterValueById(pid, param.Value, expFade);
+      }
+    }
+  }
+
+  // 6. Deterministic blink (multiplies expression eye open so closed smiles stay closed)
+  const blinkFactor = computeDeterministicBlink(p.frame, p.fps, p.speakerRole === 'lead' ? 14 : 58);
+  const eyeL = idOf('ParamEyeLOpen');
+  const eyeR = idOf('ParamEyeROpen');
+  model.multiplyParameterValueById(eyeL, blinkFactor);
+  model.multiplyParameterValueById(eyeR, blinkFactor);
+
+  // 7. Deterministic lip-sync
+  const mouthOpen = computeDeterministicMouthOpen(
+    p.frame,
+    p.fps,
+    p.isSpeaking,
+    p.elapsedInLine,
+    p.audioFrames,
+  );
+  if (mouthOpen > 0) {
+    const mouthId = idOf('ParamMouthOpenY');
+    const currentMouth = model.getParameterValueById(mouthId);
+    model.setParameterValueById(mouthId, Math.max(currentMouth, mouthOpen));
+  }
+
+  // 8. Physics & pose
+  if (user._physics) {
+    user._physics.initialize();
+    user._physics.evaluate(model, 1 / safeFps);
+  }
+  if (user._pose) {
+    user._pose.updateParameters(model, 1 / safeFps);
+  }
+
+  model.update();
+
+  // 9. Draw to transparent WebGL canvas
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvasWidth, canvasHeight);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  const sx = (2 * view.scale) / canvasWidth;
+  const sy = (2 * view.scale) / canvasHeight;
+  const mvp = new F.CubismMatrix44();
+  mvp.setMatrix(
+    new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -view.x * sx, -view.y * sy, 0, 1]),
+  );
+  renderer.setMvpMatrix(mvp);
+  renderer.setRenderState(null, [0, 0, canvasWidth, canvasHeight]);
+  renderer.drawModel(SHADER_SCHEME);
+}
+
 export const Live2DAvatar: React.FC<{
   speakerRole: SpeakerRole;
   emotion?: CharacterEmotion;
@@ -500,20 +627,41 @@ export const Live2DAvatar: React.FC<{
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<StageHandle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
-  const [renderHandle] = useState(() => delayRender(`Live2DAvatar-${speakerRole}`));
-  const resolvedRef = useRef(false);
 
   const dpr = 2;
   const pixelW = Math.round(width * dpr);
   const pixelH = Math.round(height * dpr);
 
+  const drawParamsRef = useRef({
+    frame,
+    fps,
+    speakerRole,
+    emotion,
+    gesture,
+    isSpeaking,
+    elapsedInLine,
+    audioFrames,
+  });
+  drawParamsRef.current = {
+    frame,
+    fps,
+    speakerRole,
+    emotion,
+    gesture,
+    isSpeaking,
+    elapsedInLine,
+    audioFrames,
+  };
+
   useEffect(() => {
     let cancelled = false;
+    let resolved = false;
     let createdStage: StageHandle | null = null;
+    const renderHandle = delayRender(`Live2DAvatar-${speakerRole}`);
 
     const finishDelay = () => {
-      if (!resolvedRef.current) {
-        resolvedRef.current = true;
+      if (!resolved) {
+        resolved = true;
         continueRender(renderHandle);
       }
     };
@@ -590,14 +738,18 @@ export const Live2DAvatar: React.FC<{
         renderer.bindTexture(idx, tex);
       });
 
-      pendingShaderRequests = [];
-      renderer.loadShaders(SHADER_SCHEME);
-      await Promise.all(pendingShaderRequests);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      const loadTask = shaderLoadQueue.then(async () => {
+        pendingShaderRequests = [];
+        renderer.loadShaders(SHADER_SCHEME);
+        await Promise.all(pendingShaderRequests);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      shaderLoadQueue = loadTask.catch(() => {});
+      await loadTask;
 
       if (cancelled) {
         user.release?.();
-        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        finishDelay();
         return;
       }
 
@@ -631,6 +783,8 @@ export const Live2DAvatar: React.FC<{
         canvasHeight: pixelH,
       };
       stageRef.current = createdStage;
+      // Draw the initial frame synchronously before continueRender so frame 0 is never blank
+      renderStageFrame(createdStage, drawParamsRef.current);
       setStatus('ready');
       finishDelay();
     })().catch(() => {
@@ -644,123 +798,23 @@ export const Live2DAvatar: React.FC<{
       if (createdStage) {
         stageRef.current = null;
         createdStage.user.release?.();
-        createdStage.gl.getExtension('WEBGL_lose_context')?.loseContext();
       }
     };
-  }, [speakerRole, pixelW, pixelH, bustFraction, renderHandle]);
+  }, [speakerRole, pixelW, pixelH, bustFraction]);
 
   useEffect(() => {
     const stage = stageRef.current;
     if (status !== 'ready' || !stage) return;
-
-    const {F, gl, user, model, renderer, expressions, motions, view, canvasWidth, canvasHeight} =
-      stage;
-    const idOf = (name: string) => F.CubismFramework.getIdManager().getId(name);
-    const safeFps = Math.max(1, fps);
-    const t = frame / safeFps;
-    const phase = speakerRole === 'lead' ? 0 : 1.7;
-
-    // 1. Reset to default pose for 100% deterministic frame rendering
-    model.loadParameters();
-
-    // 2. Apply base Live2D idle motion (S = speaking, L = listening) deterministically
-    const baseMotion = isSpeaking ? motions.s : motions.l;
-    if (baseMotion) {
-      const baseDur = Math.max(0.5, baseMotion.Meta?.Duration ?? 4.0);
-      applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.85);
-    }
-
-    // 3. Layer deterministic gesture motion (.motion3.json) when speaking or explicitly requested
-    const resolvedGesture =
-      gesture === 'none'
-        ? null
-        : gesture === 'auto'
-          ? isSpeaking
-            ? (EMOTION_TO_GESTURE[emotion ?? 'normal'] ?? null)
-            : null
-          : gesture;
-    const gestureMotion = resolvedGesture ? motions[resolvedGesture] : undefined;
-    if (gestureMotion) {
-      const gDur = Math.max(0.4, gestureMotion.Meta?.Duration ?? 2.0);
-      const localT = elapsedInLine >= 0 ? elapsedInLine / safeFps : t;
-      const loopGesture = gesture === 'wave';
-      const sampleT = loopGesture ? localT % gDur : Math.min(localT, gDur);
-      const fadeIn = Math.min(1, localT / 0.18);
-      const fadeOut = loopGesture ? 1 : Math.min(1, Math.max(0, (gDur - localT + 0.25) / 0.25));
-      const gWeight =
-        Math.max(0, Math.min(1, fadeIn * fadeOut)) * (gesture === 'wave' ? 0.95 : 0.72);
-      applyMotionAtTime(model, idOf, gestureMotion, sampleT, gWeight);
-    }
-
-    // 4. Subtle inward gaze bias so left/right presenters face toward the slide/each other
-    const inwardYaw = speakerRole === 'lead' ? 4.5 : -4.5;
-    model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.7);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.3, 0.6);
-
-    // 5. Apply mapped Live2D expression (.exp3.json) with smooth 6-frame fade-in
-    const expName = EMOTION_TO_EXPRESSION[emotion ?? 'normal'] ?? null;
-    const expData = expName ? expressions[expName] : null;
-    const expFade = elapsedInLine >= 0 ? Math.min(1, Math.max(0.25, (elapsedInLine + 1) / 6)) : 1;
-    if (expData?.Parameters) {
-      for (const p of expData.Parameters) {
-        const pid = idOf(p.Id);
-        if (p.Blend === 'Add') {
-          model.addParameterValueById(pid, p.Value, expFade);
-        } else if (p.Blend === 'Multiply') {
-          model.multiplyParameterValueById(pid, p.Value, expFade);
-        } else {
-          model.setParameterValueById(pid, p.Value, expFade);
-        }
-      }
-    }
-
-    // 6. Deterministic blink (multiplies expression eye open so closed smiles stay closed)
-    const blinkFactor = computeDeterministicBlink(frame, fps, speakerRole === 'lead' ? 14 : 58);
-    const eyeL = idOf('ParamEyeLOpen');
-    const eyeR = idOf('ParamEyeROpen');
-    model.multiplyParameterValueById(eyeL, blinkFactor);
-    model.multiplyParameterValueById(eyeR, blinkFactor);
-
-    // 7. Deterministic lip-sync
-    const mouthOpen = computeDeterministicMouthOpen(
+    renderStageFrame(stage, {
       frame,
       fps,
+      speakerRole,
+      emotion,
+      gesture,
       isSpeaking,
       elapsedInLine,
       audioFrames,
-    );
-    if (mouthOpen > 0) {
-      const mouthId = idOf('ParamMouthOpenY');
-      const currentMouth = model.getParameterValueById(mouthId);
-      model.setParameterValueById(mouthId, Math.max(currentMouth, mouthOpen));
-    }
-
-    // 8. Physics & pose
-    if (user._physics) {
-      user._physics.initialize();
-      user._physics.evaluate(model, 1 / safeFps);
-    }
-    if (user._pose) {
-      user._pose.updateParameters(model, 1 / safeFps);
-    }
-
-    model.update();
-
-    // 9. Draw to transparent WebGL canvas
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvasWidth, canvasHeight);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-
-    const sx = (2 * view.scale) / canvasWidth;
-    const sy = (2 * view.scale) / canvasHeight;
-    const mvp = new F.CubismMatrix44();
-    mvp.setMatrix(
-      new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -view.x * sx, -view.y * sy, 0, 1]),
-    );
-    renderer.setMvpMatrix(mvp);
-    renderer.setRenderState(null, [0, 0, canvasWidth, canvasHeight]);
-    renderer.drawModel(SHADER_SCHEME);
+    });
   }, [status, frame, fps, speakerRole, emotion, gesture, isSpeaking, elapsedInLine, audioFrames]);
 
   if (status === 'fallback') {
@@ -779,6 +833,7 @@ export const Live2DAvatar: React.FC<{
 
   return (
     <canvas
+      key={`${speakerRole}-${pixelW}-${pixelH}-${bustFraction}`}
       ref={canvasRef}
       width={pixelW}
       height={pixelH}
