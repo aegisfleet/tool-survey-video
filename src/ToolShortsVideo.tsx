@@ -19,6 +19,8 @@ import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {Live2DAvatar} from './components/Live2DAvatar';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
 import {
+  BlurSplitText,
+  BorderBeam,
   BurstAccent,
   ChapterSlideIn,
   computeSquashStretch,
@@ -1045,6 +1047,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
         {/* ZONE 2: High-Impact Main Hook Card */}
         <div
           style={{
+            position: 'relative',
             background: isPhase2
               ? 'linear-gradient(180deg, rgba(24,38,34,0.94) 0%, rgba(22,25,32,0.96) 100%)'
               : 'linear-gradient(180deg, rgba(42,24,28,0.94) 0%, rgba(22,24,30,0.96) 100%)',
@@ -1060,6 +1063,15 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
             gap: 24,
           }}
         >
+          <BorderBeam
+            borderRadius={28}
+            borderWidth={2.8}
+            durationFrames={105}
+            beamLength={22}
+            color={isPhase2 ? S.ok : S.ng}
+            secondaryColor={isPhase2 ? S.accent : '#FDA4AF'}
+            dual
+          />
           {/* Icon + Phase Label + Active Speaker Badge */}
           <div
             style={{
@@ -1145,9 +1157,17 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               textWrap: 'balance',
             }}
           >
-            {isPhase2
-              ? (opener?.okConclusion ?? props.meta.toolName)
-              : (opener?.ngQuestion ?? props.scenes.hook.headline)}
+            {isPhase2 ? (
+              <BlurSplitText
+                text={opener?.okConclusion ?? props.meta.toolName}
+                startFrame={phase2Start + 2}
+                staggerFrames={1.0}
+                blurPx={10}
+                yOffset={12}
+              />
+            ) : (
+              (opener?.ngQuestion ?? props.scenes.hook.headline)
+            )}
           </div>
 
           {/* Supporting Context Chips */}
@@ -1188,6 +1208,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
             <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
               <div
                 style={{
+                  position: 'relative',
                   backgroundColor: S.accentSoft,
                   border: `2px solid ${S.accentBorder}`,
                   borderRadius: 18,
@@ -1199,6 +1220,16 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                   textWrap: 'balance',
                 }}
               >
+                <BorderBeam
+                  borderRadius={18}
+                  borderWidth={2.0}
+                  durationFrames={88}
+                  delayFrames={phase2Start}
+                  beamLength={20}
+                  color={S.accent}
+                  dual={false}
+                  opacity={0.9}
+                />
                 {opener?.okSubtext ?? props.scenes.hook.subheadline}
               </div>
               {highlightChips.length > 0 && (
@@ -1452,7 +1483,13 @@ const ShortsHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
             lineHeight: 1.35,
           }}
         >
-          {scenes.hook.headline}
+          <BlurSplitText
+            text={scenes.hook.headline}
+            startFrame={4}
+            staggerFrames={0.8}
+            blurPx={8}
+            yOffset={10}
+          />
         </div>
       </MaskRevealText>
       <div

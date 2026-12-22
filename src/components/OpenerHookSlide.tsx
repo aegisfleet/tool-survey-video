@@ -14,7 +14,7 @@ import {resolveThemeAccent, THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {CheckIcon, CrossIcon} from './Icons';
 import {Live2DAvatar} from './Live2DAvatar';
-import {GlitchEffect} from './MotionEffects';
+import {BlurSplitText, BorderBeam, GlitchEffect} from './MotionEffects';
 import {OmniClipLayer} from './OmniClipLayer';
 import {Opener3DStage} from './Opener3DStage';
 
@@ -600,15 +600,22 @@ export const OpenerHookSlide: React.FC<{
                     textShadow: '0 6px 28px rgba(4, 6, 14, 0.88)',
                   }}
                 >
-                  {opener.okConclusion}
+                  <BlurSplitText
+                    text={opener.okConclusion}
+                    startFrame={dropFrame + 2}
+                    staggerFrames={1.0}
+                    blurPx={10}
+                    yOffset={12}
+                  />
                 </div>
 
                 {opener.okSubtext ? (
                   <div
                     style={{
+                      position: 'relative',
                       alignSelf: 'flex-start',
                       background: THEME.bgPanel,
-                      border: `2px solid ${THEME.accent}`,
+                      border: `2px solid ${THEME.accentBorder}`,
                       borderRadius: 14,
                       padding: '16px 32px',
                       fontSize: 40,
@@ -617,6 +624,16 @@ export const OpenerHookSlide: React.FC<{
                       boxShadow: '0 14px 40px rgba(0,0,0,0.5)',
                     }}
                   >
+                    <BorderBeam
+                      borderRadius={14}
+                      borderWidth={2.4}
+                      durationFrames={96}
+                      delayFrames={dropFrame}
+                      beamLength={24}
+                      color={THEME.accent}
+                      secondaryColor={THEME.emerald}
+                      dual
+                    />
                     {opener.okSubtext}
                   </div>
                 ) : null}
