@@ -1310,11 +1310,11 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               style={{
                 position: 'relative',
                 zIndex: isPhase2 ? 2 : 1,
-                width: 600,
+                width: 760,
                 height: 380,
                 flexShrink: 0,
-                marginLeft: -94,
-                marginRight: -70,
+                marginLeft: -174,
+                marginRight: -150,
                 display: 'flex',
                 alignItems: 'flex-end',
                 justifyContent: 'center',
@@ -1355,7 +1355,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 audioFrames={Math.max(1, durationInFrames - phase2Start)}
                 audioSrc={assetSrc(opener?.audioFile)}
                 audioFrame={Math.max(0, frame - 2)}
-                width={600}
+                width={760}
                 height={380}
                 bustFraction={0.39}
                 fallbackSrc={leadSrc ?? ''}
@@ -1365,11 +1365,11 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               style={{
                 position: 'relative',
                 zIndex: !isPhase2 ? 2 : 1,
-                width: 600,
+                width: 760,
                 height: 380,
                 flexShrink: 0,
-                marginLeft: -70,
-                marginRight: -94,
+                marginLeft: -150,
+                marginRight: -174,
                 display: 'flex',
                 alignItems: 'flex-end',
                 justifyContent: 'center',
@@ -1410,7 +1410,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
                 audioFrames={isPhase2 ? Math.max(1, durationInFrames - phase2Start) : phase2Start}
                 audioSrc={assetSrc(opener?.audioFile)}
                 audioFrame={Math.max(0, frame - 2)}
-                width={600}
+                width={760}
                 height={380}
                 bustFraction={0.39}
                 fallbackSrc={juniorSrc ?? ''}
