@@ -123,6 +123,12 @@ function main() {
     models,
   };
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+
+  const motionGenScript = path.join(SCRIPT_DIR, 'generate-live2d-motions.py');
+  if (fs.existsSync(motionGenScript) && fs.existsSync(MODELS_OUT)) {
+    execFileSync('python3', [motionGenScript], {stdio: 'inherit'});
+  }
+
   console.log('Staged Live2D runtime & models:', manifest);
 }
 

@@ -13,7 +13,20 @@ import type {CharacterEmotion, SpeakerRole} from '../types';
 const SHADER_SCHEME = 'l2v-shaders:/';
 
 export type Live2DGesture =
-  'auto' | 'none' | 'nod' | 'emphasize' | 'excited' | 'head_tilt' | 'shake_head' | 'wave';
+  | 'auto'
+  | 'none'
+  | 'nod'
+  | 'emphasize'
+  | 'excited'
+  | 'head_tilt'
+  | 'shake_head'
+  | 'wave'
+  | 'deep_nod'
+  | 'curious_lean'
+  | 'look_slide'
+  | 'slight_shrug'
+  | 'confident_turn'
+  | 'listen_react';
 
 type Live2DManifest = {
   sdkReady: boolean;
@@ -426,17 +439,173 @@ const EMOTION_TO_EXPRESSION: Record<string, string | null> = {
 
 const EMOTION_TO_GESTURE: Record<string, string | null> = {
   explain: 'emphasize',
-  confident: 'emphasize',
+  confident: 'confident_turn',
   sparkle: 'excited',
   happy: 'excited',
   playful: 'excited',
   thinking: 'head_tilt',
-  sad: 'head_tilt',
+  sad: 'slight_shrug',
   caution: 'shake_head',
-  serious: 'shake_head',
-  surprised: 'nod',
+  serious: 'deep_nod',
+  surprised: 'curious_lean',
   normal: 'nod',
 };
+
+const EMOTION_GESTURE_POOLS: Record<string, string[]> = {
+  explain: ['emphasize', 'look_slide', 'confident_turn', 'deep_nod', 'curious_lean'],
+  confident: ['confident_turn', 'emphasize', 'deep_nod', 'look_slide'],
+  gentle: ['deep_nod', 'curious_lean', 'nod'],
+  sparkle: ['excited', 'curious_lean', 'confident_turn', 'wave'],
+  happy: ['excited', 'deep_nod', 'curious_lean', 'nod'],
+  playful: ['excited', 'wave', 'curious_lean', 'confident_turn'],
+  thinking: ['head_tilt', 'slight_shrug', 'look_slide', 'curious_lean'],
+  sad: ['slight_shrug', 'head_tilt', 'deep_nod'],
+  caution: ['shake_head', 'slight_shrug', 'emphasize', 'deep_nod'],
+  serious: ['deep_nod', 'emphasize', 'shake_head', 'confident_turn'],
+  angry: ['shake_head', 'emphasize', 'deep_nod'],
+  surprised: ['curious_lean', 'slight_shrug', 'listen_react'],
+  surprise: ['curious_lean', 'slight_shrug', 'listen_react'],
+  embarrassed: ['head_tilt', 'slight_shrug', 'nod'],
+  normal: ['nod', 'look_slide', 'deep_nod', 'listen_react'],
+};
+
+const HOME_GAP_SEC = 0.12;
+const HAND_GESTURES = new Set(['emphasize', 'excited', 'wave']);
+
+export type HomeToHomeSample = {
+  gestureName: string | null;
+  sampleT: number;
+  weight: number;
+  atHome: boolean;
+};
+
+/**
+ * Deterministic Home-to-Home motion sequencer.
+ * Chains non-repeating gestures that all begin and end at the exact neutral base frame (0),
+ * scaling slightly (0.82x-1.18x) so the final gesture always returns cleanly to Home before
+ * the dialogue line ends — eliminating both mid-motion snaps and crossfade overlap artifacts.
+ */
+export function resolveHomeToHomeGestureSample(
+  motions: Record<string, MotionData>,
+  emotionKey: string,
+  requestedGesture: Live2DGesture,
+  isSpeaking: boolean,
+  localT: number,
+  audioSec: number,
+  speakerRole: SpeakerRole,
+  expressiveBoost: number,
+): HomeToHomeSample {
+  if (requestedGesture === 'none') {
+    return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+  }
+
+  // Explicit single gesture (e.g. OpenerHookSlide / EndingOutroSlide)
+  if (requestedGesture !== 'auto') {
+    const m = motions[requestedGesture];
+    if (!m) return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+    const dur = Math.max(0.4, m.Meta?.Duration ?? 2.0);
+    const cycleDur = requestedGesture === 'wave' ? dur : isSpeaking ? dur + 0.45 : dur + 0.35;
+    const cycleT = localT % cycleDur;
+    if (cycleT >= dur) {
+      return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+    }
+    const w = requestedGesture === 'wave' ? 0.95 : Math.min(0.92, 0.8 * expressiveBoost);
+    return {gestureName: requestedGesture, sampleT: cycleT, weight: w, atHome: false};
+  }
+
+  // Listening state: gentle occasional Home-to-Home agreement nod so listener stays alive
+  if (!isSpeaking) {
+    const listenName = motions.listen_react ? 'listen_react' : motions.nod ? 'nod' : null;
+    if (!listenName) return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+    const m = motions[listenName];
+    const dur = Math.max(0.5, m.Meta?.Duration ?? 1.7);
+    const win = audioSec > 0 ? audioSec : 6.0;
+    const startOffset = speakerRole === 'lead' ? 1.1 : 1.4;
+    if (win < startOffset + dur + 0.25) {
+      return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+    }
+    const period = dur + 2.8;
+    const rel = localT - startOffset;
+    if (rel < 0) return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+    const idx = Math.floor(rel / period);
+    const slotStart = startOffset + idx * period;
+    // Never start a listening nod that would be cut off before returning to Home
+    if (slotStart + dur > win - 0.15) {
+      return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+    }
+    const tIn = rel - idx * period;
+    if (tIn >= dur) return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+    return {gestureName: listenName, sampleT: tIn, weight: 0.65, atHome: false};
+  }
+
+  // Speaking state: pack non-repeating Home-to-Home motions cleanly into the dialogue duration
+  const rawPool = EMOTION_GESTURE_POOLS[emotionKey] ?? EMOTION_GESTURE_POOLS.explain;
+  const pool = rawPool.filter((name) => Boolean(motions[name]));
+  if (pool.length === 0) {
+    const fallback = EMOTION_TO_GESTURE[emotionKey];
+    if (fallback && motions[fallback]) pool.push(fallback);
+    else return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+  }
+
+  const lineSec = audioSec > 0.4 ? audioSec : 3.2;
+  const usableSec = Math.max(0.5, lineSec - 0.12);
+  // Deterministic start offset so consecutive lines with the same emotion start with different gestures
+  const startOffset =
+    (Math.round(lineSec * 13) + (speakerRole === 'lead' ? 0 : 2) + emotionKey.length) % pool.length;
+
+  const chosen: Array<{name: string; dur: number}> = [];
+  let sumDur = 0;
+  // Allow gentle time compression (down to 0.76x) so 3.5-4.5s lines pack 2 distinct motions
+  // instead of idling at Home for ~1.8s, while still returning cleanly to Home before line end.
+  const maxPackSec = usableSec * 1.28;
+  for (let step = 0; step < pool.length; step++) {
+    const name = pool[(startOffset + step) % pool.length];
+    const dur = Math.max(0.5, motions[name]?.Meta?.Duration ?? 2.0);
+    const gap = chosen.length > 0 ? HOME_GAP_SEC : 0;
+    const nextTotal = sumDur + gap + dur;
+    if (chosen.length === 0) {
+      chosen.push({name, dur});
+      sumDur = dur;
+    } else if (nextTotal <= maxPackSec) {
+      chosen.push({name, dur});
+      sumDur = nextTotal;
+    } else {
+      break;
+    }
+  }
+
+  // When a line packs 2+ motions and the emotion pool has a native depth-foreshortened hand gesture
+  // (emphasize / excited / wave), ensure at least one hand gesture is included so upper-body and
+  // hand choreography stay balanced instead of accidentally skipping hand motions.
+  if (chosen.length >= 2 && !chosen.some((c) => HAND_GESTURES.has(c.name))) {
+    const handCandidate = pool.find((name) => HAND_GESTURES.has(name));
+    if (handCandidate) {
+      const handDur = Math.max(0.5, motions[handCandidate]?.Meta?.Duration ?? 2.0);
+      const replaceIdx = Math.min(1, chosen.length - 1);
+      const replacedDur = chosen[replaceIdx].dur;
+      const adjustedSum = sumDur - replacedDur + handDur;
+      if (adjustedSum <= usableSec * 1.32) {
+        chosen[replaceIdx] = {name: handCandidate, dur: handDur};
+        sumDur = adjustedSum;
+      }
+    }
+  }
+
+  // Compute gentle time scale so the entire sequence finishes cleanly at Home inside usableSec
+  const scale = sumDur > usableSec ? Math.max(0.76, usableSec / sumDur) : 1.0;
+  let cursor = 0.06; // Tiny clean Home anchor at line start
+  for (let i = 0; i < chosen.length; i++) {
+    const item = chosen[i];
+    const scaledDur = item.dur * scale;
+    if (localT >= cursor && localT < cursor + scaledDur) {
+      const sampleT = Math.min(item.dur, (localT - cursor) / scale);
+      const w = Math.min(0.92, 0.8 * expressiveBoost);
+      return {gestureName: item.name, sampleT, weight: w, atHome: false};
+    }
+    cursor += scaledDur + HOME_GAP_SEC * scale;
+  }
+  return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
+}
 
 const POSITIVE_OR_NEUTRAL_EMOTIONS = new Set([
   'normal',
@@ -848,42 +1017,37 @@ function applyPoseForFrame(
   // 1. Reset to default pose for 100% deterministic frame rendering
   model.loadParameters();
 
-  // 2. Apply base Live2D idle motion (S = speaking, L = listening) deterministically
+  // Home-frame boundary envelope: smoothly returns base idle & procedural offsets to 0 at line
+  // start/end so every dialogue/speaker boundary meets cleanly at the exact Home base pose.
+  const homeIn = evalElapsed >= 0 ? Math.min(1, localT / 0.24) : 1;
+  const homeOut =
+    evalElapsed >= 0 && audioSec > 0.7 ? Math.min(1, Math.max(0, (audioSec - localT) / 0.26)) : 1;
+  const smoothHome = (u: number) => u * u * (3 - 2 * u);
+  const lineHomeEnv = smoothHome(homeIn) * smoothHome(homeOut);
+
+  // 2. Apply base Live2D idle motion (S = speaking, L = listening) enveloped to Home at boundaries
   const baseMotion = p.isSpeaking ? motions.s : motions.l;
   if (baseMotion) {
     const baseDur = Math.max(0.5, baseMotion.Meta?.Duration ?? 4.0);
-    applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.78);
+    applyMotionAtTime(model, idOf, baseMotion, (t + phase) % baseDur, 0.72 * lineHomeEnv);
   }
 
-  // 3. Layer deterministic gesture motion (.motion3.json) matched to dialogue/emotion
-  const resolvedGesture =
-    p.gesture === 'none'
-      ? null
-      : p.gesture === 'auto'
-        ? p.isSpeaking
-          ? (EMOTION_TO_GESTURE[emotionKey] ?? null)
-          : null
-        : p.gesture;
-  const gestureMotion = resolvedGesture ? motions[resolvedGesture] : undefined;
-  if (gestureMotion) {
-    const gDur = Math.max(0.4, gestureMotion.Meta?.Duration ?? 2.0);
-    const loopGesture =
-      p.gesture === 'wave' ||
-      (!p.isSpeaking && p.gesture !== 'auto' && p.gesture !== 'none') ||
-      (p.isSpeaking && audioSec > gDur + 1.6);
-    const cycleDur = p.gesture === 'wave' ? gDur : p.isSpeaking ? gDur + 1.45 : gDur + 0.55;
-    const cycleT = loopGesture ? localT % cycleDur : localT;
-    const sampleT = Math.min(cycleT, gDur);
-    const fadeIn = Math.min(1, cycleT / 0.2);
-    const fadeOut =
-      p.gesture === 'wave' ? 1 : Math.min(1, Math.max(0, (gDur - cycleT + 0.24) / 0.24));
-    const gWeight =
-      Math.max(0, Math.min(1, fadeIn * fadeOut)) *
-      (p.gesture === 'wave' ? 0.95 : Math.min(0.92, 0.74 * p.expressiveBoost));
-    applyMotionAtTime(model, idOf, gestureMotion, sampleT, gWeight);
+  // 3. Layer deterministic Home-to-Home gesture sequence (.motion3.json) with zero crossfade overlap
+  const h2h = resolveHomeToHomeGestureSample(
+    motions,
+    emotionKey,
+    p.gesture,
+    p.isSpeaking,
+    localT,
+    audioSec,
+    p.speakerRole,
+    p.expressiveBoost,
+  );
+  if (h2h.gestureName && h2h.weight > 0.001) {
+    applyMotionAtTime(model, idOf, motions[h2h.gestureName], h2h.sampleT, h2h.weight);
   }
 
-  // 4. Emotion- & speech-matched procedural body choreography
+  // 4. Emotion- & speech-matched procedural body choreography (scaled by lineHomeEnv at boundaries)
   applyEmotionChoreography(
     model,
     idOf,
@@ -893,7 +1057,7 @@ function applyPoseForFrame(
     phase,
     p.isSpeaking,
     emotionKey,
-    p.expressiveBoost,
+    p.expressiveBoost * (0.25 + 0.75 * lineHomeEnv),
   );
 
   // 5. Very subtle inward gaze bias (kept small so head/neck never shear from torso seam)
