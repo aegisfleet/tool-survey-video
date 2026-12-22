@@ -156,6 +156,72 @@ def detect_visual_lulls(video_path: Path, width: int, height: int, min_lull_sec:
     return {"meanMotionPct": mean_motion, "lullCount": len(lulls), "lulls": lulls[:10]}
 
 
+
+def detect_avatar_dropouts(video_path: Path, width: int, height: int):
+    is_portrait = height > width
+    sw, sh = (270, 480) if is_portrait else (480, 270)
+    rois = (
+        {
+            "lead": (10, 220, 130, 360),
+            "junior": (140, 220, 260, 360),
+            "stage_l": (5, 290, 95, 360),
+            "stage_r": (175, 290, 265, 360),
+        }
+        if is_portrait
+        else {
+            "opener_r": (312, 75, 440, 225),
+            "intro_l": (50, 80, 135, 170),
+            "intro_r": (250, 80, 325, 170),
+            "stage_l": (10, 185, 80, 265),
+            "stage_r": (400, 185, 470, 265),
+        }
+    )
+    frame_bytes = sw * sh * 3
+    proc = subprocess.Popen(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-i",
+            str(video_path),
+            "-vf",
+            f"scale={sw}:{sh}:flags=area",
+            "-pix_fmt",
+            "rgb24",
+            "-f",
+            "rawvideo",
+            "-",
+        ],
+        stdout=subprocess.PIPE,
+    )
+    vals = {k: [] for k in rois}
+    while True:
+        buf = proc.stdout.read(frame_bytes)
+        if len(buf) < frame_bytes:
+            break
+        curr = np.frombuffer(buf, dtype=np.uint8).reshape((sh, sw, 3))
+        for k, (x0, y0, x1, y1) in rois.items():
+            vals[k].append(float(curr[y0:y1, x0:x1].mean()))
+    proc.wait()
+
+    dropouts = []
+    for k, arr in vals.items():
+        for n in range(1, len(arr) - 1):
+            if arr[n - 1] - arr[n] > 10.0 and arr[n + 1] - arr[n] > 10.0:
+                dropouts.append(
+                    {
+                        "frame": n,
+                        "region": k,
+                        "prevMean": round(arr[n - 1], 1),
+                        "mean": round(arr[n], 1),
+                        "nextMean": round(arr[n + 1], 1),
+                    }
+                )
+    dropouts.sort(key=lambda d: d["frame"])
+    return {"count": len(dropouts), "events": dropouts[:20]}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--video", required=True, help="Path to rendered MP4")
@@ -171,6 +237,7 @@ def main():
     meta = probe_stream(vp)
     cadence = check_pts_cadence(vp, meta["fps"])
     tempo = detect_visual_lulls(vp, meta["width"], meta["height"], args.min_lull_sec)
+    dropouts = detect_avatar_dropouts(vp, meta["width"], meta["height"])
 
     warnings = []
     errors = []
@@ -180,6 +247,9 @@ def main():
         errors.append(f"Detected {cadence['cadenceGlitches']} PTS frame cadence glitches")
     if meta["color_space"] not in ("bt709", "unknown"):
         warnings.append(f"Non-Rec.709 color_space={meta['color_space']}")
+    if dropouts["count"] > 0:
+        sample = ", ".join(f"f{d['frame']}({d['region']})" for d in dropouts["events"][:6])
+        warnings.append(f"{dropouts['count']} single-frame luminance drop(s) in avatar regions: {sample}")
     if tempo["lullCount"] > 0:
         spans = ", ".join(f"{l['startSec']}-{l['endSec']}s ({l['durationSec']}s)" for l in tempo["lulls"][:4])
         warnings.append(f"{tempo['lullCount']} static lull(s) >= {args.min_lull_sec}s: {spans}")
@@ -189,6 +259,7 @@ def main():
         "meta": meta,
         "cadence": cadence,
         "tempo": tempo,
+        "avatarDropouts": dropouts,
         "warnings": warnings,
         "errors": errors,
         "status": "FAIL" if errors else "PASS",
