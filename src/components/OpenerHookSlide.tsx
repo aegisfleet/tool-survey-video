@@ -206,10 +206,10 @@ export const OpenerHookSlide: React.FC<{
                 transformOrigin: '42% 48%',
                 opacity: isInterrupt ? 0.42 : 1,
                 display: 'grid',
-                gridTemplateColumns: '1.12fr 0.88fr',
+                gridTemplateColumns: '1.04fr 0.96fr',
                 alignItems: 'center',
-                padding: '64px 72px',
-                gap: 24,
+                padding: '56px 64px',
+                gap: 20,
               }}
             >
               {metricShock ? (
@@ -389,7 +389,7 @@ export const OpenerHookSlide: React.FC<{
 
                   <div
                     style={{
-                      fontSize: 78,
+                      fontSize: 72,
                       fontWeight: 800,
                       color: THEME.textPrimary,
                       lineHeight: 1.2,
@@ -535,10 +535,10 @@ export const OpenerHookSlide: React.FC<{
                 transform: `scale(${okScale})`,
                 transformOrigin: '50% 50%',
                 display: 'grid',
-                gridTemplateColumns: '1.12fr 0.88fr',
+                gridTemplateColumns: '1.04fr 0.96fr',
                 alignItems: 'center',
-                padding: '64px 72px',
-                gap: 24,
+                padding: '56px 64px',
+                gap: 20,
               }}
             >
               <div style={{display: 'flex', flexDirection: 'column', gap: 24}}>
@@ -592,7 +592,7 @@ export const OpenerHookSlide: React.FC<{
 
                 <div
                   style={{
-                    fontSize: 80,
+                    fontSize: 72,
                     fontWeight: 800,
                     color: THEME.textPrimary,
                     lineHeight: 1.18,
@@ -643,10 +643,10 @@ export const OpenerHookSlide: React.FC<{
         <div
           style={{
             position: 'absolute',
-            right: 16,
-            bottom: -24,
-            width: 720,
-            height: 820,
+            right: -36,
+            bottom: -48,
+            width: 880,
+            height: 980,
             pointerEvents: 'none',
             zIndex: 6,
           }}
@@ -673,9 +673,9 @@ export const OpenerHookSlide: React.FC<{
               isSpeaking={frame < dropFrame}
               elapsedInLine={frame}
               audioFrames={dropFrame}
-              width={720}
-              height={820}
-              bustFraction={0.39}
+              width={880}
+              height={980}
+              bustFraction={0.34}
               fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.junior, 'thinking'))}
             />
           </div>
@@ -701,9 +701,9 @@ export const OpenerHookSlide: React.FC<{
               isSpeaking={frame >= dropFrame}
               elapsedInLine={Math.max(0, frame - dropFrame)}
               audioFrames={Math.max(1, durationInFrames - dropFrame)}
-              width={720}
-              height={820}
-              bustFraction={0.39}
+              width={880}
+              height={980}
+              bustFraction={0.34}
               fallbackSrc={staticFile(resolveCharacterAvatar(props.characters.lead, 'sparkle'))}
             />
           </div>

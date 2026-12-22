@@ -81,6 +81,7 @@ export type DialogueLine = {
   speaker: SpeakerRole;
   text: string;
   emotion?: CharacterEmotion;
+  gesture?: 'auto' | 'none' | 'nod' | 'emphasize' | 'excited' | 'head_tilt' | 'shake_head' | 'wave';
   audioFile?: string;
   durationSec?: number;
   pauseAfterSec?: number;

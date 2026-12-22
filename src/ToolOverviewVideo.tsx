@@ -195,9 +195,10 @@ const CharacterIntroCard: React.FC<{
   isLead: boolean;
   active: boolean;
   emotion?: string;
+  gesture?: DialogueLine['gesture'];
   elapsedInLine: number;
   audioFrames: number;
-}> = ({profile, isLead, active, emotion, elapsedInLine, audioFrames}) => {
+}> = ({profile, isLead, active, emotion, gesture, elapsedInLine, audioFrames}) => {
   const roleAccent = isLead ? THEME.accent : '#38BDF8';
   return (
     <div
@@ -243,6 +244,7 @@ const CharacterIntroCard: React.FC<{
           <Live2DAvatar
             speakerRole={isLead ? 'lead' : 'junior'}
             emotion={active ? emotion : 'normal'}
+            gesture={active ? (gesture ?? 'auto') : 'none'}
             isSpeaking={active}
             elapsedInLine={active ? elapsedInLine : -1}
             audioFrames={active ? audioFrames : 0}
