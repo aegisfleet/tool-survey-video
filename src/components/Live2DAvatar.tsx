@@ -9,6 +9,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import type {CharacterEmotion, SpeakerRole} from '../types';
+import {type MangaEmoteKind, MangaEmoteOverlay} from './MangaEmoteOverlay';
 
 const SHADER_SCHEME = 'l2v-shaders:/';
 
@@ -470,7 +471,7 @@ const EMOTION_GESTURE_POOLS: Record<string, string[]> = {
   explain: ['emphasize', 'look_slide', 'confident_turn', 'deep_nod', 'curious_lean'],
   confident: ['confident_turn', 'emphasize', 'deep_nod', 'look_slide'],
   gentle: ['deep_nod', 'curious_lean', 'nod'],
-  sparkle: ['emphasize', 'curious_lean', 'confident_turn', 'wave'],
+  sparkle: ['emphasize', 'curious_lean', 'confident_turn', 'deep_nod'],
   happy: ['emphasize', 'deep_nod', 'curious_lean', 'nod'],
   playful: ['wave', 'curious_lean', 'confident_turn', 'emphasize'],
   thinking: ['head_tilt', 'slight_shrug', 'look_slide', 'curious_lean'],
@@ -484,7 +485,7 @@ const EMOTION_GESTURE_POOLS: Record<string, string[]> = {
   normal: ['nod', 'look_slide', 'deep_nod', 'listen_react'],
 };
 
-const HOME_GAP_SEC = 0.12;
+const HOME_GAP_SEC = 0.26;
 const HAND_GESTURES = new Set(['emphasize', 'wave']);
 
 export type HomeToHomeSample = {
@@ -1208,8 +1209,16 @@ function applyPoseForFrame(
       model.setParameterValueById(pid, Math.max(minVal, Math.min(maxVal, cur)), 1);
     }
   }
-  // Soft-knee elbow compression: smoothly eases extreme bends past -65 deg toward -82 deg
-  // instead of hitting a hard flat clamp that causes visible mid-swing stutter.
+  // Soft-knee arm/elbow/wrist safeguards: prevent sideways arm over-extension (which twists
+  // the resting downward hand sprite upside-down/backwards) and extreme elbow stutter.
+  const armPid = idOf('ParamArmL');
+  const armCur = model.getParameterValueById(armPid);
+  if (armCur < -18) {
+    const easedArm = Math.max(-28, -18 + (armCur + 18) * 0.45);
+    model.setParameterValueById(armPid, easedArm, 1);
+  } else if (armCur > 12) {
+    model.setParameterValueById(armPid, 12, 1);
+  }
   const elbowPid = idOf('ParamElbowL');
   const elbowCur = model.getParameterValueById(elbowPid);
   if (elbowCur < -65) {
@@ -1217,6 +1226,11 @@ function applyPoseForFrame(
     model.setParameterValueById(elbowPid, eased, 1);
   } else if (elbowCur > 20) {
     model.setParameterValueById(elbowPid, 20, 1);
+  }
+  const wristPid = idOf('ParamWristL');
+  const wristCur = model.getParameterValueById(wristPid);
+  if (wristCur < -12 || wristCur > 12) {
+    model.setParameterValueById(wristPid, Math.max(-12, Math.min(12, wristCur)), 1);
   }
 }
 
@@ -1450,6 +1464,12 @@ export const Live2DAvatar: React.FC<{
   fallbackSrc: string;
   /** Bust-up framing fraction of full body height (0.41 = head + shoulders + upper blazer). */
   bustFraction?: number;
+  /** Optional Japanese manga emote (manpu) override; defaults to 'auto' derived from emotion. */
+  mangaEmote?: MangaEmoteKind;
+  /** Override horizontal side of head for manga emote placement. */
+  emoteSide?: 'left' | 'right';
+  /** Keep manga emote visible for the entire line/phase (e.g., opener hooks). */
+  emotePersist?: boolean;
 }> = ({
   speakerRole,
   emotion = 'normal',
@@ -1464,6 +1484,9 @@ export const Live2DAvatar: React.FC<{
   height,
   fallbackSrc,
   bustFraction = 0.41,
+  mangaEmote = 'auto',
+  emoteSide,
+  emotePersist = false,
 }) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -1601,30 +1624,51 @@ export const Live2DAvatar: React.FC<{
     pixelH,
   ]);
 
+  const emoteNode = (
+    <MangaEmoteOverlay
+      speakerRole={speakerRole}
+      emotion={emotion}
+      mangaEmote={mangaEmote}
+      isSpeaking={isSpeaking}
+      elapsedInLine={elapsedInLine}
+      audioFrames={audioFrames}
+      width={width}
+      height={height}
+      side={emoteSide}
+      persist={emotePersist}
+    />
+  );
+
   if (status === 'fallback') {
     return (
-      <Img
-        src={fallbackSrc}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'contain',
-          objectPosition: 'bottom',
-        }}
-      />
+      <div style={{position: 'relative', width: '100%', height: '100%', overflow: 'visible'}}>
+        <Img
+          src={fallbackSrc}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            objectPosition: 'bottom',
+          }}
+        />
+        {emoteNode}
+      </div>
     );
   }
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={pixelW}
-      height={pixelH}
-      style={{
-        width: '100%',
-        height: '100%',
-        display: 'block',
-      }}
-    />
+    <div style={{position: 'relative', width: '100%', height: '100%', overflow: 'visible'}}>
+      <canvas
+        ref={canvasRef}
+        width={pixelW}
+        height={pixelH}
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'block',
+        }}
+      />
+      {emoteNode}
+    </div>
   );
 };

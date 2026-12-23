@@ -81,6 +81,15 @@ export type DialogueLine = {
   speaker: SpeakerRole;
   text: string;
   emotion?: CharacterEmotion;
+  mangaEmote?:
+    | 'auto'
+    | 'none'
+    | 'lightbulb'
+    | 'gloom'
+    | 'sweat'
+    | 'surprise'
+    | 'question'
+    | 'sparkle';
   gesture?:
     | 'auto'
     | 'none'

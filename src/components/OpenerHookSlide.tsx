@@ -685,6 +685,9 @@ export const OpenerHookSlide: React.FC<{
               key="opener-junior"
               speakerRole="junior"
               emotion="sad"
+              mangaEmote="gloom"
+              emoteSide="left"
+              emotePersist
               gesture="head_tilt"
               expressiveBoost={1.35}
               isSpeaking={frame < dropFrame}
@@ -715,6 +718,9 @@ export const OpenerHookSlide: React.FC<{
               key="opener-lead"
               speakerRole="lead"
               emotion="sparkle"
+              mangaEmote="lightbulb"
+              emoteSide="left"
+              emotePersist
               gesture="auto"
               expressiveBoost={1.35}
               isSpeaking={frame >= dropFrame}
