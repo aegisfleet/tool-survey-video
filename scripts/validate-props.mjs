@@ -423,6 +423,11 @@ export function validateProps(props) {
         `scenes.features.layeredArchitecture.title ("${layered.title}") is ${layered.title.length} chars (recommended <= 18 chars so compact Shorts headers do not overlap the right-side phase callout pill).`,
       );
     }
+    if (typeof layered.groupBox?.label === 'string' && layered.groupBox.label.length > 30) {
+      warnings.push(
+        `scenes.features.layeredArchitecture.groupBox.label ("${layered.groupBox.label}") is ${layered.groupBox.label.length} chars (recommended <= 30 chars so it does not collide with center edge pills in 9:16 Shorts).`,
+      );
+    }
     const nodeIds = new Set();
     if (!Array.isArray(layered.layers) || layered.layers.length === 0) {
       errors.push('scenes.features.layeredArchitecture.layers must be a non-empty array.');
@@ -766,9 +771,17 @@ const isDirectRun =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isDirectRun) {
-  const target = process.argv[2];
+  const args = process.argv.slice(2);
+  let target = '';
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--props' && args[i + 1]) {
+      target = args[++i];
+    } else if (!args[i].startsWith('-') && !target) {
+      target = args[i];
+    }
+  }
   if (!target) {
-    console.error('Usage: node scripts/validate-props.mjs <props.json>');
+    console.error('Usage: node scripts/validate-props.mjs [--props] <props.json>');
     process.exit(1);
   }
   const abs = path.resolve(target);

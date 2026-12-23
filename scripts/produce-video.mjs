@@ -30,6 +30,7 @@ function parseArgs(argv) {
     accelerator: 'L4',
     privacy: 'private',
     upload: false,
+    leadTempo: '1.12',
     skipNormalize: false,
     skipAudioReview: false,
   };
@@ -72,6 +73,9 @@ function parseArgs(argv) {
         break;
       case '--upload':
         opts.upload = true;
+        break;
+      case '--lead-tempo':
+        opts.leadTempo = next();
         break;
       case '--skip-normalize':
         opts.skipNormalize = true;
@@ -243,8 +247,16 @@ function main() {
   if (!opts.skipNormalize) {
     run(
       'node',
-      ['scripts/normalize-voice.mjs', '--props', opts.props, '--update-props', '--auto-fit-opener'],
-      '1/5 Voice loudness normalization (-14 LUFS) + opener pace fit',
+      [
+        'scripts/normalize-voice.mjs',
+        '--props',
+        opts.props,
+        '--update-props',
+        '--auto-fit-opener',
+        '--lead-tempo',
+        opts.leadTempo,
+      ],
+      `1/5 Voice loudness normalization (-14 LUFS, lead-tempo ${opts.leadTempo}x) + opener pace fit`,
     );
   }
   run('node', ['scripts/validate-props.mjs', opts.props], '2/5 Static props validation');
