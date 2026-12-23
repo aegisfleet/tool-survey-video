@@ -30,6 +30,7 @@ function parseArgs(argv) {
     accelerator: 'L4',
     privacy: 'private',
     upload: false,
+    forceUpload: false,
     leadTempo: '1.12',
     skipNormalize: false,
     skipAudioReview: false,
@@ -74,6 +75,9 @@ function parseArgs(argv) {
       case '--upload':
         opts.upload = true;
         break;
+      case '--force-upload':
+        opts.forceUpload = true;
+        break;
       case '--lead-tempo':
         opts.leadTempo = next();
         break;
@@ -90,7 +94,7 @@ function parseArgs(argv) {
     [--out-dir /tmp/tool-survey-out] [--accelerator L4] \\
     [--overview-thumb <img16x9>] [--shorts-thumb <img9x16>] \\
     [--title "<16:9 title>"] [--shorts-title "<9:16 title>"] \\
-    [--upload] [--privacy private] [--skip-normalize] [--skip-audio-review]`);
+    [--upload] [--force-upload] [--privacy private] [--skip-normalize] [--skip-audio-review]`);
         process.exit(0);
         break;
       default:
@@ -164,6 +168,42 @@ function extractQaSheets(overviewMp4, shortsMp4, qaDir) {
     );
   }
   console.log(`[produce] QA contact sheets written to ${qaDir}`);
+}
+
+function verifyQaGate(qaDir) {
+  const checks = [
+    {label: '16:9 Overview', file: path.join(qaDir, 'quality-overview.json')},
+    {label: '9:16 Shorts', file: path.join(qaDir, 'quality-shorts.json')},
+  ];
+  const failures = [];
+  const summary = [];
+  for (const {label, file} of checks) {
+    if (!fs.existsSync(file)) {
+      failures.push(`${label}: missing QA report (${path.basename(file)})`);
+      continue;
+    }
+    let report;
+    try {
+      report = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (err) {
+      failures.push(`${label}: unreadable QA report (${err.message})`);
+      continue;
+    }
+    const status = report?.status || 'UNKNOWN';
+    const glitches = report?.cadence?.cadenceGlitches ?? '?';
+    const color = report?.meta?.color_space ?? 'unknown';
+    summary.push(`${label}=${status} (color=${color}, glitches=${glitches})`);
+    if (status !== 'PASS') {
+      const errs = Array.isArray(report?.errors) ? report.errors.join('; ') : 'status != PASS';
+      failures.push(`${label}: ${status} (${errs})`);
+    }
+  }
+  if (failures.length > 0) {
+    throw new Error(
+      `QA gate blocked upload:\n  - ${failures.join('\n  - ')}\nPass --force-upload to override.`,
+    );
+  }
+  console.log(`[produce] QA gate PASSED (${summary.join(', ')})`);
 }
 
 function preflight(opts) {
@@ -318,6 +358,11 @@ function main() {
   }
 
   if (opts.upload) {
+    if (!opts.forceUpload) {
+      verifyQaGate(qaDir);
+    } else {
+      console.log('[produce] --force-upload specified; skipping QA gate.');
+    }
     const uploadArgs = [
       'scripts/upload-pair.mjs',
       '--slug',
@@ -340,6 +385,9 @@ function main() {
   } else {
     console.log('\n[produce] Render & QA sheets complete (pass --upload to upload private pair).');
   }
+  console.log(
+    `[produce] ALL_DONE slug=${opts.slug} outDir=${opts.outDir} qaDir=${qaDir} uploaded=${opts.upload}`,
+  );
 }
 
 try {
