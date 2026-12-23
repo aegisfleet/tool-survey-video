@@ -335,6 +335,7 @@ const ShortsDialogueDock: React.FC<{
             <Live2DAvatar
               speakerRole="lead"
               emotion={isLead ? activeLine?.emotion : 'normal'}
+              mangaEmote={isLead ? (activeLine?.mangaEmote ?? 'auto') : 'none'}
               gesture={isLead ? (activeLine?.gesture ?? 'auto') : 'none'}
               isSpeaking={isLead}
               elapsedInLine={localFrame - lineStartFrame}
@@ -364,6 +365,7 @@ const ShortsDialogueDock: React.FC<{
             <Live2DAvatar
               speakerRole="junior"
               emotion={!isLead ? activeLine?.emotion : 'normal'}
+              mangaEmote={!isLead ? (activeLine?.mangaEmote ?? 'auto') : 'none'}
               gesture={!isLead ? (activeLine?.gesture ?? 'auto') : 'none'}
               isSpeaking={!isLead}
               elapsedInLine={localFrame - lineStartFrame}
@@ -1348,6 +1350,8 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               <Live2DAvatar
                 speakerRole="lead"
                 emotion={isPhase2 ? 'sparkle' : 'normal'}
+                mangaEmote={isPhase2 ? 'lightbulb' : 'none'}
+                emotePersist
                 gesture={isPhase2 ? 'auto' : 'none'}
                 expressiveBoost={1.3}
                 isSpeaking={isPhase2}
@@ -1403,6 +1407,8 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
               <Live2DAvatar
                 speakerRole="junior"
                 emotion={!isPhase2 ? 'sad' : 'sparkle'}
+                mangaEmote={!isPhase2 ? 'gloom' : 'none'}
+                emotePersist
                 gesture={!isPhase2 ? 'head_tilt' : 'nod'}
                 expressiveBoost={1.3}
                 isSpeaking={!isPhase2}
@@ -1908,15 +1914,25 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
             {(quickstart.commands ?? []).slice(0, 4).map((cmd, i) => (
               <div
                 key={i}
-                style={{fontSize: 26, color: '#E2E8F0', marginBottom: 10, wordBreak: 'break-all'}}
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  fontSize: 23,
+                  lineHeight: 1.4,
+                  color: '#E2E8F0',
+                  marginBottom: 12,
+                }}
               >
-                <span style={{color: S.accent}}>$ </span>
-                <TypewriterCommand
-                  command={cmd}
-                  startFrame={6 + i * 16}
-                  charsPerFrame={1.6}
-                  fontSize={23}
-                />
+                <span style={{color: S.accent, flexShrink: 0, fontWeight: 700}}>$</span>
+                <div style={{flex: 1, minWidth: 0}}>
+                  <TypewriterCommand
+                    command={cmd}
+                    startFrame={6 + i * 16}
+                    charsPerFrame={1.6}
+                    fontSize={23}
+                  />
+                </div>
               </div>
             ))}
           </>

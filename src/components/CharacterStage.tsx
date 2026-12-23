@@ -127,6 +127,7 @@ export const CharacterStage: React.FC<{
             <Live2DAvatar
               speakerRole="lead"
               emotion={speaking === 'lead' ? activeLine?.emotion : 'normal'}
+              mangaEmote={speaking === 'lead' ? (activeLine?.mangaEmote ?? 'auto') : 'none'}
               gesture={speaking === 'lead' ? (activeLine?.gesture ?? 'auto') : 'none'}
               isSpeaking={speaking === 'lead'}
               elapsedInLine={elapsedInLine}
@@ -162,6 +163,7 @@ export const CharacterStage: React.FC<{
             <Live2DAvatar
               speakerRole="junior"
               emotion={speaking === 'junior' ? activeLine?.emotion : 'normal'}
+              mangaEmote={speaking === 'junior' ? (activeLine?.mangaEmote ?? 'auto') : 'none'}
               gesture={speaking === 'junior' ? (activeLine?.gesture ?? 'auto') : 'none'}
               isSpeaking={speaking === 'junior'}
               elapsedInLine={elapsedInLine}

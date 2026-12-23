@@ -232,21 +232,31 @@ export const TypewriterCommand: React.FC<{
   const done = visibleCount >= command.length;
   const cursorVisible = !done || Math.floor(frame / 10) % 2 === 0;
 
+  const checkSize = Math.max(14, Math.round(fontSize * 0.68));
   return (
     <span
       style={{
         position: 'relative',
-        display: 'inline-block',
+        display: 'block',
+        width: '100%',
         fontSize,
-        maxWidth: '100%',
+        lineHeight: 1.4,
         overflowWrap: 'anywhere',
         wordBreak: 'break-word',
       }}
     >
-      {/* Invisible full-text ghost reserves final wrapped height from frame 0 (prevents mid-scene reflow) */}
+      {/* Invisible full-text ghost reserves final wrapped height including CheckIcon from frame 0 */}
       <span aria-hidden style={{visibility: 'hidden'}}>
         {command}
-        <span style={{display: 'inline-block', width: Math.round(fontSize * 0.9)}} />
+        <span
+          style={{
+            display: 'inline-block',
+            marginLeft: 6,
+            width: checkSize + 4,
+            height: checkSize,
+            verticalAlign: 'middle',
+          }}
+        />
       </span>
       <span style={{position: 'absolute', inset: 0}}>
         <span>{command.slice(0, visibleCount)}</span>

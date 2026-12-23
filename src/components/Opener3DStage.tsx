@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
+import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type {ToolVideoProps} from '../types';
 
@@ -143,6 +144,7 @@ function createOpener3DEngine(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const glCommitProbe = new Uint8Array(4);
 
   const scene = new THREE.Scene();
   const bgNg = new THREE.Color(0x09040a);
@@ -227,9 +229,9 @@ function createOpener3DEngine(
       void main() {
         vec3 p = position * 1.55 + vec3(uTime * 0.28, -uTime * 0.19, uTime * 0.16);
         float n = fbm(p);
-        float ridge = 1.0 - abs(n * 2.0 - 1.0);
+        float ridge = clamp(1.0 - abs(n * 2.0 - 1.0), 0.0, 1.0);
         float amp = 0.13 + uCharge * 0.09;
-        float disp = (n - 0.5) * amp + pow(ridge, 3.0) * 0.055;
+        float disp = (n - 0.5) * amp + (ridge * ridge * ridge) * 0.055;
         vDisp = ridge;
         vec3 newPos = position + normal * disp;
         vec4 mvPos = modelViewMatrix * vec4(newPos, 1.0);
@@ -254,7 +256,7 @@ function createOpener3DEngine(
       void main() {
         vec3 N = normalize(vNormal);
         vec3 V = normalize(vViewPos);
-        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+        float fresnel = pow(clamp(1.0 - clamp(dot(N, V), 0.0, 1.0), 1e-4, 1.0), 2.8);
 
         vec3 obsidian = mix(vec3(0.05, 0.012, 0.024), vec3(0.015, 0.028, 0.062), uPhaseMix);
         float vein = smoothstep(0.66, 0.96, vDisp);
@@ -269,7 +271,7 @@ function createOpener3DEngine(
         col += uAccent * smoothstep(0.86, 0.99, vDisp) * (0.9 + uCharge * 1.2);
         col += mix(activeVein, vec3(1.0, 0.97, 0.92), 0.35 + uCharge * 0.45) * fresnel * (1.55 + uCharge * 1.1);
 
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(12.0)), 1.0);
       }
     `,
   });
@@ -280,9 +282,9 @@ function createOpener3DEngine(
   const knotMat = new THREE.MeshPhysicalMaterial({
     color: 0x0e1d36,
     metalness: 0.94,
-    roughness: 0.12,
+    roughness: 0.18,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
+    clearcoatRoughness: 0.12,
     iridescence: 0.85,
     iridescenceIOR: 1.42,
     emissive: new THREE.Color(0x4c0519),
@@ -338,14 +340,15 @@ function createOpener3DEngine(
       void main() {
         vec3 N = normalize(vNormal);
         vec3 V = normalize(vViewPos);
-        float ndotv = max(dot(N, V), 0.0);
-        float rim = pow(1.0 - ndotv, 3.5);
-        float spec = pow(max(dot(reflect(-normalize(vec3(0.4, 0.8, 0.5)), N), V), 0.0), 46.0);
+        float ndotv = clamp(dot(N, V), 0.0, 1.0);
+        float rim = pow(max(1.0 - ndotv, 1e-4), 3.5);
+        float specBase = clamp(dot(reflect(-normalize(vec3(0.4, 0.8, 0.5)), N), V), 0.0, 1.0);
+        float spec = specBase > 1e-4 ? pow(specBase, 46.0) : 0.0;
         vec3 ngCol = vec3(0.98, 0.36, 0.48);
         vec3 okCol = mix(uPrimary, uSecondary, 0.5 + 0.5 * N.y);
         vec3 col = mix(ngCol, okCol, uPhaseMix) * rim * (0.88 + uCharge * 0.7) + vec3(0.95, 0.98, 1.0) * spec * 0.72;
         float alpha = clamp(rim * 0.60 + spec * 0.52, 0.0, 0.8);
-        gl_FragColor = vec4(col, alpha);
+        gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(12.0)), alpha);
       }
     `,
   });
@@ -534,7 +537,8 @@ function createOpener3DEngine(
 
         float radialFade = exp(-dist * 0.088);
         float radar = smoothstep(0.04, 0.0, abs(fract(dist * 0.22) - 0.5)) * 0.14;
-        float wave = exp(-pow((dist - uWaveRadius) * 4.5, 2.0)) * uWaveAlpha;
+        float dWave = (dist - uWaveRadius) * 4.5;
+        float wave = exp(-(dWave * dWave)) * uWaveAlpha;
         float underGlow = exp(-dist * dist * 0.14) * 0.22;
 
         vec3 ngGrid = vec3(0.95, 0.30, 0.44);
@@ -591,9 +595,33 @@ function createOpener3DEngine(
   }
   scene.add(shards);
 
-  // Post-processing: restrained commercial UnrealBloom + OutputPass
+  // Post-processing: sanitize HDR buffer against NaN/Inf before UnrealBloomPass
+  // (a single NaN/Inf pixel in HalfFloat bloom downsampling expands into a huge black rectangle)
+  const sanitizeHdrPass = new ShaderPass({
+    uniforms: {tDiffuse: {value: null}},
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      varying vec2 vUv;
+      void main() {
+        vec4 c = texture2D(tDiffuse, vUv);
+        vec3 rgb = c.rgb;
+        rgb.r = (rgb.r >= 0.0 && rgb.r <= 12.0) ? rgb.r : (rgb.r > 12.0 ? 12.0 : 0.0);
+        rgb.g = (rgb.g >= 0.0 && rgb.g <= 12.0) ? rgb.g : (rgb.g > 12.0 ? 12.0 : 0.0);
+        rgb.b = (rgb.b >= 0.0 && rgb.b <= 12.0) ? rgb.b : (rgb.b > 12.0 ? 12.0 : 0.0);
+        gl_FragColor = vec4(rgb, clamp(c.a, 0.0, 1.0));
+      }
+    `,
+  });
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(sanitizeHdrPass);
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.42, 0.34, 0.76);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
@@ -750,6 +778,10 @@ function createOpener3DEngine(
 
     bloomPass.strength = 0.4 + charge * 0.35;
     composer.render();
+    // Force synchronous GPU completion so Remotion concurrency=12 screenshots never sample a mid-swap black frame
+    const gl = renderer.getContext();
+    gl.finish();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, glCommitProbe);
   };
 
   const dispose = () => {
@@ -809,7 +841,12 @@ export const Opener3DStage: React.FC<Opener3DStageProps> = ({
   }
 
   return (
-    <AbsoluteFill style={{pointerEvents: 'none'}}>
+    <AbsoluteFill
+      style={{
+        pointerEvents: 'none',
+        background: 'radial-gradient(ellipse at 52% 46%, #0c1c36 0%, #060d1c 62%, #03060f 100%)',
+      }}
+    >
       <canvas
         ref={canvasRef}
         width={width}

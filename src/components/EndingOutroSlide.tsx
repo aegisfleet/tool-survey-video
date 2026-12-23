@@ -94,6 +94,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
       >
         <Live2DAvatar
           speakerRole="lead"
+          mangaEmote="none"
           emotion="playful"
           gesture="nod"
           isSpeaking={false}
@@ -119,6 +120,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
       >
         <Live2DAvatar
           speakerRole="junior"
+          mangaEmote="none"
           emotion="sparkle"
           gesture="wave"
           isSpeaking={false}
