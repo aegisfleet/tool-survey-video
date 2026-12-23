@@ -70,6 +70,7 @@ function parseArgs(argv) {
     noMerge: false,
     overviewId: '',
     shortsId: '',
+    manifest: '',
     help: false,
   };
 
@@ -156,6 +157,9 @@ function parseArgs(argv) {
       case '--shorts-id':
         args.shortsId = next();
         break;
+      case '--manifest':
+        args.manifest = next();
+        break;
       case '--help':
       case '-h':
         args.help = true;
@@ -181,11 +185,11 @@ function printUsage() {
 
   # Sync both published videos to their official playlists in one invocation
   node scripts/upload-pair.mjs \\
-    --sync-playlists [--overview-id <videoId>] [--shorts-id <videoId>] [--channel-id <id>]
+    --sync-playlists [--manifest <upload-result.json>] [--overview-id <videoId>] [--shorts-id <videoId>] [--channel-id <id>]
 
   # Full post-publish: playlist sync + tool-survey-report PR + CI-gated auto-merge
   node scripts/upload-pair.mjs \\
-    --post-publish --slug <slug> [--overview-id <videoId>] [--shorts-id <videoId>] \\
+    --post-publish [--manifest <upload-result.json>] [--slug <slug>] [--overview-id <videoId>] [--shorts-id <videoId>] \\
     [--report-repo aegisfleet/tool-survey-report] [--report-repo-dir <dir>] [--no-merge] [--channel-id <id>] [--dry-run]`);
 }
 
@@ -712,11 +716,37 @@ async function runPairUpload(args) {
   }
 }
 
+function hydrateFromManifest(args) {
+  if (!args.manifest) {
+    return;
+  }
+  const manifestPath = path.resolve(args.manifest);
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`Upload manifest not found: ${manifestPath}`);
+  }
+  const data = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  if (!args.slug && data.slug) {
+    args.slug = data.slug;
+  }
+  if (!args.overviewId && data.overview?.videoId) {
+    args.overviewId = data.overview.videoId;
+  }
+  if (!args.shortsId && data.shorts?.videoId) {
+    args.shortsId = data.shorts.videoId;
+  }
+  console.log(
+    `[upload-pair] Loaded manifest ${path.basename(manifestPath)} (slug=${args.slug || '-'}, overviewId=${args.overviewId || '-'}, shortsId=${args.shortsId || '-'})`,
+  );
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     printUsage();
     return;
+  }
+  if (args.postPublish || args.syncPlaylists) {
+    hydrateFromManifest(args);
   }
   if (args.postPublish) {
     await runPostPublish(args);

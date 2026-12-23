@@ -70,7 +70,9 @@
 
 - コード変更時は `npm run lint`（Biome）および `npm run typecheck` の通過を確認し、PR 経由（squash merge）で `main` に反映すること。CI がすべて通過した PR は `npm run pr:merge -- --create --title "..." --body "..."`（または `--pr <番号>`）で CI 通過監視＋自動 squash merge まで 1 コマンドで完了してよい。
 - YouTube チャンネル ID、OAuth クライアントシークレット、リフレッシュトークンは絶対にリポジトリや PR・チャット履歴へコミット／出力しないこと（公開ハンドル `https://youtube.com/@pochitools` は可。チャンネル ID は `--channel-id` または `YOUTUBE_CHANNEL_ID` で実行時のみ渡す）。
-- YouTube へのアップロードは既定の `--privacy private` のまま行い、ユーザーが YouTube Studio で確認したうえで公開する運用とする。承認回数を最小化するため、音声ノーマライズ・props 検証・Colab L4 一括レンダリング・QA コンタクトシート抽出・16:9／9:16 両サムネイル JPEG 変換・非公開一括アップロードまでは 1 コマンド `npm run produce`（`scripts/produce-video.mjs`）に統合して実行し（個別アップロード時は `npm run upload:pair` に必ず `--overview-thumbnail` と `--shorts-thumbnail` の両方を渡す）、動画公開後の再生リスト同期＋`tool-survey-report` への動画リンク PR 作成・CI 通過後自動マージには `npm run upload:pair -- --post-publish --slug <slug> --overview-id <id> --shorts-id <id>` を標準使用する。
+- YouTube へのアップロードは既定の `--privacy private` のまま行い、ユーザーが YouTube Studio で確認したうえで公開する運用とする。承認回数を最小化するため、音声ノーマライズ・props 検証・Colab L4 一括レンダリング・QA コンタクトシート抽出・動画品質自動 QA ゲート（`quality-overview.json` / `quality-shorts.json` とも `PASS` 必須）・16:9／9:16 両サムネイル JPEG 変換・非公開一括アップロードまでは 1 コマンド `npm run produce -- ... --upload --privacy private`（`scripts/produce-video.mjs`）に統合して実行する。
+  - **単一承認バックグラウンド監視パターン**: Colab レンダリングは 15〜20 分かかるため、`nohup npm run produce -- --slug <slug> --props <props.json> --overview-thumb <16x9> --shorts-thumb <9x16> --title "..." --shorts-title "..." --upload --privacy private > /tmp/produce-<slug>.log 2>&1 &` のようにログファイルへ切り離して 1 回で起動し、完了監視（`[produce] ALL_DONE`）および Colab ランタイム削除確認はローカルの `/tmp/produce-<slug>.log` 閲覧のみで完結させる（待機中に `colab_mcp.py runtimes` を繰り返し実行しない）。なお自動 QA 通過後に上がる動画は `private` であり、公開前には必ず抽出済みの `qa_overview.jpg` / `qa_shorts.jpg` を目視検品する。
+  - 個別アップロード時は `npm run upload:pair` に必ず `--overview-thumbnail` と `--shorts-thumbnail` の両方を渡し、動画公開後の再生リスト同期＋`tool-survey-report` への動画リンク PR 作成・CI 通過後自動マージには `npm run upload:pair -- --post-publish --manifest <outDir>/<slug>-upload-result.json`（または `--slug <slug> --overview-id <id> --shorts-id <id>`）を標準使用する。
 - **再生リスト追加のタイミング（公開後・レポート反映とセット）**: 削除済み・非公開の空枠が再生リストに残るのを防ぐため、非公開アップロード時には再生リストへ追加せず、**YouTube Studio で公開した後、`tool-survey-report` の `_reports/<slug>.md` へ動画リンクを反映するタイミングで** `node scripts/upload-youtube.mjs --add-to-playlist <videoId>`（Shorts は `--shorts` 付与）を実行して公開再生リストへ追加する。これによりレポート反映 PR のマージ時の Pages ビルドでホーム画面の「新着解説動画」にも即座に反映される。
 
 ## 5. 3D モーション部品の段階的導入・自発的クオリティ向上ルール（必須）
@@ -110,3 +112,7 @@
   - **サムネイル参照画像のステージング手順**: 過去ターンの `watermarked_img_*` 参照 ID が失効している場合や `artifacts/file_generation/...` 配下がツール側で弾かれる場合は、直近の公開済み黄色サンバーストサムネイルをワークスペース直下（例: `ref_thumb_16x9.jpg` / `ref_thumb_9x16.jpg`）へコピーして `file://` URI で参照することで、一発でブランド統一デザインを生成できる。
   - **Rec.709 明示タグ付けの定着（PR #120）**: `scripts/render-colab.py` の `--color-space=bt709` 指定により、`review-video-quality.py` で `color_space` / `color_transfer` / `color_primaries` すべて `bt709`・PTS コマ落ち 0 件を本編・ショート両方で確認できた。
   - **TTS カタカナ統一の初回一発通過**: `トークンエコノマイザー`・`コパイロット シーエルアイ`・`エムシーピー`・`スイーベンチ`・`アールティーケー` を最初からカタカナ表記で生成したことで、読み揺れによる差し替え再レンダリングが 0 回となった。
+
+- **Shift-left lessons (2026-12-23 `sourcery` retrospective)**:
+  - **単一承認バックグラウンド実行 & QA ゲート付き非公開アップロード**: `npm run produce` が 10 分超でコマンドタイムアウトした後に `colab_mcp.py runtimes` で状態ポーリングすると追加承認が発生するため、`nohup ... > /tmp/produce-<slug>.log 2>&1 &` で起動しログ閲覧のみで進捗・ランタイム削除・`[produce] ALL_DONE` を確認する運用へ統一。`scripts/produce-video.mjs` に `quality-overview.json` / `quality-shorts.json` の `PASS` を検証する QA ゲート（`--force-upload` で上書き可）を追加し、`--upload --privacy private` を安全に一気通貫実行できるようにした。
+  - **`--post-publish --manifest` 対応**: `scripts/upload-pair.mjs` が自身の出力 `<slug>-upload-result.json` から `slug` / `overviewId` / `shortsId` を自動読み込みできるようにし、公開後同期コマンドの引数指定ミスを防止。
