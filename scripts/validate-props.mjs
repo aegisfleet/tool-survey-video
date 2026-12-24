@@ -165,8 +165,13 @@ export function validateProps(props) {
   ) {
     errors.push('scenes.features.architectureNote is required and must be a non-empty string.');
   }
-  if (typeof scenes.closing?.title !== 'string' || scenes.closing.title.trim().length === 0) {
-    errors.push('scenes.closing.title is required and must be a non-empty string.');
+  for (const titledScene of ['problem', 'features', 'quickstart', 'evaluation', 'closing']) {
+    if (
+      typeof scenes[titledScene]?.title !== 'string' ||
+      scenes[titledScene].title.trim().length === 0
+    ) {
+      errors.push(`scenes.${titledScene}.title is required and must be a non-empty string.`);
+    }
   }
 
   // Features items check

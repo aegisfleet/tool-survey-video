@@ -1681,13 +1681,65 @@ export const AnimatedArchitectureDiagram: React.FC<{
   const layers = spec.layers.slice(0, 5);
   const step = spec.stepsByLine?.[activeLineIndex] ?? null;
 
-  const hasNodeFilter = Boolean(step?.nodes && step.nodes.length > 0);
+  const hasNodeFilter = Boolean(
+    (step?.nodes && step.nodes.length > 0) || (step?.focusNodes && step.focusNodes.length > 0),
+  );
   const hasEdgeFilter = Boolean(step?.edges && step.edges.length > 0);
-  const isNodeActive = (id: string) => (!hasNodeFilter ? true : Boolean(step?.nodes?.includes(id)));
+
+  // 3-tier visual hierarchy:
+  // 1) focusSet: primary node(s) currently being explained (spotlight + "▶ 解説中" badge)
+  // 2) contextSet: supporting/input nodes in this step
+  // 3) visitedSet: nodes explained in earlier steps (kept legible as context)
+  const visitedSet = new Set<string>();
+  if (spec.stepsByLine && activeLineIndex > 0) {
+    for (let i = 0; i < Math.min(activeLineIndex, spec.stepsByLine.length); i++) {
+      for (const nid of spec.stepsByLine[i]?.nodes ?? []) visitedSet.add(nid);
+      for (const nid of spec.stepsByLine[i]?.focusNodes ?? []) visitedSet.add(nid);
+    }
+  }
+  const prevStepNodes = new Set<string>(
+    activeLineIndex > 0
+      ? [
+          ...(spec.stepsByLine?.[activeLineIndex - 1]?.nodes ?? []),
+          ...(spec.stepsByLine?.[activeLineIndex - 1]?.focusNodes ?? []),
+        ]
+      : [],
+  );
+
+  const focusSet = new Set<string>();
+  const contextSet = new Set<string>();
+  if (step?.focusNodes && step.focusNodes.length > 0) {
+    for (const nid of step.focusNodes) focusSet.add(nid);
+    for (const nid of step.nodes ?? []) {
+      if (!focusSet.has(nid)) contextSet.add(nid);
+    }
+  } else if (step?.nodes && step.nodes.length > 0) {
+    if (step.nodes.length === 1) {
+      focusSet.add(step.nodes[0]);
+    } else {
+      const newlyAdded = step.nodes.filter((nid) => !prevStepNodes.has(nid));
+      const primaryIds = newlyAdded.length > 0 ? newlyAdded : [step.nodes[step.nodes.length - 1]];
+      for (const nid of primaryIds) focusSet.add(nid);
+      for (const nid of step.nodes) {
+        if (!focusSet.has(nid)) contextSet.add(nid);
+      }
+    }
+  }
+
+  const activeSet = new Set<string>([...focusSet, ...contextSet]);
+  const isNodeFocused = (id: string) => hasNodeFilter && focusSet.has(id);
+  const isNodeContext = (id: string) => (!hasNodeFilter ? true : contextSet.has(id));
+  const isNodeVisited = (id: string) => hasNodeFilter && !activeSet.has(id) && visitedSet.has(id);
   const isEdgeActive = (edgeId: string, from: string, to: string) => {
-    if (!hasEdgeFilter) return true;
-    return Boolean(step?.edges?.includes(edgeId) || step?.edges?.includes(`${from}->${to}`));
+    if (hasEdgeFilter) {
+      return Boolean(step?.edges?.includes(edgeId) || step?.edges?.includes(`${from}->${to}`));
+    }
+    if (!hasNodeFilter) return true;
+    if (activeSet.has(from) && activeSet.has(to)) return true;
+    if (focusSet.has(to) && (activeSet.has(from) || visitedSet.has(from))) return true;
+    return false;
   };
+  const stepCallout = step?.callout ?? step?.label ?? '';
 
   // Layout geometry
   const headerH = compact ? 50 : 42;
@@ -1707,10 +1759,12 @@ export const AnimatedArchitectureDiagram: React.FC<{
   const minRowH = compact ? 94 : layers.length >= 5 ? 56 : layers.length >= 4 ? 64 : 74;
   const rowH = Math.max(minRowH, Math.floor(usableH / Math.max(1, layers.length)));
 
-  const leftChannelW = compact ? 26 : 36;
-  const layerLabelW = compact ? 0 : 186;
-  const nodeAreaX = padX + (hasGroupBox ? 16 : 0) + leftChannelW + layerLabelW;
-  const nodeAreaRight = W - padX - (hasGroupBox ? 16 : 0) - 10;
+  const leftChannelW = compact ? 22 : 30;
+  const rightChannelW = compact ? 22 : 32;
+  const layerLabelW = compact ? 0 : 178;
+  const layerLabelX = padX + (hasGroupBox ? 14 : 0);
+  const nodeAreaX = layerLabelX + layerLabelW + leftChannelW;
+  const nodeAreaRight = W - padX - (hasGroupBox ? 16 : 0) - rightChannelW;
   const nodeAreaW = nodeAreaRight - nodeAreaX;
 
   const layerYs: number[] = [];
@@ -1731,7 +1785,7 @@ export const AnimatedArchitectureDiagram: React.FC<{
   layers.forEach((layer, li) => {
     const y = layerYs[li];
     const totalSpan = layer.nodes.reduce((sum, n) => sum + (n.span ?? 1), 0);
-    const nodeGap = compact ? 26 : 56;
+    const nodeGap = compact ? 30 : 76;
     const availW = nodeAreaW - nodeGap * Math.max(0, layer.nodes.length - 1);
     let nx = nodeAreaX;
     const cardTopOffset = compact ? 20 : 0;
@@ -1786,11 +1840,17 @@ export const AnimatedArchitectureDiagram: React.FC<{
   // Optional subtle pan/zoom toward active highlighted nodes
   let bodyTransform: string | undefined;
   const enableZoom = spec.zoomToActive !== false;
-  if (enableZoom && hasNodeFilter && step?.nodes && step.nodes.length < nodeBoxes.size) {
+  const zoomTargets = focusSet.size > 0 ? [...focusSet] : (step?.nodes ?? []);
+  if (
+    enableZoom &&
+    hasNodeFilter &&
+    zoomTargets.length > 0 &&
+    zoomTargets.length < nodeBoxes.size
+  ) {
     let sumX = 0;
     let sumY = 0;
     let count = 0;
-    for (const nid of step.nodes) {
+    for (const nid of zoomTargets) {
       const b = nodeBoxes.get(nid);
       if (b) {
         sumX += b.x + b.w / 2;
@@ -1879,28 +1939,33 @@ export const AnimatedArchitectureDiagram: React.FC<{
           </text>
         ) : null}
 
-        {step?.callout ? (
+        {stepCallout ? (
           <g opacity={calloutPop} transform={`translate(${W - padX}, ${compact ? 10 : 8})`}>
             <rect
-              x={-Math.min(compact ? 430 : 580, step.callout.length * (compact ? 16 : 17) + 34)}
+              x={
+                -Math.min(compact ? 430 : 580, (stepCallout.length + 2) * (compact ? 16 : 17) + 38)
+              }
               y="0"
-              width={Math.min(compact ? 430 : 580, step.callout.length * (compact ? 16 : 17) + 34)}
+              width={Math.min(
+                compact ? 430 : 580,
+                (stepCallout.length + 2) * (compact ? 16 : 17) + 38,
+              )}
               height={compact ? 30 : 28}
               rx="14"
-              fill="rgba(245, 158, 11, 0.18)"
-              stroke="rgba(251, 191, 36, 0.85)"
-              strokeWidth="1.5"
+              fill="rgba(245, 158, 11, 0.22)"
+              stroke="rgba(251, 191, 36, 0.92)"
+              strokeWidth="1.6"
             />
             <text
               x={-16}
               y={compact ? 20 : 19}
               textAnchor="end"
-              fill="#FDE68A"
+              fill="#FEF08A"
               fontFamily={THEME.fontFamily}
               fontSize={compact ? 15 : 16}
               fontWeight={800}
             >
-              {step.callout}
+              {`▶ ${stepCallout}`}
             </text>
           </g>
         ) : null}
@@ -1967,18 +2032,18 @@ export const AnimatedArchitectureDiagram: React.FC<{
             return (
               <g key={layer.id}>
                 <rect
-                  x={padX + (hasGroupBox ? 14 : 0) + leftChannelW}
+                  x={layerLabelX}
                   y={y}
-                  width={layerLabelW - 14}
+                  width={layerLabelW - 10}
                   height={rowH}
                   rx="12"
-                  fill="rgba(22, 27, 39, 0.78)"
+                  fill="rgba(22, 27, 39, 0.82)"
                   stroke={pal.border}
                   strokeWidth="1.2"
-                  opacity={0.92}
+                  opacity={0.94}
                 />
                 <text
-                  x={padX + (hasGroupBox ? 14 : 0) + leftChannelW + (layerLabelW - 14) / 2}
+                  x={layerLabelX + (layerLabelW - 10) / 2}
                   y={y + rowH / 2 + 6}
                   textAnchor="middle"
                   fill={pal.icon}
@@ -2026,7 +2091,7 @@ export const AnimatedArchitectureDiagram: React.FC<{
                 const x2 = leftToRight ? toBox.x : toBox.x + toBox.w;
                 const y = fromBox.y + fromBox.h / 2;
                 d = `M ${x1} ${y} L ${x2} ${y}`;
-                labelPos = [(x1 + x2) / 2, y - 20];
+                labelPos = [(x1 + x2) / 2, y - 24];
                 packetPos = polylinePoint(
                   [
                     [x1, y],
@@ -2042,20 +2107,40 @@ export const AnimatedArchitectureDiagram: React.FC<{
                   reversePhase,
                 );
               } else if (layerDelta > 1) {
-                // Skip-layer routing along dedicated left channel so it never crosses middle nodes
-                const chX = padX + (hasGroupBox ? 10 : 4) + 12 + (ei % 2) * 8;
-                const y1 = fromBox.y + fromBox.h / 2;
-                const y2 = toBox.y + toBox.h / 2;
-                const pts: Array<[number, number]> = [
-                  [fromBox.x, y1],
-                  [chX, y1],
-                  [chX, y2],
-                  [toBox.x, y2],
-                ];
-                d = `M ${pts[0][0]} ${pts[0][1]} L ${pts[1][0]} ${pts[1][1]} L ${pts[2][0]} ${pts[2][1]} L ${pts[3][0]} ${pts[3][1]}`;
-                labelPos = [chX + 76, (y1 + y2) / 2];
-                packetPos = polylinePoint(pts, packetPhase);
-                reversePos = polylinePoint(pts, reversePhase);
+                // Collision-free skip-layer routing: route via outer right channel (for right-side nodes)
+                // or the clean gutter between layer labels and nodes (never crossing layer label boxes!)
+                const fromRightHalf = fromBox.x + fromBox.w / 2 >= nodeAreaX + nodeAreaW * 0.5;
+                if (fromRightHalf) {
+                  const rChX = nodeAreaRight + 10 + (ei % 2) * 7;
+                  const y1 = fromBox.y + fromBox.h / 2;
+                  const gapMidY = toBox.y - gapY / 2;
+                  const targetX = toBox.x + toBox.w * 0.72;
+                  const pts: Array<[number, number]> = [
+                    [fromBox.x + fromBox.w, y1],
+                    [rChX, y1],
+                    [rChX, gapMidY],
+                    [targetX, gapMidY],
+                    [targetX, toBox.y],
+                  ];
+                  d = pts.map((pt, pi) => `${pi === 0 ? 'M' : 'L'} ${pt[0]} ${pt[1]}`).join(' ');
+                  labelPos = [Math.min(rChX - 58, (rChX + targetX) / 2), gapMidY];
+                  packetPos = polylinePoint(pts, packetPhase);
+                  reversePos = polylinePoint(pts, reversePhase);
+                } else {
+                  const lChX = nodeAreaX - 12 - (ei % 2) * 6;
+                  const y1 = fromBox.y + fromBox.h / 2;
+                  const y2 = toBox.y + toBox.h / 2;
+                  const pts: Array<[number, number]> = [
+                    [fromBox.x, y1],
+                    [lChX, y1],
+                    [lChX, y2],
+                    [toBox.x, y2],
+                  ];
+                  d = pts.map((pt, pi) => `${pi === 0 ? 'M' : 'L'} ${pt[0]} ${pt[1]}`).join(' ');
+                  labelPos = [lChX + 54, toBox.y - gapY / 2];
+                  packetPos = polylinePoint(pts, packetPhase);
+                  reversePos = polylinePoint(pts, reversePhase);
+                }
               } else {
                 // Adjacent layer vertical/curved connector with port spread
                 const outIdx = outSeen.get(edge.from) ?? 0;
@@ -2084,7 +2169,7 @@ export const AnimatedArchitectureDiagram: React.FC<{
               }
 
               return (
-                <g key={edgeKey} opacity={active ? 1 : 0.22}>
+                <g key={edgeKey} opacity={active ? 1 : 0.16}>
                   {/* Outer glow stroke on active edges */}
                   {active ? (
                     <path
@@ -2147,34 +2232,68 @@ export const AnimatedArchitectureDiagram: React.FC<{
                     const box = nodeBoxes.get(node.id);
                     if (!box) return null;
                     const pal = TONE_PALETTE[box.tone];
-                    const active = isNodeActive(node.id);
+                    const focused = isNodeFocused(node.id);
+                    const contextActive = isNodeContext(node.id);
+                    const visited = isNodeVisited(node.id);
                     const enter = spring({
                       frame: Math.max(0, frame - (startFrame + li * 4 + ni * 2)),
                       fps,
                       config: {damping: 16, stiffness: 220},
                       durationInFrames: 14,
                     });
+                    const targetOpacity = focused ? 1 : contextActive ? 0.8 : visited ? 0.58 : 0.42;
+                    const focusPulse = focused
+                      ? 0.5 +
+                        0.5 * Math.sin(((frame - startFrame) / Math.max(1, fps)) * Math.PI * 2.4)
+                      : 0;
                     const iconBoxSize = compact ? 38 : 42;
                     const iconX = box.x + 12;
                     const iconY = box.y + (box.h - iconBoxSize) / 2;
                     const textX = iconX + iconBoxSize + 12;
+                    const badgeW = compact ? 74 : 84;
+                    const badgeH = compact ? 22 : 24;
+                    const badgeX = box.x + box.w - badgeW - 12;
+                    const badgeY = box.y + 10;
 
                     return (
                       <g
                         key={node.id}
-                        opacity={interpolate(enter, [0, 1], [0, active ? 1 : 0.34])}
+                        opacity={interpolate(enter, [0, 1], [0, targetOpacity])}
                         transform={`translate(0, ${interpolate(enter, [0, 1], [10, 0])})`}
                       >
-                        {active ? (
+                        {focused ? (
+                          <>
+                            <rect
+                              x={box.x - 4}
+                              y={box.y - 4}
+                              width={box.w + 8}
+                              height={box.h + 8}
+                              rx="17"
+                              fill="none"
+                              stroke={pal.glow}
+                              strokeWidth={6 + focusPulse * 3}
+                            />
+                            <rect
+                              x={box.x - 1}
+                              y={box.y - 1}
+                              width={box.w + 2}
+                              height={box.h + 2}
+                              rx="14"
+                              fill={pal.bg}
+                              opacity={0.42 + focusPulse * 0.14}
+                            />
+                          </>
+                        ) : contextActive ? (
                           <rect
-                            x={box.x - 2}
-                            y={box.y - 2}
-                            width={box.w + 4}
-                            height={box.h + 4}
-                            rx="15"
+                            x={box.x - 1.5}
+                            y={box.y - 1.5}
+                            width={box.w + 3}
+                            height={box.h + 3}
+                            rx="14.5"
                             fill="none"
                             stroke={pal.glow}
-                            strokeWidth="5"
+                            strokeWidth="3"
+                            opacity={0.55}
                           />
                         ) : null}
                         <rect
@@ -2183,10 +2302,41 @@ export const AnimatedArchitectureDiagram: React.FC<{
                           width={box.w}
                           height={box.h}
                           rx="13"
-                          fill={active ? '#161C29' : '#0E121B'}
-                          stroke={active ? pal.icon : THEME.border}
-                          strokeWidth={active ? 2 : 1.2}
+                          fill={focused ? '#1A2438' : contextActive ? '#151B29' : '#0E121B'}
+                          stroke={
+                            focused
+                              ? pal.icon
+                              : contextActive
+                                ? pal.border
+                                : visited
+                                  ? pal.border
+                                  : THEME.border
+                          }
+                          strokeWidth={focused ? 3 : contextActive ? 1.8 : 1.2}
                         />
+                        {focused ? (
+                          <g>
+                            <rect
+                              x={badgeX}
+                              y={badgeY}
+                              width={badgeW}
+                              height={badgeH}
+                              rx={badgeH / 2}
+                              fill={pal.icon}
+                            />
+                            <text
+                              x={badgeX + badgeW / 2}
+                              y={badgeY + badgeH / 2 + 4.5}
+                              textAnchor="middle"
+                              fill="#090D16"
+                              fontFamily={THEME.fontFamily}
+                              fontSize={compact ? 11.5 : 12.5}
+                              fontWeight={900}
+                            >
+                              ▶ 解説中
+                            </text>
+                          </g>
+                        ) : null}
                         {/* Icon chip */}
                         <rect
                           x={iconX}
@@ -2247,7 +2397,7 @@ export const AnimatedArchitectureDiagram: React.FC<{
                 {edgeLabelPills.map((pill) => (
                   <g
                     key={`pill-${pill.key}`}
-                    opacity={pill.active ? 1 : 0.35}
+                    opacity={pill.active ? 1 : 0.24}
                     transform={`translate(${pill.x}, ${pill.y})`}
                   >
                     <rect

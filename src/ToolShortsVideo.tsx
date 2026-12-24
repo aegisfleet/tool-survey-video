@@ -1498,7 +1498,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
   );
 };
 
-const shortsHeadingSize = (text: string, base = 44): number => {
+const shortsHeadingSize = (text = '', base = 44): number => {
   const len = [...text].length;
   if (len >= 22) return Math.max(30, base - 10);
   if (len >= 17) return Math.max(34, base - 6);
