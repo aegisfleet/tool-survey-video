@@ -300,10 +300,17 @@ export const inferLineSe = (
 
 const DEFAULT_SE_FILES: Partial<Record<SeKind, string>> = {
   whoosh: 'media/se/whoosh.mp3',
+  swoosh: 'media/se/swoosh.mp3',
+  riser: 'media/se/riser.mp3',
   chime: 'media/se/chime.mp3',
+  shimmer: 'media/se/shimmer.mp3',
   impact: 'media/se/impact.mp3',
   outro: 'media/se/outro.mp3',
+  resolve: 'media/se/resolve.mp3',
   pop: 'media/se/pop.mp3',
+  tick: 'media/se/tick.mp3',
+  type: 'media/se/type.mp3',
+  pageFlip: 'media/se/pageFlip.mp3',
   sparkle: 'media/se/sparkle.mp3',
   alert: 'media/se/alert.mp3',
 };
