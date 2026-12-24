@@ -21,11 +21,20 @@ const LOOP_START_OFFSET_SEC = 34.0;
 const DEFAULT_LOOP_SEG_SEC = DEFAULT_FIRST_SEG_SEC - LOOP_START_OFFSET_SEC; // 68.0s
 const CROSSFADE_SEC = 4.0;
 
+export type BgmSectionGain = {
+  start: number;
+  end: number;
+  gain: number;
+};
+
+const SECTION_RAMP_FRAMES = 12;
+
 const computeGlobalVolume = (
   frame: number,
   durationInFrames: number,
   volume: number,
   ranges: Array<[number, number]>,
+  sectionGains: BgmSectionGain[] = [],
 ): number => {
   const fadeOutFrames = 45;
   let vol = interpolate(
@@ -34,6 +43,21 @@ const computeGlobalVolume = (
     [0, volume, volume, 0],
     {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
   );
+
+  for (const sg of sectionGains) {
+    if (frame >= sg.start && frame <= sg.end) {
+      let factor = sg.gain;
+      if (frame < sg.start + SECTION_RAMP_FRAMES) {
+        const t = (frame - sg.start) / SECTION_RAMP_FRAMES;
+        factor = 1 + (sg.gain - 1) * t;
+      } else if (frame > sg.end - SECTION_RAMP_FRAMES) {
+        const t = (sg.end - frame) / SECTION_RAMP_FRAMES;
+        factor = 1 + (sg.gain - 1) * Math.max(0, t);
+      }
+      vol *= factor;
+      break;
+    }
+  }
 
   for (const [mStart, mEnd] of ranges) {
     if (frame >= mStart && frame <= mEnd) {
@@ -61,6 +85,7 @@ const BgmSegment: React.FC<{
   totalDurationFrames: number;
   volume: number;
   ranges: Array<[number, number]>;
+  sectionGains: BgmSectionGain[];
   loopStartOffsetSec: number;
 }> = ({
   resolvedSrc,
@@ -72,6 +97,7 @@ const BgmSegment: React.FC<{
   totalDurationFrames,
   volume,
   ranges,
+  sectionGains,
   loopStartOffsetSec,
 }) => {
   const {fps} = useVideoConfig();
@@ -83,7 +109,13 @@ const BgmSegment: React.FC<{
       startFrom={startFrom}
       volume={(localFrame) => {
         const globalFrame = segStartFrame + localFrame;
-        const globalVol = computeGlobalVolume(globalFrame, totalDurationFrames, volume, ranges);
+        const globalVol = computeGlobalVolume(
+          globalFrame,
+          totalDurationFrames,
+          volume,
+          ranges,
+          sectionGains,
+        );
 
         let segGain = 1;
         if (!isFirst && localFrame < crossfadeFrames) {
@@ -111,6 +143,7 @@ export const Bgm: React.FC<{
   volume?: number;
   muteRange?: [number, number];
   muteRanges?: Array<[number, number]>;
+  sectionGains?: BgmSectionGain[];
   loopDurationSec?: number;
   loopStartOffsetSec?: number;
 }> = ({
@@ -118,6 +151,7 @@ export const Bgm: React.FC<{
   volume = 0.14,
   muteRange,
   muteRanges,
+  sectionGains = [],
   loopDurationSec,
   loopStartOffsetSec = LOOP_START_OFFSET_SEC,
 }) => {
@@ -169,6 +203,7 @@ export const Bgm: React.FC<{
             totalDurationFrames={durationInFrames}
             volume={volume}
             ranges={ranges}
+            sectionGains={sectionGains}
             loopStartOffsetSec={loopStartOffsetSec}
           />
         </Sequence>

@@ -12,7 +12,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {AudioWave3DStage} from './components/AudioWave3DStage';
-import {Bgm} from './components/Bgm';
+import {Bgm, type BgmSectionGain} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
 import {CutIn3DBurst} from './components/CutIn3DBurst';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
@@ -40,6 +40,7 @@ import {
   AnimatedFrameSeekDiagram,
   AnimatedSplitComparison,
   CodePreviewCard,
+  UiSpotlightFrame,
 } from './components/VisualDiagrams';
 import {getSeDurationFrames, getSeSource, inferLineSe} from './se';
 import {
@@ -1497,10 +1498,27 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
   );
 };
 
+const shortsHeadingSize = (text: string, base = 44): number => {
+  const len = [...text].length;
+  if (len >= 22) return Math.max(30, base - 10);
+  if (len >= 17) return Math.max(34, base - 6);
+  if (len >= 14) return Math.max(38, base - 3);
+  return base;
+};
+
 // Vertical Hook Slide
-const ShortsHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
+const ShortsHookSlide: React.FC<{
+  props: ToolVideoProps;
+  localFrame?: number;
+  narrationFrames?: number;
+}> = ({props, localFrame = 0, narrationFrames = 1}) => {
   const {meta, scenes} = props;
   const highlights = (scenes.hook.highlights ?? []).slice(0, 3);
+  const hookProgress = Math.min(0.999, Math.max(0, localFrame / Math.max(1, narrationFrames)));
+  const activeHighlightIdx = Math.min(
+    Math.max(0, highlights.length - 1),
+    Math.floor(hookProgress * Math.max(1, highlights.length)),
+  );
   return (
     <div
       style={{
@@ -1558,28 +1576,33 @@ const ShortsHookSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
         {scenes.hook.subheadline}
       </div>
       <div style={{display: 'flex', flexDirection: 'column', gap: 16, marginTop: 8}}>
-        {highlights.map((h, i) => (
-          <div
-            key={i}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 16,
-              backgroundColor: S.surface,
-              borderTop: `1.5px solid ${S.border}`,
-              borderRight: `1.5px solid ${S.border}`,
-              borderBottom: `1.5px solid ${S.border}`,
-              borderLeft: `6px solid ${S.accent}`,
-              borderRadius: 16,
-              padding: '20px 24px',
-            }}
-          >
-            <span style={{fontSize: 28, fontWeight: 900, color: S.accent}}>0{i + 1}</span>
-            <span style={{fontSize: 29, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
-              {h}
-            </span>
-          </div>
-        ))}
+        {highlights.map((h, i) => {
+          const isSpot = i === activeHighlightIdx;
+          return (
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 16,
+                backgroundColor: isSpot ? S.surfaceHigh : S.surface,
+                borderTop: `1.5px solid ${isSpot ? S.accent : S.border}`,
+                borderRight: `1.5px solid ${isSpot ? S.accent : S.border}`,
+                borderBottom: `1.5px solid ${isSpot ? S.accent : S.border}`,
+                borderLeft: `7px solid ${S.accent}`,
+                borderRadius: 16,
+                padding: '18px 22px',
+                opacity: isSpot ? 1 : 0.62,
+                transform: isSpot ? 'scale(1.015)' : 'none',
+              }}
+            >
+              <span style={{fontSize: 28, fontWeight: 900, color: S.accent}}>0{i + 1}</span>
+              <span style={{fontSize: 28, fontWeight: 700, color: S.text, lineHeight: 1.35}}>
+                {h}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -1590,26 +1613,56 @@ const ShortsProblemSlide: React.FC<{
   props: ToolVideoProps;
   activeLine: DialogueLine | null;
   activeIndex: number;
-}> = ({props, activeLine, activeIndex}) => {
+  localFrame?: number;
+  lineStartFrame?: number;
+  lineDurationFrames?: number;
+}> = ({
+  props,
+  activeLine,
+  activeIndex,
+  localFrame = 0,
+  lineStartFrame = 0,
+  lineDurationFrames = 90,
+}) => {
   const {problem} = props.scenes;
   const focus = activeLine?.focus;
   const focusPain = focus ? focus === 'pain' || focus === 'left' : activeIndex === 0;
   const focusSolution = focus ? focus === 'solution' || focus === 'right' : activeIndex >= 1;
   const both = focus === 'both' || (!focusPain && !focusSolution);
+  const elapsed = Math.max(0, localFrame - lineStartFrame);
+  const progress = Math.min(0.999, elapsed / Math.max(1, lineDurationFrames));
+  const painList = (problem.painPoints ?? []).slice(0, 3);
+  const solList = (problem.solutionSteps ?? []).slice(0, 4);
+  const activePainIdx = Math.min(
+    Math.max(0, painList.length - 1),
+    Math.floor(progress * Math.max(1, painList.length)),
+  );
+  const activeSolIdx = Math.min(
+    Math.max(0, solList.length - 1),
+    Math.floor(progress * Math.max(1, solList.length)),
+  );
 
   return (
     <div
       style={{
         position: 'absolute',
-        top: 205,
+        top: 192,
         left: 44,
         right: 92,
         display: 'flex',
         flexDirection: 'column',
-        gap: 20,
+        gap: 14,
       }}
     >
-      <div style={{fontSize: 44, fontWeight: 900, color: S.text, lineHeight: 1.22}}>
+      <div
+        style={{
+          fontSize: shortsHeadingSize(problem.title, 42),
+          fontWeight: 900,
+          color: S.text,
+          lineHeight: 1.2,
+          textWrap: 'balance',
+        }}
+      >
         {problem.title}
       </div>
 
@@ -1627,8 +1680,8 @@ const ShortsProblemSlide: React.FC<{
             style={{
               backgroundColor: S.surface,
               border: `2px solid ${focusPain || both ? S.ng : S.border}`,
-              borderRadius: 20,
-              padding: '20px 24px',
+              borderRadius: 18,
+              padding: '15px 20px',
               opacity: focusPain || both ? 1 : 0.35,
               filter: focusPain || both ? 'none' : 'blur(1.5px)',
             }}
@@ -1639,32 +1692,40 @@ const ShortsProblemSlide: React.FC<{
                 backgroundColor: S.ngSoft,
                 border: `1px solid ${S.ngBorder}`,
                 color: S.ng,
-                fontSize: 20,
+                fontSize: 19,
                 fontWeight: 800,
-                padding: '4px 14px',
+                padding: '3px 12px',
                 borderRadius: 8,
-                marginBottom: 14,
+                marginBottom: 10,
               }}
             >
               {problem.ngLabel ?? 'NG · 従来の課題'}
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
-              {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    gap: 12,
-                    fontSize: 26,
-                    fontWeight: 700,
-                    color: S.text,
-                    lineHeight: 1.35,
-                  }}
-                >
-                  <CrossIcon size={20} color={S.ng} strokeWidth={3.2} style={{marginTop: 4}} />
-                  <span>{p}</span>
-                </div>
-              ))}
+            <div style={{display: 'flex', flexDirection: 'column', gap: 8}}>
+              {painList.map((p, i) => {
+                const isSpot = focusPain && !both && i === activePainIdx;
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      gap: 10,
+                      fontSize: 23,
+                      fontWeight: 700,
+                      color: S.text,
+                      lineHeight: 1.3,
+                      backgroundColor: isSpot ? 'rgba(251, 113, 133, 0.14)' : 'transparent',
+                      borderLeft: `4px solid ${isSpot ? S.ng : 'transparent'}`,
+                      borderRadius: 6,
+                      padding: '4px 8px',
+                      opacity: focusPain && !both && !isSpot ? 0.58 : 1,
+                    }}
+                  >
+                    <CrossIcon size={18} color={S.ng} strokeWidth={3.2} style={{marginTop: 4}} />
+                    <span>{p}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -1673,8 +1734,8 @@ const ShortsProblemSlide: React.FC<{
             style={{
               backgroundColor: S.surface,
               border: `2px solid ${focusSolution || both ? S.ok : S.border}`,
-              borderRadius: 20,
-              padding: '20px 24px',
+              borderRadius: 18,
+              padding: '15px 20px',
               opacity: focusSolution || both ? 1 : 0.35,
               filter: focusSolution || both ? 'none' : 'blur(1.5px)',
             }}
@@ -1685,32 +1746,40 @@ const ShortsProblemSlide: React.FC<{
                 backgroundColor: S.okSoft,
                 border: `1px solid ${S.okBorder}`,
                 color: S.ok,
-                fontSize: 20,
+                fontSize: 19,
                 fontWeight: 800,
-                padding: '4px 14px',
+                padding: '3px 12px',
                 borderRadius: 8,
-                marginBottom: 14,
+                marginBottom: 10,
               }}
             >
               OK · {props.meta.toolName} のアプローチ
             </div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
-              {(problem.solutionSteps ?? []).slice(0, 4).map((step, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    gap: 12,
-                    fontSize: 25,
-                    fontWeight: 700,
-                    color: S.text,
-                    lineHeight: 1.35,
-                  }}
-                >
-                  <span style={{color: S.accent, fontWeight: 900}}>{i + 1}.</span>
-                  <span>{step}</span>
-                </div>
-              ))}
+            <div style={{display: 'flex', flexDirection: 'column', gap: 7}}>
+              {solList.map((step, i) => {
+                const isSpot = focusSolution && !both && i === activeSolIdx;
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      gap: 10,
+                      fontSize: 22,
+                      fontWeight: 700,
+                      color: S.text,
+                      lineHeight: 1.3,
+                      backgroundColor: isSpot ? 'rgba(52, 211, 153, 0.14)' : 'transparent',
+                      borderLeft: `4px solid ${isSpot ? S.ok : 'transparent'}`,
+                      borderRadius: 6,
+                      padding: '4px 8px',
+                      opacity: focusSolution && !both && !isSpot ? 0.58 : 1,
+                    }}
+                  >
+                    <span style={{color: isSpot ? S.ok : S.accent, fontWeight: 900}}>{i + 1}.</span>
+                    <span>{step}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </>
@@ -1751,7 +1820,15 @@ const ShortsFeaturesSlide: React.FC<{
         gap: 18,
       }}
     >
-      <div style={{fontSize: 44, fontWeight: 900, color: S.text, lineHeight: 1.22}}>
+      <div
+        style={{
+          fontSize: shortsHeadingSize(features.title, 44),
+          fontWeight: 900,
+          color: S.text,
+          lineHeight: 1.2,
+          textWrap: 'balance',
+        }}
+      >
         {features.title}
       </div>
 
@@ -1777,12 +1854,26 @@ const ShortsFeaturesSlide: React.FC<{
         <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} compact />
       ) : features.codePreview && focus === 'code' ? (
         <CodePreviewCard spec={features.codePreview} compact startFrame={lineStartFrame} />
+      ) : features.uiSpotlight && focus === 'uispotlight' ? (
+        <UiSpotlightFrame
+          spec={features.uiSpotlight}
+          activeLineIndex={activeIndex}
+          height={500}
+          startFrame={4}
+        />
       ) : features.layeredArchitecture ? (
         <AnimatedArchitectureDiagram
           spec={features.layeredArchitecture}
           activeLineIndex={activeIndex}
           startFrame={4}
           compact
+        />
+      ) : features.uiSpotlight ? (
+        <UiSpotlightFrame
+          spec={features.uiSpotlight}
+          activeLineIndex={activeIndex}
+          height={500}
+          startFrame={4}
         />
       ) : null}
 
@@ -1792,7 +1883,9 @@ const ShortsFeaturesSlide: React.FC<{
         !(features.diffReview && focus === 'diffreview') &&
         !(features.frameSeekDiagram && focus === 'frameseek') &&
         !(features.codePreview && focus === 'code') &&
+        !(features.uiSpotlight && focus === 'uispotlight') &&
         !features.layeredArchitecture &&
+        !features.uiSpotlight &&
         (features.items ?? []).slice(0, 3).map((item, i) => {
           const lit = isActive(i);
           return (
@@ -1856,7 +1949,17 @@ const ShortsQuickstartSlide: React.FC<{props: ToolVideoProps; activeLine: Dialog
         gap: 20,
       }}
     >
-      <div style={{fontSize: 44, fontWeight: 900, color: S.text}}>{quickstart.title}</div>
+      <div
+        style={{
+          fontSize: shortsHeadingSize(quickstart.title, 44),
+          fontWeight: 900,
+          color: S.text,
+          lineHeight: 1.2,
+          textWrap: 'balance',
+        }}
+      >
+        {quickstart.title}
+      </div>
 
       <div
         style={{
@@ -1948,8 +2051,29 @@ const ShortsEvaluationSlide: React.FC<{
   activeLine: DialogueLine | null;
   activeIndex: number;
   lineStartFrame: number;
-}> = ({props, activeLine, activeIndex, lineStartFrame}) => {
+  localFrame?: number;
+  lineDurationFrames?: number;
+}> = ({
+  props,
+  activeLine,
+  activeIndex,
+  lineStartFrame,
+  localFrame = 0,
+  lineDurationFrames = 90,
+}) => {
   const {evaluation} = props.scenes;
+  const elapsed = Math.max(0, localFrame - lineStartFrame);
+  const progress = Math.min(0.999, elapsed / Math.max(1, lineDurationFrames));
+  const prosList = (evaluation.pros ?? []).slice(0, 3);
+  const consList = (evaluation.cons ?? []).slice(0, 3);
+  const activeProIdx = Math.min(
+    Math.max(0, prosList.length - 1),
+    Math.floor(progress * Math.max(1, prosList.length)),
+  );
+  const activeConIdx = Math.min(
+    Math.max(0, consList.length - 1),
+    Math.floor(progress * Math.max(1, consList.length)),
+  );
   const focus = activeLine?.focus;
   let focusPros = false;
   let focusCons = false;
@@ -1982,15 +2106,25 @@ const ShortsEvaluationSlide: React.FC<{
     <div
       style={{
         position: 'absolute',
-        top: 205,
+        top: 192,
         left: 44,
         right: 92,
         display: 'flex',
         flexDirection: 'column',
-        gap: 20,
+        gap: 14,
       }}
     >
-      <div style={{fontSize: 44, fontWeight: 900, color: S.text}}>{evaluation.title}</div>
+      <div
+        style={{
+          fontSize: shortsHeadingSize(evaluation.title, 42),
+          fontWeight: 900,
+          color: S.text,
+          lineHeight: 1.2,
+          textWrap: 'balance',
+        }}
+      >
+        {evaluation.title}
+      </div>
 
       {/* Top card: PROS */}
       <div
@@ -1999,8 +2133,8 @@ const ShortsEvaluationSlide: React.FC<{
           overflow: 'hidden',
           backgroundColor: S.surface,
           border: `2px solid ${focusPros ? S.ok : S.border}`,
-          borderRadius: 20,
-          padding: '20px 24px',
+          borderRadius: 18,
+          padding: '15px 20px',
           opacity: focusPros ? 1 : 0.35,
           filter: focusPros ? 'none' : 'blur(1.5px)',
         }}
@@ -2012,32 +2146,40 @@ const ShortsEvaluationSlide: React.FC<{
             backgroundColor: S.okSoft,
             border: `1px solid ${S.okBorder}`,
             color: S.ok,
-            fontSize: 20,
+            fontSize: 19,
             fontWeight: 800,
-            padding: '4px 14px',
+            padding: '3px 12px',
             borderRadius: 8,
-            marginBottom: 12,
+            marginBottom: 8,
           }}
         >
           PROS · 強み・向いている用途
         </div>
-        <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
-          {(evaluation.pros ?? []).slice(0, 3).map((p, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'flex',
-                gap: 12,
-                fontSize: 29,
-                fontWeight: 700,
-                color: S.text,
-                lineHeight: 1.35,
-              }}
-            >
-              <span style={{color: S.ok}}>●</span>
-              <span>{p}</span>
-            </div>
-          ))}
+        <div style={{display: 'flex', flexDirection: 'column', gap: 8}}>
+          {prosList.map((p, i) => {
+            const isSpot = focusPros && !focusCons && i === activeProIdx;
+            return (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  gap: 10,
+                  fontSize: 24,
+                  fontWeight: 700,
+                  color: S.text,
+                  lineHeight: 1.32,
+                  backgroundColor: isSpot ? 'rgba(52, 211, 153, 0.14)' : 'transparent',
+                  borderLeft: `4px solid ${isSpot ? S.ok : 'transparent'}`,
+                  borderRadius: 6,
+                  padding: '4px 8px',
+                  opacity: focusPros && !focusCons && !isSpot ? 0.58 : 1,
+                }}
+              >
+                <span style={{color: S.ok}}>●</span>
+                <span>{p}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -2048,8 +2190,8 @@ const ShortsEvaluationSlide: React.FC<{
           overflow: 'hidden',
           backgroundColor: S.surface,
           border: `2px solid ${focusCons ? S.ng : S.border}`,
-          borderRadius: 20,
-          padding: '20px 24px',
+          borderRadius: 18,
+          padding: '15px 20px',
           opacity: focusCons ? 1 : 0.35,
           filter: focusCons ? 'none' : 'blur(1.5px)',
         }}
@@ -2061,32 +2203,40 @@ const ShortsEvaluationSlide: React.FC<{
             backgroundColor: S.ngSoft,
             border: `1px solid ${S.ngBorder}`,
             color: S.ng,
-            fontSize: 20,
+            fontSize: 19,
             fontWeight: 800,
-            padding: '4px 14px',
+            padding: '3px 12px',
             borderRadius: 8,
-            marginBottom: 12,
+            marginBottom: 8,
           }}
         >
           CAVEATS · 導入時の注意点
         </div>
-        <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
-          {(evaluation.cons ?? []).slice(0, 3).map((c, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'flex',
-                gap: 12,
-                fontSize: 29,
-                fontWeight: 700,
-                color: S.text,
-                lineHeight: 1.35,
-              }}
-            >
-              <span style={{color: S.ng}}>●</span>
-              <span>{c}</span>
-            </div>
-          ))}
+        <div style={{display: 'flex', flexDirection: 'column', gap: 8}}>
+          {consList.map((c, i) => {
+            const isSpot = focusCons && !focusPros && i === activeConIdx;
+            return (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  gap: 10,
+                  fontSize: 24,
+                  fontWeight: 700,
+                  color: S.text,
+                  lineHeight: 1.32,
+                  backgroundColor: isSpot ? 'rgba(251, 113, 133, 0.14)' : 'transparent',
+                  borderLeft: `4px solid ${isSpot ? S.ng : 'transparent'}`,
+                  borderRadius: 6,
+                  padding: '4px 8px',
+                  opacity: focusCons && !focusPros && !isSpot ? 0.58 : 1,
+                }}
+              >
+                <span style={{color: S.ng}}>●</span>
+                <span>{c}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -2110,7 +2260,15 @@ const ShortsClosingSlide: React.FC<{props: ToolVideoProps}> = ({props}) => {
           gap: 28,
         }}
       >
-        <div style={{fontSize: 48, fontWeight: 900, color: S.text, lineHeight: 1.22}}>
+        <div
+          style={{
+            fontSize: shortsHeadingSize(`${meta.toolName} まとめ`, 48),
+            fontWeight: 900,
+            color: S.text,
+            lineHeight: 1.2,
+            textWrap: 'balance',
+          }}
+        >
           {meta.toolName} まとめ
         </div>
         <div
@@ -2200,9 +2358,22 @@ const ShortsChapterView: React.FC<{
           <ShortsBackdrop omniVideo={omniVideo} />
           <ShortsHeader meta={props.meta} stepNum={stepNum} stepLabel={stepLabel} />
 
-          {chapterId === 'hook' && <ShortsHookSlide props={props} />}
+          {chapterId === 'hook' && (
+            <ShortsHookSlide
+              props={props}
+              localFrame={localFrame}
+              narrationFrames={narrationFrames}
+            />
+          )}
           {chapterId === 'problem' && (
-            <ShortsProblemSlide props={props} activeLine={activeLine} activeIndex={activeIndex} />
+            <ShortsProblemSlide
+              props={props}
+              activeLine={activeLine}
+              activeIndex={activeIndex}
+              localFrame={localFrame}
+              lineStartFrame={lineStart}
+              lineDurationFrames={timings[activeIndex]?.durationFrames ?? 90}
+            />
           )}
           {chapterId === 'features' && (
             <ShortsFeaturesSlide
@@ -2221,6 +2392,8 @@ const ShortsChapterView: React.FC<{
               activeLine={activeLine}
               activeIndex={activeIndex}
               lineStartFrame={lineStart}
+              localFrame={localFrame}
+              lineDurationFrames={timings[activeIndex]?.durationFrames ?? 90}
             />
           )}
           {chapterId === 'closing' && <ShortsClosingSlide props={props} />}
@@ -2242,6 +2415,17 @@ const ShortsChapterView: React.FC<{
           />
         </MicroShakeContainer>
       </GlitchEffect>
+
+      {chapterId === 'hook' &&
+        (props.scenes.hook.kpis ?? []).slice(0, 4).map((_, i) => (
+          <Sequence
+            key={`shorts-kpi-tick-${i}`}
+            from={10 + i * 6}
+            durationInFrames={getSeDurationFrames('tick')}
+          >
+            <Audio src={getSeSource('tick', props.audio?.se)} volume={0.14} />
+          </Sequence>
+        ))}
 
       {/* Per-line speech audio + frame-synced SEs (Shorts renders ShortsCutIn, not StampOverlay) */}
       {timings.map((t, i) => {
@@ -2316,11 +2500,28 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const alertSrc = resolveSe(props.audio?.se, 'alert', 'media/se/alert.mp3');
   const sparkleSrc = resolveSe(props.audio?.se, 'sparkle', 'media/se/sparkle.mp3');
 
+  const bgmSectionGains: BgmSectionGain[] = [];
+  for (const ch of chapters) {
+    if (ch.id === 'opener') {
+      const switchAt =
+        ch.from + Math.round(ch.durationInFrames * (props.scenes.opener?.audioSwitchRatio ?? 0.46));
+      bgmSectionGains.push({start: switchAt, end: ch.from + ch.durationInFrames, gain: 1.12});
+    } else if (ch.id === 'problem') {
+      bgmSectionGains.push({start: ch.from, end: ch.from + ch.durationInFrames, gain: 0.88});
+    } else if (ch.id === 'evaluation') {
+      bgmSectionGains.push({start: ch.from, end: ch.from + ch.durationInFrames, gain: 0.84});
+    } else if (ch.id === 'closing') {
+      bgmSectionGains.push({start: ch.from, end: ch.from + ch.durationInFrames, gain: 1.1});
+    }
+  }
+
   let stepCounter = 0;
 
   return (
     <AbsoluteFill style={{backgroundColor: S.bg, fontFamily: FONT}}>
-      {props.audio?.bgm && <Bgm src={props.audio.bgm} volume={0.11} />}
+      {props.audio?.bgm && (
+        <Bgm src={props.audio.bgm} volume={0.11} sectionGains={bgmSectionGains} />
+      )}
 
       {chapters.map((ch) => {
         if (ch.id === 'opener') {

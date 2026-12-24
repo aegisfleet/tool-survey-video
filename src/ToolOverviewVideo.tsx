@@ -11,7 +11,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {AudioWave3DStage} from './components/AudioWave3DStage';
-import {Bgm} from './components/Bgm';
+import {Bgm, type BgmSectionGain} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
 import {CharacterStage} from './components/CharacterStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
@@ -72,6 +72,7 @@ import {
 type ActiveLineState = {
   activeIndex: number;
   lineStartFrame: number;
+  lineDurationFrames: number;
   elapsedInLine: number;
   activeLine: DialogueLine | null;
   cameraScale: number;
@@ -88,6 +89,7 @@ const getActiveLineState = (
     return {
       activeIndex: 0,
       lineStartFrame: 0,
+      lineDurationFrames: 1,
       elapsedInLine: frame,
       activeLine: null,
       cameraScale: 1,
@@ -125,6 +127,7 @@ const getActiveLineState = (
   return {
     activeIndex: idx,
     lineStartFrame: active.startFrame,
+    lineDurationFrames: active.durationFrames,
     elapsedInLine: elapsed,
     activeLine: active.line,
     cameraScale,
@@ -648,7 +651,18 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
               />
             </div>
             {scenes.hook.kpis && scenes.hook.kpis.length > 0 ? (
-              <KpiStrip items={scenes.hook.kpis} startFrame={10} />
+              <>
+                <KpiStrip items={scenes.hook.kpis} startFrame={10} />
+                {scenes.hook.kpis.slice(0, 4).map((_, i) => (
+                  <Sequence
+                    key={`kpi-tick-${i}`}
+                    from={10 + i * 6}
+                    durationInFrames={getSeDurationFrames('tick')}
+                  >
+                    <Audio src={getSeSource('tick', props.audio.se)} volume={0.14} />
+                  </Sequence>
+                ))}
+              </>
             ) : null}
           </>
         ) : (
@@ -758,11 +772,21 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const {problem} = props.scenes;
-  const {activeIndex, elapsedInLine, activeLine, cameraScale} = getActiveLineState(
-    frame,
-    problem.dialogue,
-    narrationOffset,
-    narrationFrames,
+  const {activeIndex, elapsedInLine, lineDurationFrames, activeLine, cameraScale} =
+    getActiveLineState(frame, problem.dialogue, narrationOffset, narrationFrames);
+  const lineProgress = Math.min(
+    0.999,
+    Math.max(0, elapsedInLine / Math.max(1, lineDurationFrames)),
+  );
+  const painList = (problem.painPoints ?? []).slice(0, 3);
+  const solList = (problem.solutionSteps ?? []).slice(0, 4);
+  const activePainIdx = Math.min(
+    Math.max(0, painList.length - 1),
+    Math.floor(lineProgress * Math.max(1, painList.length)),
+  );
+  const activeSolIdx = Math.min(
+    Math.max(0, solList.length - 1),
+    Math.floor(lineProgress * Math.max(1, solList.length)),
   );
 
   // NG Coral -> OK Emerald progressive reveal (supports explicit line.focus)
@@ -861,41 +885,53 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                 </span>
                 {!showSolution ? <ActiveSpeakingBadge color={THEME.rose} /> : null}
               </div>
-              <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
-                {(problem.painPoints ?? []).slice(0, 3).map((p, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 16,
-                      fontSize: 32,
-                      fontWeight: 700,
-                      color: THEME.textPrimary,
-                      lineHeight: 1.38,
-                    }}
-                  >
-                    <span
+              <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+                {painList.map((p, i) => {
+                  const isSpot = !showSolution && i === activePainIdx;
+                  return (
+                    <div
+                      key={i}
                       style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 999,
-                        background: THEME.roseSoft,
-                        color: THEME.rose,
                         display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 22,
-                        fontWeight: 800,
-                        flexShrink: 0,
-                        marginTop: 4,
+                        alignItems: 'flex-start',
+                        gap: 16,
+                        fontSize: 31,
+                        fontWeight: 700,
+                        color: THEME.textPrimary,
+                        lineHeight: 1.36,
+                        background: isSpot ? 'rgba(251, 113, 133, 0.12)' : 'transparent',
+                        borderTop: `1px solid ${isSpot ? 'rgba(251, 113, 133, 0.38)' : 'transparent'}`,
+                        borderRight: `1px solid ${isSpot ? 'rgba(251, 113, 133, 0.38)' : 'transparent'}`,
+                        borderBottom: `1px solid ${isSpot ? 'rgba(251, 113, 133, 0.38)' : 'transparent'}`,
+                        borderLeft: `4px solid ${isSpot ? THEME.rose : 'transparent'}`,
+                        borderRadius: 6,
+                        padding: '8px 12px',
+                        opacity: !showSolution && !isSpot ? 0.56 : 1,
+                        transform: isSpot ? 'translateX(4px)' : 'none',
                       }}
                     >
-                      <CrossIcon size={16} color={THEME.rose} strokeWidth={3.2} />
-                    </span>
-                    <span>{p}</span>
-                  </div>
-                ))}
+                      <span
+                        style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 999,
+                          background: THEME.roseSoft,
+                          color: THEME.rose,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 22,
+                          fontWeight: 800,
+                          flexShrink: 0,
+                          marginTop: 2,
+                        }}
+                      >
+                        <CrossIcon size={16} color={THEME.rose} strokeWidth={3.2} />
+                      </span>
+                      <span>{p}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -948,53 +984,60 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
                 />
               ) : (
                 <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-                  {(problem.solutionSteps ?? []).slice(0, 4).map((s, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 16,
-                        background: 'rgba(10, 16, 30, 0.72)',
-                        borderTop: `1px solid ${THEME.border}`,
-                        borderRight: `1px solid ${THEME.border}`,
-                        borderBottom: `1px solid ${THEME.border}`,
-                        borderLeft: `5px solid ${THEME.accent}`,
-                        borderRadius: 2,
-                        padding: '12px 18px',
-                      }}
-                    >
-                      <span
+                  {solList.map((s, i) => {
+                    const isSpot = showSolution && i === activeSolIdx;
+                    return (
+                      <div
+                        key={i}
                         style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 10,
-                          background: THEME.accentSoft,
-                          border: `1.5px solid ${THEME.accentBorder}`,
-                          color: THEME.accentText,
-                          fontFamily: THEME.monoFamily,
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 22,
-                          fontWeight: 800,
-                          flexShrink: 0,
+                          gap: 16,
+                          background: isSpot
+                            ? 'rgba(52, 211, 153, 0.14)'
+                            : 'rgba(10, 16, 30, 0.72)',
+                          borderTop: `1px solid ${isSpot ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
+                          borderRight: `1px solid ${isSpot ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
+                          borderBottom: `1px solid ${isSpot ? 'rgba(52, 211, 153, 0.55)' : THEME.border}`,
+                          borderLeft: `6px solid ${isSpot ? THEME.emerald : THEME.accent}`,
+                          borderRadius: 2,
+                          padding: '12px 18px',
+                          opacity: showSolution && !isSpot ? 0.62 : 1,
+                          transform: isSpot ? 'scale(1.015)' : 'none',
                         }}
                       >
-                        0{i + 1}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 30,
-                          fontWeight: 700,
-                          color: THEME.textPrimary,
-                          lineHeight: 1.3,
-                        }}
-                      >
-                        {s}
-                      </span>
-                    </div>
-                  ))}
+                        <span
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 10,
+                            background: isSpot ? THEME.emeraldSoft : THEME.accentSoft,
+                            border: `1.5px solid ${isSpot ? THEME.emerald : THEME.accentBorder}`,
+                            color: isSpot ? THEME.emerald : THEME.accentText,
+                            fontFamily: THEME.monoFamily,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 22,
+                            fontWeight: 800,
+                            flexShrink: 0,
+                          }}
+                        >
+                          0{i + 1}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 30,
+                            fontWeight: 700,
+                            color: THEME.textPrimary,
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {s}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1068,6 +1111,13 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           <AnimatedDiffReview spec={features.diffReview} startFrame={4} />
         ) : activeLine?.focus === 'frameseek' && features.frameSeekDiagram ? (
           <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} />
+        ) : activeLine?.focus === 'uispotlight' && features.uiSpotlight ? (
+          <UiSpotlightFrame
+            spec={features.uiSpotlight}
+            activeLineIndex={activeIndex}
+            height={520}
+            startFrame={4}
+          />
         ) : activeLine?.focus === 'architecture' && features.layeredArchitecture ? (
           <AnimatedArchitectureDiagram
             spec={features.layeredArchitecture}
@@ -1904,11 +1954,21 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
 const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
   const {evaluation} = props.scenes;
-  const {activeIndex, lineStartFrame, activeLine, cameraScale} = getActiveLineState(
-    frame,
-    evaluation.dialogue,
-    narrationOffset,
-    narrationFrames,
+  const {activeIndex, lineStartFrame, elapsedInLine, lineDurationFrames, activeLine, cameraScale} =
+    getActiveLineState(frame, evaluation.dialogue, narrationOffset, narrationFrames);
+  const evalProgress = Math.min(
+    0.999,
+    Math.max(0, elapsedInLine / Math.max(1, lineDurationFrames)),
+  );
+  const prosList = (evaluation.pros ?? []).slice(0, 3);
+  const consList = (evaluation.cons ?? []).slice(0, 3);
+  const activeProIdx = Math.min(
+    Math.max(0, prosList.length - 1),
+    Math.floor(evalProgress * Math.max(1, prosList.length)),
+  );
+  const activeConIdx = Math.min(
+    Math.max(0, consList.length - 1),
+    Math.floor(evalProgress * Math.max(1, consList.length)),
   );
 
   // Declarative focus first ("pros"|"left" -> left card, "cons"|"right" -> right card, "both" -> both).
@@ -2078,24 +2138,36 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 </div>
                 {focusPros ? <ActiveSpeakingBadge color={THEME.emerald} /> : null}
               </div>
-              <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
-                {(evaluation.pros ?? []).slice(0, 3).map((reason, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 14,
-                      fontSize: 33,
-                      fontWeight: 700,
-                      color: THEME.textPrimary,
-                      lineHeight: 1.34,
-                    }}
-                  >
-                    <span style={{color: THEME.emerald, fontWeight: 800, flexShrink: 0}}>●</span>
-                    <span>{reason}</span>
-                  </div>
-                ))}
+              <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+                {prosList.map((reason, i) => {
+                  const isSpot = focusPros && i === activeProIdx;
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 14,
+                        fontSize: 32,
+                        fontWeight: 700,
+                        color: THEME.textPrimary,
+                        lineHeight: 1.34,
+                        background: isSpot ? 'rgba(52, 211, 153, 0.12)' : 'transparent',
+                        borderTop: `1px solid ${isSpot ? 'rgba(52, 211, 153, 0.36)' : 'transparent'}`,
+                        borderRight: `1px solid ${isSpot ? 'rgba(52, 211, 153, 0.36)' : 'transparent'}`,
+                        borderBottom: `1px solid ${isSpot ? 'rgba(52, 211, 153, 0.36)' : 'transparent'}`,
+                        borderLeft: `4px solid ${isSpot ? THEME.emerald : 'transparent'}`,
+                        borderRadius: 6,
+                        padding: '7px 12px',
+                        opacity: focusPros && !isSpot ? 0.58 : 1,
+                        transform: isSpot ? 'translateX(4px)' : 'none',
+                      }}
+                    >
+                      <span style={{color: THEME.emerald, fontWeight: 800, flexShrink: 0}}>●</span>
+                      <span>{reason}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -2139,24 +2211,36 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
                 </div>
                 {focusCons ? <ActiveSpeakingBadge color={THEME.rose} /> : null}
               </div>
-              <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
-                {(evaluation.cons ?? []).slice(0, 2).map((reason, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 14,
-                      fontSize: 33,
-                      fontWeight: 700,
-                      color: THEME.textPrimary,
-                      lineHeight: 1.34,
-                    }}
-                  >
-                    <span style={{color: THEME.rose, fontWeight: 800, flexShrink: 0}}>●</span>
-                    <span>{reason}</span>
-                  </div>
-                ))}
+              <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+                {consList.map((reason, i) => {
+                  const isSpot = focusCons && i === activeConIdx;
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 14,
+                        fontSize: 31,
+                        fontWeight: 700,
+                        color: THEME.textPrimary,
+                        lineHeight: 1.34,
+                        background: isSpot ? 'rgba(251, 113, 133, 0.12)' : 'transparent',
+                        borderTop: `1px solid ${isSpot ? 'rgba(251, 113, 133, 0.38)' : 'transparent'}`,
+                        borderRight: `1px solid ${isSpot ? 'rgba(251, 113, 133, 0.38)' : 'transparent'}`,
+                        borderBottom: `1px solid ${isSpot ? 'rgba(251, 113, 133, 0.38)' : 'transparent'}`,
+                        borderLeft: `4px solid ${isSpot ? THEME.rose : 'transparent'}`,
+                        borderRadius: 6,
+                        padding: '7px 12px',
+                        opacity: focusCons && !isSpot ? 0.58 : 1,
+                        transform: isSpot ? 'translateX(4px)' : 'none',
+                      }}
+                    >
+                      <span style={{color: THEME.rose, fontWeight: 800, flexShrink: 0}}>●</span>
+                      <span>{reason}</span>
+                    </div>
+                  );
+                })}
               </div>
               {(evaluation.relatedTools?.length ?? 0) > 0 ? (
                 <div
@@ -2397,6 +2481,21 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
     }
   });
 
+  const bgmSectionGains: BgmSectionGain[] = [];
+  for (const ch of chapters) {
+    if (ch.id === 'opener') {
+      const switchAt =
+        ch.from + Math.round(ch.durationInFrames * (props.scenes.opener?.audioSwitchRatio ?? 0.46));
+      bgmSectionGains.push({start: switchAt, end: ch.from + ch.durationInFrames, gain: 1.12});
+    } else if (ch.id === 'problem') {
+      bgmSectionGains.push({start: ch.from, end: ch.from + ch.durationInFrames, gain: 0.88});
+    } else if (ch.id === 'evaluation') {
+      bgmSectionGains.push({start: ch.from, end: ch.from + ch.durationInFrames, gain: 0.84});
+    } else if (ch.id === 'closing' || ch.id === 'ending') {
+      bgmSectionGains.push({start: ch.from, end: ch.from + ch.durationInFrames, gain: 1.1});
+    }
+  }
+
   let activeChapter = chapters[0];
   for (const ch of chapters) {
     if (frame >= ch.from) activeChapter = ch;
@@ -2557,7 +2656,12 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
         />
       ) : null}
 
-      <Bgm src={props.audio.bgm} volume={0.14} muteRanges={bgmMuteRanges} />
+      <Bgm
+        src={props.audio.bgm}
+        volume={0.14}
+        muteRanges={bgmMuteRanges}
+        sectionGains={bgmSectionGains}
+      />
     </AbsoluteFill>
   );
 };

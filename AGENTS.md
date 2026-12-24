@@ -37,9 +37,12 @@
   - 遠隔操作・画面共有・VPN・セルフホスト系ツールを取り上げる際は、公式 `SECURITY.md` やドキュメントの一次情報を確認したうえで、①ホスト側の認証・接続許可方式（パスワード／トークン／ACL／都度承認の有無）、②外部（インターネット・外出先）からの接続可否と安全な境界（LAN 限定・Tailscale／VPN 経由・ポート開放厳禁）を `quickstart` または `evaluation` で必ず明示すること（`scripts/validate-props.mjs` が自動警告）。
 - **冒頭 `intro` での定型キャラ自己紹介は省略・最小化する**:
   - 新規視聴者の離脱を防ぐため、`opener` で結論を先出しした後、`intro` で毎回「こんにちは、白石美咲です。後輩の高橋翔太です」といった定型自己紹介を入れず、そのままツールの要点・本題へ入ること（キャラ名は画面表示と掛け合いで自然に伝え、チャンネル紹介はエンディングに回す）。
-- **本編（16:9）は「画面で変化が見える実演シーン」を 1 つ必須にする**:
+- **本編（16:9）は「画面で変化が見える実演シーン」を 1 つ必須にする（`layeredArchitecture` × `uiSpotlight` 併用標準）**:
   - 本編の尺は 4〜6 分を維持しつつ、検索意図（「どう使うか」）に応えるため、`CodePreviewCard`（コード／コマンド実行→出力変化）や `UiSpotlight`（実画面操作・UI ハイライト）を用いた実演シーンを最低 1 つ組み込むこと。
+  - GUI / ダッシュボードを持つツールでは、`features` シーンに `layeredArchitecture` と `uiSpotlight`（公式スクリーンショット等）の両方を定義し、対話の `focus` を `"architecture"` → `"uispotlight"` で切り替えることで **16:9 本編・9:16 Shorts の両方でアーキ図解と実画面をシームレスに表示**できる。
   - 導入時の注意点・制約・ハマりどころを正直に扱う評価セクションは、煽り一辺倒の競合との差別化要素として必ず残すこと。
+- **1 セリフ短文化・掛け合いテンポ指針（静的区間ゼロ化）**:
+  - 各チャプターの 1 セリフは **5〜8 秒** を目安にし、10 秒を超える長い解説はメンターと後輩の 2 ターン以上の掛け合いに分割する（`ProblemSlide` / `EvaluationSlide` / `ShortsHookSlide` 側のナレーション進捗連動スポットライトと組み合わせ、6 秒以上の静止区間を作らない）。
 - **Shorts の会話一貫性を壊さない（`intro` 省略・`shortsExclude` 対策）**:
   - `ToolShortsVideo` は `scenes.intro` を省略し、`shortsExclude: true` の行を除外して再生する。このため、直前の質問が省略された状態で「はい。」「たしかに、」「とても簡単です。」などの相槌・返答だけが残ると不自然な会話になる。
   - 質問と回答は原則 **ペアで残す** か、Shorts だけ言い回しを変える行に **`DialogueLine.shortsText` と `DialogueLine.shortsAudioFile` をセットで指定**すること（`scripts/validate-props.mjs` がレンダリング前に自動検証する）。
@@ -49,7 +52,7 @@
 
 - レンダリング前・レンダリング後・アップロード前の 3 段階で `scripts/review-audio.mjs` が自動実行される。`--skip-audio-review` は原則使用しないこと。
 - BGM 素材を差し替える場合は事前に `npm run review:audio -- --bgm <file>` で先頭・内部・末尾の無音がないことを確認すること。
-- **効果音（SE）基本方針＆エンディング重複禁止ルール**: チャプター遷移は Opensky 準拠の単一音（16:9 は `intro`: `chime`・その他: `whoosh`、Shorts は全チャプター `whoosh`）に統一し、ポップアップ（`pop`）・カットイン（`chime`/`sparkle`/`alert`）・スタンプ（`impact`/`alert`）など演出ごとに 16:9／Shorts 共通の `inferLineSe` で SE を付与する。`outro` ジングルは `EndingOutroSlide` 専用とし、直前の `closing`（まとめ）シーンでは絶対に使用しない（`scripts/validate-props.mjs` が自動エラー検知）。
+- **効果音（SE）・BGM 抑揚方針＆エンディング重複禁止ルール**: チャプター遷移は Opensky 準拠の単一音（16:9 は `intro`: `chime`・その他: `whoosh`、Shorts は全チャプター `whoosh`）に統一し、ポップアップ（`pop`）・カットイン（`chime`/`sparkle`/`alert`）・スタンプ（`impact`/`alert`）・KPI カウントアップ（`tick`）など演出ごとに 16:9／Shorts 共通の `inferLineSe` およびスライド連動 SE を付与する。BGM は `<Bgm sectionGains={...}>` でセクション連動の緩やかな抑揚（`opener` 後半・`closing` 強調、`problem`・`evaluation` 控えめ）を自動適用する。`outro` ジングルは `EndingOutroSlide` 専用とし、直前の `closing`（まとめ）シーンでは絶対に使用しない（`scripts/validate-props.mjs` が自動エラー検知）。
 - TTS 音声クリップは `npm run review:audio -- --voice <file_or_dir>`（および `render.mjs` ステージング時）でクリッピング・DC オフセット・デジタルクリックを自動検査すること。
 - **TTS ボイス・`style` 指定ルール（白石美咲 `Leda` の声質劣化・読み揺れ防止）**:
   - 白石美咲（`voice: "Leda"`）を生成する際は、必ず `characters.lead.ttsStyle` 準拠の若年・高エネルギー指定（`"Young, energetic, bright, and friendly 28-year-old Japanese female tech mentor. Clear articulation, brisk upbeat pace, lively cheerful tone, youthful pitch. Maintain high energy throughout."`）をそのまま渡すこと。`28-year-old` / `Young, energetic, bright` を省略したり、`at moderate volume` / `Warm` 等を含めると年配・低速な声質へ変化するため禁止。
