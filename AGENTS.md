@@ -52,6 +52,7 @@
 
 - レンダリング前・レンダリング後・アップロード前の 3 段階で `scripts/review-audio.mjs` が自動実行される。`--skip-audio-review` は原則使用しないこと。
 - BGM 素材を差し替える場合は事前に `npm run review:audio -- --bgm <file>` で先頭・内部・末尾の無音がないことを確認すること。
+- **earshot によるオンデマンド SE 生成（`npm run se:generate`）**: 既存の Kenney CC0 素材（7 種）に加え、`tick`/`type`/`swoosh`/`riser`/`shimmer`/`pageFlip`/`resolve` の 7 種は [earshot](https://github.com/Leonxlnx/earshot)（CPU 完結・商用利用可・クレジット不要）で生成した実音源を標準同梱している。特定の動画で専用 SE が欲しい場合は `npm run se:generate -- --prompt "<英語プロンプト>" --out public/media/se/<name>.mp3` で即時合成し、`audio.se` へ指定できる（なお BGM やナレーションは earshot の対象外のため従来どおり別素材・TTS を使用する）。
 - **効果音（SE）・BGM 抑揚方針＆エンディング重複禁止ルール**: チャプター遷移は Opensky 準拠の単一音（16:9 は `intro`: `chime`・その他: `whoosh`、Shorts は全チャプター `whoosh`）に統一し、ポップアップ（`pop`）・カットイン（`chime`/`sparkle`/`alert`）・スタンプ（`impact`/`alert`）・KPI カウントアップ（`tick`）など演出ごとに 16:9／Shorts 共通の `inferLineSe` およびスライド連動 SE を付与する。BGM は `<Bgm sectionGains={...}>` でセクション連動の緩やかな抑揚（`opener` 後半・`closing` 強調、`problem`・`evaluation` 控えめ）を自動適用する。`outro` ジングルは `EndingOutroSlide` 専用とし、直前の `closing`（まとめ）シーンでは絶対に使用しない（`scripts/validate-props.mjs` が自動エラー検知）。
 - TTS 音声クリップは `npm run review:audio -- --voice <file_or_dir>`（および `render.mjs` ステージング時）でクリッピング・DC オフセット・デジタルクリックを自動検査すること。
 - **TTS ボイス・`style` 指定ルール（白石美咲 `Leda` の声質劣化・読み揺れ防止）**:
