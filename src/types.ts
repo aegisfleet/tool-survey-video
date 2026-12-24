@@ -201,12 +201,16 @@ export type ArchitectureEdge = {
 export type ArchitectureStepHighlight = {
   /** Node IDs to highlight for this dialogue line (empty/omitted = highlight all) */
   nodes?: string[];
+  /** Primary focal node ID(s) currently being explained (shows "▶ 解説中" spotlight badge) */
+  focusNodes?: string[];
   /** Edge IDs or "from->to" keys to animate packets on */
   edges?: string[];
   /** Emphasize the outer groupBox boundary on this step */
   highlightGroupBox?: boolean;
   /** Short status callout pill displayed in the diagram header */
   callout?: string;
+  /** Optional alias for callout */
+  label?: string;
 };
 
 export type ArchitectureDiagramSpec = {
