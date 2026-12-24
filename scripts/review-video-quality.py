@@ -196,20 +196,22 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         stdout=subprocess.PIPE,
     )
     vals = {k: [] for k in rois}
+    global_means = []
     while True:
         buf = proc.stdout.read(frame_bytes)
         if len(buf) < frame_bytes:
             break
         curr = np.frombuffer(buf, dtype=np.uint8).reshape((sh, sw, 3))
+        global_means.append(float(curr.mean()))
         for k, (x0, y0, x1, y1) in rois.items():
             vals[k].append(float(curr[y0:y1, x0:x1].mean()))
     proc.wait()
 
-    dropouts = []
+    raw_dips = []
     for k, arr in vals.items():
         for n in range(1, len(arr) - 1):
             if arr[n - 1] - arr[n] > 10.0 and arr[n + 1] - arr[n] > 10.0:
-                dropouts.append(
+                raw_dips.append(
                     {
                         "frame": n,
                         "region": k,
@@ -218,8 +220,30 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
                         "nextMean": round(arr[n + 1], 1),
                     }
                 )
-    dropouts.sort(key=lambda d: d["frame"])
-    return {"count": len(dropouts), "events": dropouts[:20]}
+    raw_dips.sort(key=lambda d: d["frame"])
+
+    # Separate intentional full-frame chapter transition sweeps (multiple distinct ROIs
+    # dipping within <= 3 frames, or large global scene luminance shift) from true single-avatar blank frames.
+    dropouts = []
+    transition_sweeps = 0
+    for d in raw_dips:
+        f = d["frame"]
+        global_shift = (
+            abs(global_means[f] - global_means[f - 1]) > 5.0
+            or abs(global_means[f + 1] - global_means[f]) > 5.0
+        )
+        peer_regions = {
+            o["region"] for o in raw_dips if abs(o["frame"] - f) <= 3 and o["region"] != d["region"]
+        }
+        if global_shift or len(peer_regions) >= 1:
+            transition_sweeps += 1
+        else:
+            dropouts.append(d)
+    return {
+        "count": len(dropouts),
+        "transitionSweeps": transition_sweeps,
+        "events": dropouts[:20],
+    }
 
 
 def main():

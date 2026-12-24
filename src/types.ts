@@ -75,7 +75,8 @@ export type SlideFocusTarget =
   | 'diffreview'
   | 'remotedesktop'
   | 'mesh3d'
-  | 'audio3d';
+  | 'audio3d'
+  | 'uispotlight';
 
 export type DialogueLine = {
   speaker: SpeakerRole;

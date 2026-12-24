@@ -80,11 +80,11 @@ function createTransitionEngine(
   for (let i = 0; i < PANEL_COUNT; i++) {
     const group = new THREE.Group();
     const bodyMat = new THREE.MeshStandardMaterial({
-      color: i % 2 === 0 ? 0x0f172a : 0x162238,
-      metalness: 0.72,
-      roughness: 0.24,
+      color: i % 2 === 0 ? 0x1e293b : 0x263858,
+      metalness: 0.62,
+      roughness: 0.22,
       transparent: true,
-      opacity: 0.94,
+      opacity: 0.78,
     });
     const body = new THREE.Mesh(panelGeo, bodyMat);
     group.add(body);
@@ -153,7 +153,7 @@ function createTransitionEngine(
       // Clean Venetian-blind broadcast louver flip as panel passes center
       p.group.rotation.y = (eased - 0.5) * 0.65;
       const env = Math.sin(localU * Math.PI);
-      p.bodyMat.opacity = Math.min(0.95, env * 1.35);
+      p.bodyMat.opacity = Math.min(0.76, env * 1.15);
       p.trimMat.opacity = Math.min(1.0, env * 1.5);
     }
 

@@ -32,6 +32,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'remotedesktop',
   'mesh3d',
   'audio3d',
+  'uispotlight',
 ]);
 
 export const VALID_DIAGRAM_TONES = new Set(['accent', 'emerald', 'sky', 'indigo', 'rose']);
