@@ -54,7 +54,7 @@
 - **TTS ボイス・`style` 指定ルール（白石美咲 `Leda` の声質劣化・読み揺れ防止）**:
   - 白石美咲（`voice: "Leda"`）を生成する際は、必ず `characters.lead.ttsStyle` 準拠の若年・高エネルギー指定（`"Young, energetic, bright, and friendly 28-year-old Japanese female tech mentor. Clear articulation, brisk upbeat pace, lively cheerful tone, youthful pitch. Maintain high energy throughout."`）をそのまま渡すこと。`28-year-old` / `Young, energetic, bright` を省略したり、`at moderate volume` / `Warm` 等を含めると年配・低速な声質へ変化するため禁止。
   - TTS 台本内で「白石美咲」を読ませる際は `しらいしみさき` とひらがな表記にすること（「美咲」が「みずき」と誤読されるのを防ぐ）。
-  - **数字の誤読防止（ひらがな表記ルール）**: ニューラル TTS は「4万」を「しまん」、「7万」を「しちまん」、「9万」を「くまん」等と誤読しやすいため、**画面字幕（`props.json`）は数字表記のままにしつつ、TTS 入力台本では `よんまん`・`よんせん`・`ななまん`・`きゅうまん` のようにひらがなで明記**すること（`scripts/validate-props.mjs` が誤読しやすい数詞を警告する）。
+  - **数字の誤読防止（ひらがな表記ルール）**: ニューラル TTS は「4万」を「しまん」、「7万」を「しちまん」、「9万」を「くまん」等と誤読しやすいため、**画面字幕（`props.json`）は数字表記のままにしつつ、TTS 入力台本では `よんまん`・`よんせん`・`ななまん`・`きゅうまん`、また「400超」のように「ちょう（兆）」と聞き間違えやすい `数字+超` は `よんひゃくごえ` のようにひらがなで明記**すること（`scripts/validate-props.mjs` が誤読しやすい数詞を警告する）。
   - **短尺クリップのノーマライズ**: `npm run audio:normalize`（`scripts/normalize-voice.mjs`）は 3.2 秒未満の短尺クリップで 2-pass `loudnorm` が音量を落とす問題を回避するため、自動的に `volumedetect`＋リミッター経路へフォールバックする。
 - **レンダリング前 TTS 直接聴取チェック（必須）**: ニューラル TTS 特有のボコーダー歪み（ザラつき・金属音）や読み間違いは DSP のみでは日本語の破裂音・摩擦音と分離しきれないため、Colab レンダリング前に必ず冒頭音声（`*_opener.wav`）および Hook 音声（`*_hook_*.wav`）、カタカナ専門用語が密集するセリフを直接聴取検品し、ノイズがあれば読点（`、`）追加などで息継ぎを入れて該当クリップのみ再生成すること。
 - 背景動画（`<OffthreadVideo>` / `OmniClipLayer` / `ShortsBackdrop`）は必ず `<Loop durationInFrames={...}>` でラップし、途中表示シーンでは `<Sequence from={...}>` 内に配置して 0 秒目から再生・ループさせること（`render.mjs` が `ffprobe` で `omniVideoDurationSec` を自動計測・注入する）。
@@ -116,3 +116,7 @@
 - **Shift-left lessons (2026-12-23 `sourcery` retrospective)**:
   - **単一承認バックグラウンド実行 & QA ゲート付き非公開アップロード**: `npm run produce` が 10 分超でコマンドタイムアウトした後に `colab_mcp.py runtimes` で状態ポーリングすると追加承認が発生するため、`nohup ... > /tmp/produce-<slug>.log 2>&1 &` で起動しログ閲覧のみで進捗・ランタイム削除・`[produce] ALL_DONE` を確認する運用へ統一。`scripts/produce-video.mjs` に `quality-overview.json` / `quality-shorts.json` の `PASS` を検証する QA ゲート（`--force-upload` で上書き可）を追加し、`--upload --privacy private` を安全に一気通貫実行できるようにした。
   - **`--post-publish --manifest` 対応**: `scripts/upload-pair.mjs` が自身の出力 `<slug>-upload-result.json` から `slug` / `overviewId` / `shortsId` を自動読み込みできるようにし、公開後同期コマンドの引数指定ミスを防止。
+
+- **Shift-left lessons (2026-12-24 `omniroute` retrospective)**:
+  - **`数字+超` の TTS 読み誤り防止（`400超` → `よんひゃくごえ`）**: 「400超」を TTS へそのまま渡すと「よんひゃくちょう（400兆）」と読まれるため、画面字幕は `400超` のまま維持しつつ TTS 台本では必ず `よんひゃくごえ` とひらがな表記する。`scripts/validate-props.mjs` の `TTS_MISREAD_NUMERAL_RE` に `数字+超` を追加し、事前警告で検知できるようにした。
+  - **完全デタッチ起動による 1 回承認の定着**: `nohup ... &` だとサブシェルが標準出力 FD を保持して 10 分タイムアウトすることがあるため、Python `subprocess.Popen(..., stdin=DEVNULL, stdout=log, stderr=STDOUT, start_new_session=True, close_fds=True)` で起動することで 3 秒以内に即座に制御を戻し、以降の進捗監視・QA・公開後 `--post-publish --manifest` まで最小承認で完結できることを確認した。
