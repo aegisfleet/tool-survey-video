@@ -80,7 +80,7 @@ const CONCRETE_LATENCY_RE = /(?:\d+(?:\.\d+)?\s*(?:ms|ミリ秒|秒)|RTF)/i;
 const QUICKSTART_JARGON_RE = /(?:最新HEAD|ピン留め|モンキーパッチ|コミットハッシュ|上流パッケージ)/;
 const SHORTS_BOUNDARY_AGREE_RE = /^(?:たしかに[。、]|その通り)/;
 const MUTABLE_SCORE_RE = /(?:総合|評価)\s*\d{1,3}\s*点|スコア\s*[:：]?\s*\d{1,3}/;
-const OSS_NO_CARD_RE = /(?:クレジット(?:カード)?|クレカ).{0,6}不要/;
+const OSS_NO_CARD_RE = /(?:クレジットカード|クレカ|カード登録|クレジット登録).{0,6}不要/;
 
 // Japanese numerals frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん", "400超" -> "よんひゃくちょう" sounding like 400兆)
 const TTS_MISREAD_NUMERAL_RE =
@@ -157,6 +157,17 @@ export function validateProps(props) {
   checkStringArray(errors, scenes.evaluation?.relatedTools, 'scenes.evaluation.relatedTools', {
     required: false,
   });
+
+  // Required render strings (prevent runtime crashes in Remotion slides)
+  if (
+    typeof scenes.features?.architectureNote !== 'string' ||
+    scenes.features.architectureNote.trim().length === 0
+  ) {
+    errors.push('scenes.features.architectureNote is required and must be a non-empty string.');
+  }
+  if (typeof scenes.closing?.title !== 'string' || scenes.closing.title.trim().length === 0) {
+    errors.push('scenes.closing.title is required and must be a non-empty string.');
+  }
 
   // Features items check
   if (!Array.isArray(scenes.features?.items)) {
@@ -311,6 +322,12 @@ export function validateProps(props) {
   // Opener momentum & timing guard (prevents slow hooks or late 「ちょっと待って！」 interrupts)
   const opener = scenes.opener;
   if (opener && typeof opener === 'object') {
+    if (typeof opener.interruptText !== 'string' || opener.interruptText.trim().length === 0) {
+      errors.push('scenes.opener.interruptText is required and must be a non-empty string.');
+    }
+    if (typeof opener.okConclusion !== 'string' || opener.okConclusion.trim().length === 0) {
+      errors.push('scenes.opener.okConclusion is required and must be a non-empty string.');
+    }
     if (typeof opener.ngQuestion === 'string' && opener.ngQuestion.length > 34) {
       warnings.push(
         `scenes.opener.ngQuestion is ${opener.ngQuestion.length} chars (recommended <= 34 chars so it fits cleanly in 2 lines and reads briskly).`,
@@ -434,6 +451,11 @@ export function validateProps(props) {
       errors.push('scenes.features.layeredArchitecture.layers must be a non-empty array.');
     } else {
       layered.layers.forEach((layer, li) => {
+        if (typeof layer?.id !== 'string' || layer.id.trim().length === 0) {
+          errors.push(
+            `scenes.features.layeredArchitecture.layers[${li}].id is required and must be a non-empty string.`,
+          );
+        }
         if (typeof layer?.label === 'string' && layer.label.length > 12) {
           warnings.push(
             `scenes.features.layeredArchitecture.layers[${li}].label ("${layer.label}") is ${layer.label.length} chars (recommended <= 12 chars so the left layer badge does not clip into the first node box).`,
@@ -466,7 +488,9 @@ export function validateProps(props) {
         });
       });
     }
-    if (Array.isArray(layered.edges)) {
+    if (!Array.isArray(layered.edges)) {
+      errors.push('scenes.features.layeredArchitecture.edges is required and must be an array.');
+    } else {
       layered.edges.forEach((edge, ei) => {
         if (!nodeIds.has(edge?.from)) {
           errors.push(
@@ -502,7 +526,19 @@ export function validateProps(props) {
 
   // Canonical TTS style consistency guard (prevents speaker energy / tension drift across clips)
   const chars = props.characters;
-  if (chars && typeof chars === 'object') {
+  if (!chars || typeof chars !== 'object') {
+    errors.push('props.characters is required.');
+  } else {
+    for (const charKey of ['lead', 'junior']) {
+      const ch = chars[charKey];
+      if (!ch || typeof ch !== 'object') {
+        errors.push(`characters.${charKey} is required.`);
+      } else if (typeof ch.avatar !== 'string' || ch.avatar.trim().length === 0) {
+        errors.push(
+          `characters.${charKey}.avatar is required (e.g. "characters/${charKey === 'lead' ? 'boss.png' : 'junior.png'}"). Omitting avatar crashes staticFile() at frame 0.`,
+        );
+      }
+    }
     const styleChecks = [
       {
         key: 'lead',

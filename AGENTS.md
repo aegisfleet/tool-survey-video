@@ -11,7 +11,7 @@
   - **キャラクター参照（方法A）**: 必ず `public/characters/boss-explain.png`（白石 美咲）と `public/characters/junior-surprised.png`（高橋 翔太）を参照画像として渡し、太い白フチのステッカー切り抜き風で 16:9 は右側・9:16 は下半分へ 2 人並べて配置する。
   - **背景・配色**: 明るいゴールデンイエロー（`#FFD60A`）＋放射状コミック集中線（サンバースト）＋白いマンガ集中線のポップ・エディトリアル調で統一する（暗いサイバー／ネオン／回路基板系の「AI 生成感」のある背景は禁止）。
   - **大文字 3 要素上限＋ツールメタファー必須**: ①上部の黒丸ピル（ツール名）、②極太赤字＋白フチ黒影のメイン見出し＆太黒字＋白フチのサブ見出し、③黒枠の白角丸カード内にそのツールの働きが一目で伝わるフラットベクター図解メタファー（例: 分岐ツリー、マイク→盾→PCカーソル、HTML→MP4 など）を必ず入れる。
-  - 生成後は必ず目視で日本語・英字の誤字や文字潰れがないか確認し、16:9 は `1920×1080`、9:16 は `1080×1920` の JPEG（2 MB 未満）へ変換してから設定する。
+  - 生成後は必ず目視で **①キャラクター（白石美咲ら）が抜けずに描画されていること**、②日本語・英字の誤字や文字潰れがないことを確認し、16:9 は `1920×1080`、9:16 は `1080×1920` の JPEG（2 MB 未満）へ変換してから設定する。参照画像のパスがツール側で弾かれる場合は `public/characters/boss-explain.png` 等をワークスペース直下へコピーして `file://` URI で渡すこと（参照省略によるキャラ抜き生成は禁止）。
 - ショート動画をアップロードする際は `scripts/upload-youtube.mjs` に `--shorts` を指定し、自動タイトル検証を通すこと。
 - 概要欄に記載する公式リポジトリ URL は、必ず `aegisfleet/tool-survey-report` 側の `_reports/<slug>.md` に記載された実 URL と一致させること。
 - チャンネルバナー（`ChannelBanner`）を更新する場合は、モバイル対応セーフエリア（`1546 × 423 px`）内に主要テキスト・キャラクターが収まることを目視確認してから反映すること。
@@ -124,3 +124,8 @@
 - **Shift-left lessons (2026-12-24 `omniroute` retrospective)**:
   - **`数字+超` の TTS 読み誤り防止（`400超` → `よんひゃくごえ`）**: 「400超」を TTS へそのまま渡すと「よんひゃくちょう（400兆）」と読まれるため、画面字幕は `400超` のまま維持しつつ TTS 台本では必ず `よんひゃくごえ` とひらがな表記する。`scripts/validate-props.mjs` の `TTS_MISREAD_NUMERAL_RE` に `数字+超` を追加し、事前警告で検知できるようにした。
   - **完全デタッチ起動による 1 回承認の定着**: `nohup ... &` だとサブシェルが標準出力 FD を保持して 10 分タイムアウトすることがあるため、Python `subprocess.Popen(..., stdin=DEVNULL, stdout=log, stderr=STDOUT, start_new_session=True, close_fds=True)` で起動することで 3 秒以内に即座に制御を戻し、以降の進捗監視・QA・公開後 `--post-publish --manifest` まで最小承認で完結できることを確認した。
+
+- **Shift-left lessons (2026-12-24 `earshot` retrospective)**:
+  - **レンダリング前スキーマ検証の強化（`scripts/validate-props.mjs`）**: `characters.{lead,junior}.avatar`・`scenes.opener.{interruptText,okConclusion}`・`scenes.features.architectureNote`・`scenes.closing.title`・`layeredArchitecture.layers[].id` / `edges` を事前エラー化し、Colab レンダリング開始後のランタイムクラッシュをローカル段階で即検知できるようにした。
+  - **OSS ライセンス表記の誤検知解消**: `OSS_NO_CARD_RE` をクレジットカード系（`クレジットカード` / `クレカ` / `カード登録` / `クレジット登録`）に限定し、CC0・MIT 由来の「クレジット表記不要」が誤ってエラーにならないよう修正した。
+  - **サムネイル生成時の公式キャラ必須チェックと参照ステージング**: ツール制約で `artifacts/file_generation/...` 配下の参照画像が読めない場合に参照を省略するとキャラ抜きサムネになるため、必ず `public/characters/boss-explain.png` 等をワークスペース直下へコピーして渡し、16:9・9:16 両方でキャラクター描画を目視確認してからアップロードする。
