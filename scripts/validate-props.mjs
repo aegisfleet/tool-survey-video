@@ -81,9 +81,9 @@ const SHORTS_BOUNDARY_AGREE_RE = /^(?:たしかに[。、]|その通り)/;
 const MUTABLE_SCORE_RE = /(?:総合|評価)\s*\d{1,3}\s*点|スコア\s*[:：]?\s*\d{1,3}/;
 const OSS_NO_CARD_RE = /(?:クレジット(?:カード)?|クレカ).{0,6}不要/;
 
-// Japanese numerals frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん")
+// Japanese numerals frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん", "400超" -> "よんひゃくちょう" sounding like 400兆)
 const TTS_MISREAD_NUMERAL_RE =
-  /(?:^|[^0-9０-９])([479４７９四七九][万千百人年月日時回倍個枚本件]|[12１２一二]日|[12１２一二]人)/g;
+  /(?:^|[^0-9０-９])([479４７９四七九][万千百人年月日時回倍個枚本件]|[12１２一二]日|[12１２一二]人|[0-9０-９一二三四五六七八九十百千万億]+超)/g;
 
 const checkStringArray = (errors, arr, fieldPath, {required = true, minLen = 0} = {}) => {
   if (arr === undefined || arr === null) {
