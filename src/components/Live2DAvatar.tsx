@@ -1234,12 +1234,20 @@ function applyPoseForFrame(
   }
 }
 
-let probeCanvas: HTMLCanvasElement | null = null;
-const baselineCoverageCache = new Map<string, {body: number; core: number}>();
+type AvatarZoneCoverage = {
+  crown: number;
+  core: number;
+  body: number;
+  leftWing: number;
+  rightWing: number;
+  total: number;
+};
 
-function measureAvatarAlphaCoverage(
-  canvas: HTMLCanvasElement,
-): {body: number; core: number} | null {
+let probeCanvas: HTMLCanvasElement | null = null;
+const syncPixelBuf = new Uint8Array(4);
+const baselineCoverageCache = new Map<string, AvatarZoneCoverage>();
+
+function measureAvatarAlphaCoverage(canvas: HTMLCanvasElement): AvatarZoneCoverage | null {
   if (!probeCanvas) {
     probeCanvas = document.createElement('canvas');
     probeCanvas.width = 32;
@@ -1250,24 +1258,52 @@ function measureAvatarAlphaCoverage(
   pctx.clearRect(0, 0, 32, 32);
   pctx.drawImage(canvas, 0, 0, 32, 32);
   const data = pctx.getImageData(0, 0, 32, 32).data;
-  let bodySum = 0;
-  let bodyCount = 0;
+  let crownSum = 0;
+  let crownCount = 0;
   let coreSum = 0;
   let coreCount = 0;
-  for (let y = 6; y < 28; y++) {
-    for (let x = 10; x < 22; x++) {
+  let bodySum = 0;
+  let bodyCount = 0;
+  let leftWingSum = 0;
+  let leftWingCount = 0;
+  let rightWingSum = 0;
+  let rightWingCount = 0;
+  let totalSum = 0;
+  let totalCount = 0;
+  for (let y = 2; y < 31; y++) {
+    for (let x = 4; x < 28; x++) {
       const a = data[(y * 32 + x) * 4 + 3] / 255;
-      bodySum += a;
-      bodyCount++;
-      if (y >= 8 && y < 18 && x >= 12 && x < 20) {
+      totalSum += a;
+      totalCount++;
+      if (y < 9 && x >= 9 && x < 23) {
+        crownSum += a;
+        crownCount++;
+      }
+      if (y >= 9 && y < 18 && x >= 12 && x < 20) {
         coreSum += a;
         coreCount++;
+      }
+      if (y >= 18 && y < 29 && x >= 10 && x < 22) {
+        bodySum += a;
+        bodyCount++;
+      }
+      if (y >= 18 && y < 30 && x >= 5 && x < 11) {
+        leftWingSum += a;
+        leftWingCount++;
+      }
+      if (y >= 18 && y < 30 && x >= 21 && x < 27) {
+        rightWingSum += a;
+        rightWingCount++;
       }
     }
   }
   return {
-    body: bodyCount > 0 ? bodySum / bodyCount : 0,
+    crown: crownCount > 0 ? crownSum / crownCount : 0,
     core: coreCount > 0 ? coreSum / coreCount : 0,
+    body: bodyCount > 0 ? bodySum / bodyCount : 0,
+    leftWing: leftWingCount > 0 ? leftWingSum / leftWingCount : 0,
+    rightWing: rightWingCount > 0 ? rightWingSum / rightWingCount : 0,
+    total: totalCount > 0 ? totalSum / totalCount : 0,
   };
 }
 
@@ -1401,8 +1437,10 @@ function renderStageToTarget(
     renderer.setMvpMatrix(mvp);
     renderer.setRenderState(null, [0, 0, p.pixelW, p.pixelH]);
     renderer.drawModel(SHADER_SCHEME);
-    // Synchronous GPU barrier so NVIDIA ANGLE-EGL completes all drawables/masks before 2D blit
+    // Synchronous GPU barrier + 1x1 readback so Chromium/ANGLE-EGL flushes all drawables
+    // and clipping masks to the drawing buffer before Skia 2D blits the WebGL canvas.
     gl.finish();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPixelBuf);
 
     if (ctx) {
       const srcY = glCanvas.height - p.pixelH;
@@ -1416,10 +1454,21 @@ function renderStageToTarget(
       renderedOk = true;
       break;
     }
+    const crownOk = baseline ? cov.crown >= baseline.crown * 0.78 : cov.crown >= 0.16;
     const coreMin = baseline ? Math.max(0.62, baseline.core * 0.85) : 0.62;
-    const bodyMin = baseline ? baseline.body * 0.82 : 0.35;
-    if (cov.core >= coreMin && cov.body >= bodyMin) {
-      if (!baseline && cov.core >= 0.72) {
+    const bodyMin = baseline ? Math.max(0.55, baseline.body * 0.84) : 0.45;
+    const leftWingOk = baseline ? cov.leftWing >= baseline.leftWing * 0.62 : true;
+    const rightWingOk = baseline ? cov.rightWing >= baseline.rightWing * 0.62 : true;
+    const totalOk = baseline ? cov.total >= baseline.total * 0.88 : cov.total >= 0.22;
+    if (
+      crownOk &&
+      cov.core >= coreMin &&
+      cov.body >= bodyMin &&
+      leftWingOk &&
+      rightWingOk &&
+      totalOk
+    ) {
+      if (!baseline && cov.core >= 0.72 && cov.crown >= 0.18 && cov.body >= 0.55) {
         baselineCoverageCache.set(covKey, cov);
       }
       renderedOk = true;
