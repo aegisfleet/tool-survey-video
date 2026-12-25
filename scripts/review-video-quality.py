@@ -170,8 +170,8 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         if is_portrait
         else {
             "opener_r": (312, 75, 440, 225),
-            "intro_l": (50, 80, 135, 170),
-            "intro_r": (250, 80, 325, 170),
+            "intro_l": (50, 80, 135, 175),
+            "intro_r": (245, 75, 340, 180),
             "stage_l": (10, 185, 80, 265),
             "stage_r": (400, 185, 470, 265),
         }
@@ -197,6 +197,9 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
     )
     vals = {k: [] for k in rois}
     global_means = []
+    buf3 = []
+    partial_dropouts = []
+    frame_idx = 0
     while True:
         buf = proc.stdout.read(frame_bytes)
         if len(buf) < frame_bytes:
@@ -205,6 +208,33 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         global_means.append(float(curr.mean()))
         for k, (x0, y0, x1, y1) in rois.items():
             vals[k].append(float(curr[y0:y1, x0:x1].mean()))
+        buf3.append(curr)
+        if len(buf3) == 3:
+            f0, f1, f2 = buf3
+            g02 = float(np.abs(f2.astype(np.int16) - f0.astype(np.int16)).mean())
+            g01 = float(np.abs(f1.astype(np.int16) - f0.astype(np.int16)).mean())
+            g12 = float(np.abs(f1.astype(np.int16) - f2.astype(np.int16)).mean())
+            if g02 < 2.5 and abs(g01 - g02) < 2.5 and abs(g12 - g02) < 2.5:
+                for k, (x0, y0, x1, y1) in rois.items():
+                    r0 = f0[y0:y1, x0:x1].astype(np.int16)
+                    r1 = f1[y0:y1, x0:x1].astype(np.int16)
+                    r2 = f2[y0:y1, x0:x1].astype(np.int16)
+                    changed_both = (
+                        (np.abs(r1 - r0).max(axis=2) > 22)
+                        & (np.abs(r1 - r2).max(axis=2) > 22)
+                        & (np.abs(r2 - r0).max(axis=2) < 15)
+                    )
+                    frac = float(changed_both.mean())
+                    if frac > 0.045:
+                        partial_dropouts.append(
+                            {
+                                "frame": frame_idx - 1,
+                                "region": k,
+                                "popPct": round(frac * 100, 1),
+                            }
+                        )
+            buf3.pop(0)
+        frame_idx += 1
     proc.wait()
 
     raw_dips = []
@@ -243,6 +273,8 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         "count": len(dropouts),
         "transitionSweeps": transition_sweeps,
         "events": dropouts[:20],
+        "partialCount": len(partial_dropouts),
+        "partialEvents": partial_dropouts[:20],
     }
 
 
@@ -274,6 +306,11 @@ def main():
     if dropouts["count"] > 0:
         sample = ", ".join(f"f{d['frame']}({d['region']})" for d in dropouts["events"][:6])
         warnings.append(f"{dropouts['count']} single-frame luminance drop(s) in avatar regions: {sample}")
+    if dropouts.get("partialCount", 0) > 0:
+        psample = ", ".join(
+            f"f{d['frame']}({d['region']}:{d['popPct']}%)" for d in dropouts["partialEvents"][:6]
+        )
+        errors.append(f"{dropouts['partialCount']} single-frame partial avatar dropout(s): {psample}")
     if tempo["lullCount"] > 0:
         spans = ", ".join(f"{l['startSec']}-{l['endSec']}s ({l['durationSec']}s)" for l in tempo["lulls"][:4])
         warnings.append(f"{tempo['lullCount']} static lull(s) >= {args.min_lull_sec}s: {spans}")
