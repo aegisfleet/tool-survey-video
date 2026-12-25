@@ -54,7 +54,7 @@ import {
 } from './components/VisualDiagrams';
 import {useLoadFonts} from './fonts';
 import {getChapterTransitionSe, getSeDurationFrames, getSeSource} from './se';
-import {THEME} from './theme';
+import {resolveThemeAccent, THEME} from './theme';
 import {
   computeChapterTimings,
   computeLineTimings,
@@ -1051,6 +1051,7 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
 const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrames}) => {
   const frame = useCurrentFrame();
   const {features} = props.scenes;
+  const palette = resolveThemeAccent(props.meta.themePreset);
   const {activeIndex, lineStartFrame, activeLine, cameraScale} = getActiveLineState(
     frame,
     features.dialogue,
@@ -1144,11 +1145,11 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                       position: 'relative',
                       overflow: 'hidden',
                       flex: 1,
-                      background: focused ? THEME.bgCardElevated : THEME.bgCard,
-                      borderTop: `2px solid ${focused ? THEME.accent : THEME.border}`,
-                      borderRight: `2px solid ${focused ? THEME.accent : THEME.border}`,
-                      borderBottom: `2px solid ${focused ? THEME.accent : THEME.border}`,
-                      borderLeft: `6px solid ${focused ? THEME.accent : THEME.borderStrong}`,
+                      background: focused ? palette.surfaceElevated : palette.surfaceCard,
+                      borderTop: `2px solid ${focused ? palette.accent : THEME.border}`,
+                      borderRight: `2px solid ${focused ? palette.accent : THEME.border}`,
+                      borderBottom: `2px solid ${focused ? palette.accent : THEME.border}`,
+                      borderLeft: `6px solid ${focused ? palette.accent : THEME.borderStrong}`,
                       borderRadius: 3,
                       clipPath: TV_PANEL_CLIP,
                       padding: '16px 20px',
@@ -1158,26 +1159,57 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                       gap: 6,
                       opacity: focused ? 1 : 0.42,
                       transform: `scale(${focused ? 1.015 : 0.985})`,
-                      boxShadow: focused ? '0 16px 38px rgba(0, 0, 0, 0.48)' : 'none',
+                      boxShadow: focused
+                        ? `inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px ${palette.focusRing}, 0 16px 38px rgba(0, 0, 0, 0.48)`
+                        : 'none',
                     }}
                   >
                     <ShineSweep active={focused} triggerFrame={lineStartFrame} />
-                    <span
-                      style={{
-                        alignSelf: 'flex-start',
-                        background: focused ? THEME.accentSoft : THEME.bgDeep,
-                        border: `1px solid ${focused ? THEME.accentBorder : THEME.border}`,
-                        color: focused ? THEME.accentText : THEME.textSecondary,
-                        fontFamily: THEME.monoFamily,
-                        fontSize: 15,
-                        fontWeight: 700,
-                        padding: '2px 10px',
-                        borderRadius: 7,
-                        letterSpacing: '0.06em',
-                      }}
-                    >
-                      {focused ? `● FEATURE 0${i + 1}` : `FEATURE 0${i + 1}`}
-                    </span>
+                    <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
+                      <span
+                        style={{
+                          alignSelf: 'flex-start',
+                          background: focused ? palette.accentSoft : THEME.bgDeep,
+                          border: `1px solid ${focused ? palette.accentBorder : THEME.border}`,
+                          color: focused ? palette.accentText : THEME.textSecondary,
+                          fontFamily: THEME.monoFamily,
+                          fontSize: 15,
+                          fontWeight: 700,
+                          padding: '2px 10px',
+                          borderRadius: 7,
+                          letterSpacing: '0.06em',
+                        }}
+                      >
+                        {focused ? `● FEATURE 0${i + 1}` : `FEATURE 0${i + 1}`}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: 999,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: focused ? palette.accent : 'transparent',
+                          border: `2px solid ${focused ? palette.accent : THEME.borderStrong}`,
+                          boxShadow: focused ? `0 0 0 3px ${palette.focusRing}` : 'none',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {focused ? (
+                          <svg width={13} height={13} viewBox="0 0 14 14" fill="none">
+                            <path
+                              d="M2.8 7.2L5.8 10.2L11.4 4.2"
+                              stroke="#080C16"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        ) : null}
+                      </span>
+                    </div>
                     <div
                       style={{
                         color: THEME.textPrimary,
