@@ -51,7 +51,7 @@ export const SlideChrome: React.FC<{
           style={{
             width: `${progressPct.toFixed(3)}%`,
             height: '100%',
-            background: 'linear-gradient(90deg, #F59E0B, #FFD60A, #FFF3B0)',
+            background: `linear-gradient(90deg, ${palette.accent}, ${palette.accentText}, #FFFFFF)`,
           }}
         />
       </div>

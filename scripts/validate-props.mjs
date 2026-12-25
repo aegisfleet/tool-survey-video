@@ -37,6 +37,16 @@ export const VALID_FOCUS_TARGETS = new Set([
 
 export const VALID_DIAGRAM_TONES = new Set(['accent', 'emerald', 'sky', 'indigo', 'rose']);
 
+export const VALID_THEME_PRESETS = new Set([
+  'studio-amber',
+  'studio-cyan',
+  'code-emerald',
+  'creative-violet',
+  'astryx-indigo',
+]);
+
+const NON_3D_CATEGORY_ALLOW_RE = /3D|CG|メッシュ|レンダリング|CAD|ゲーム|空間|シェーダ|Blender|Unity|Unreal/i;
+
 export const VALID_SE_KINDS = new Set([
   'pageFlip',
   'good',
@@ -116,6 +126,25 @@ export function validateProps(props) {
   const scenes = props.scenes;
   if (!scenes || typeof scenes !== 'object') {
     return {errors: ['props.scenes is required.'], warnings};
+  }
+
+  if (
+    props.meta?.themePreset !== undefined &&
+    !VALID_THEME_PRESETS.has(props.meta.themePreset)
+  ) {
+    errors.push(
+      `meta.themePreset ("${props.meta.themePreset}") is invalid. Allowed: ${[...VALID_THEME_PRESETS].join(', ')}`,
+    );
+  }
+
+  if (
+    scenes.features?.meshPipeline3D &&
+    typeof props.meta?.category === 'string' &&
+    !NON_3D_CATEGORY_ALLOW_RE.test(props.meta.category)
+  ) {
+    warnings.push(
+      `scenes.features.meshPipeline3D is set for non-3D category "${props.meta.category}". Prefer uiSpotlight (real app screenshot) or layeredArchitecture to avoid misleading 3D visuals.`,
+    );
   }
 
   if (typeof props.audio?.bgm !== 'string' || props.audio.bgm.trim().length === 0) {

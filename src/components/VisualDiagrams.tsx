@@ -947,70 +947,90 @@ export const UiSpotlightFrame: React.FC<{
   );
 };
 
+const RATING_PILL_STYLES: Record<
+  ComparisonRating,
+  {bg: string; border: string; stroke: string}
+> = {
+  excellent: {
+    bg: 'rgba(16, 185, 129, 0.22)',
+    border: 'rgba(52, 211, 153, 0.72)',
+    stroke: '#6EE7B7',
+  },
+  good: {
+    bg: 'rgba(56, 189, 248, 0.20)',
+    border: 'rgba(56, 189, 248, 0.68)',
+    stroke: '#7DD3FC',
+  },
+  fair: {
+    bg: 'rgba(245, 158, 11, 0.20)',
+    border: 'rgba(251, 191, 36, 0.68)',
+    stroke: '#FDE68A',
+  },
+  poor: {
+    bg: 'rgba(244, 63, 94, 0.20)',
+    border: 'rgba(251, 113, 133, 0.68)',
+    stroke: '#FDA4AF',
+  },
+};
+
 const RatingBadge: React.FC<{rating: ComparisonRating}> = ({rating}) => {
-  if (rating === 'excellent') {
-    return (
-      <svg aria-hidden="true" width={26} height={26} viewBox="0 0 26 26" style={{flexShrink: 0}}>
-        <circle
-          cx="13"
-          cy="13"
-          r="10.5"
-          fill="rgba(52, 211, 153, 0.16)"
-          stroke="#34D399"
-          strokeWidth="2.4"
-        />
-        <circle cx="13" cy="13" r="5.2" fill="none" stroke="#34D399" strokeWidth="2.4" />
-      </svg>
-    );
-  }
-  if (rating === 'good') {
-    return (
-      <svg aria-hidden="true" width={26} height={26} viewBox="0 0 26 26" style={{flexShrink: 0}}>
-        <circle
-          cx="13"
-          cy="13"
-          r="9.5"
-          fill="rgba(56, 189, 248, 0.14)"
-          stroke="#38BDF8"
-          strokeWidth="2.6"
-        />
-      </svg>
-    );
-  }
-  if (rating === 'fair') {
-    return (
-      <svg aria-hidden="true" width={26} height={26} viewBox="0 0 26 26" style={{flexShrink: 0}}>
-        <path
-          d="M13 4.2 L22.2 20.4 L3.8 20.4 Z"
-          fill="rgba(245, 158, 11, 0.14)"
-          stroke="#F59E0B"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
+  const pill = RATING_PILL_STYLES[rating];
   return (
-    <svg aria-hidden="true" width={26} height={26} viewBox="0 0 26 26" style={{flexShrink: 0}}>
-      <line
-        x1="6.5"
-        y1="6.5"
-        x2="19.5"
-        y2="19.5"
-        stroke="#FB7185"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-      <line
-        x1="19.5"
-        y1="6.5"
-        x2="6.5"
-        y2="19.5"
-        stroke="#FB7185"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-    </svg>
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 34,
+        height: 30,
+        borderRadius: 999,
+        background: pill.bg,
+        border: `1.5px solid ${pill.border}`,
+        flexShrink: 0,
+      }}
+    >
+      {rating === 'excellent' ? (
+        <svg aria-hidden="true" width={20} height={20} viewBox="0 0 26 26">
+          <circle cx="13" cy="13" r="10.2" fill="none" stroke={pill.stroke} strokeWidth="2.6" />
+          <circle cx="13" cy="13" r="4.8" fill="none" stroke={pill.stroke} strokeWidth="2.6" />
+        </svg>
+      ) : rating === 'good' ? (
+        <svg aria-hidden="true" width={20} height={20} viewBox="0 0 26 26">
+          <circle cx="13" cy="13" r="9.2" fill="none" stroke={pill.stroke} strokeWidth="2.8" />
+        </svg>
+      ) : rating === 'fair' ? (
+        <svg aria-hidden="true" width={20} height={20} viewBox="0 0 26 26">
+          <path
+            d="M13 4.2 L22.2 20.4 L3.8 20.4 Z"
+            fill="none"
+            stroke={pill.stroke}
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ) : (
+        <svg aria-hidden="true" width={20} height={20} viewBox="0 0 26 26">
+          <line
+            x1="6.5"
+            y1="6.5"
+            x2="19.5"
+            y2="19.5"
+            stroke={pill.stroke}
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <line
+            x1="19.5"
+            y1="6.5"
+            x2="6.5"
+            y2="19.5"
+            stroke={pill.stroke}
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
+    </span>
   );
 };
 
@@ -1107,7 +1127,8 @@ export const ComparisonMatrix: React.FC<{
                 alignItems: 'center',
                 gap: 12,
                 borderTop: rIdx === 0 ? 'none' : `1px solid ${THEME.border}`,
-                background: active ? 'rgba(30, 35, 50, 0.72)' : 'transparent',
+                background: active ? 'rgba(28, 39, 62, 0.86)' : 'transparent',
+                boxShadow: active ? `inset 4px 0 0 ${THEME.accent}` : 'none',
                 opacity: interpolate(enter, [0, 1], [0, active ? 1 : 0.42]),
                 transform: `translateY(${interpolate(enter, [0, 1], [8, 0])}px)`,
               }}
@@ -1129,9 +1150,13 @@ export const ComparisonMatrix: React.FC<{
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 8,
-                    background: cIdx === 0 && active ? 'rgba(245, 158, 11, 0.08)' : 'transparent',
-                    borderRadius: 8,
-                    padding: '4px 6px',
+                    background: cIdx === 0 && active ? 'rgba(255, 214, 10, 0.10)' : 'transparent',
+                    border:
+                      cIdx === 0 && active
+                        ? `1px solid ${THEME.accentBorder}`
+                        : '1px solid transparent',
+                    borderRadius: 10,
+                    padding: '4px 8px',
                   }}
                 >
                   <RatingBadge rating={cell.rating} />

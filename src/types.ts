@@ -1,3 +1,5 @@
+import type {ThemePreset} from './theme';
+
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
 export const SHORTS_WIDTH = 1080;
@@ -516,7 +518,7 @@ export type ToolVideoProps = {
     startingPrice: string;
     latestHighlight?: string;
     targetUsers?: string[];
-    themePreset?: 'studio-amber' | 'code-emerald' | 'creative-violet';
+    themePreset?: ThemePreset;
   };
   characters: {
     lead: CharacterProfile;

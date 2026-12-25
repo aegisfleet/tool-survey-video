@@ -41,6 +41,22 @@ const resolve3DPalette = (preset?: ToolVideoProps['meta']['themePreset']): Theme
       emissive: 0x3b0764,
     };
   }
+  if (preset === 'studio-cyan') {
+    return {
+      primary: 0x38bdf8,
+      secondary: 0x22d3ee,
+      accent: 0xfbbf24,
+      emissive: 0x082f49,
+    };
+  }
+  if (preset === 'astryx-indigo') {
+    return {
+      primary: 0x4f8bff,
+      secondary: 0x60a5fa,
+      accent: 0x34d399,
+      emissive: 0x172554,
+    };
+  }
   return {
     primary: 0x38bdf8,
     secondary: 0x34d399,

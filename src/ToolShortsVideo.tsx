@@ -18,6 +18,7 @@ import {CutIn3DBurst} from './components/CutIn3DBurst';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {Live2DAvatar} from './components/Live2DAvatar';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
+import {resolveThemeAccent} from './theme';
 import {
   BlurSplitText,
   BorderBeam,
@@ -1886,43 +1887,86 @@ const ShortsFeaturesSlide: React.FC<{
         !(features.uiSpotlight && focus === 'uispotlight') &&
         !features.layeredArchitecture &&
         !features.uiSpotlight &&
-        (features.items ?? []).slice(0, 3).map((item, i) => {
-          const lit = isActive(i);
-          return (
-            <div
-              key={i}
-              style={{
-                position: 'relative',
-                overflow: 'hidden',
-                backgroundColor: lit ? S.surfaceHigh : S.surface,
-                border: `2px solid ${lit ? S.accent : S.border}`,
-                borderRadius: 18,
-                padding: '20px 24px',
-                opacity: lit ? 1 : 0.42,
-              }}
-            >
-              <ShineSweep active={lit} triggerFrame={lineStartFrame} />
-              <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8}}>
-                <span
+        (() => {
+          const palette = resolveThemeAccent(props.meta.themePreset);
+          return (features.items ?? []).slice(0, 3).map((item, i) => {
+            const lit = isActive(i);
+            return (
+              <div
+                key={i}
+                style={{
+                  position: 'relative',
+                  overflow: 'hidden',
+                  backgroundColor: lit ? palette.surfaceElevated : palette.surfaceCard,
+                  border: `2px solid ${lit ? palette.accent : S.border}`,
+                  borderRadius: 18,
+                  padding: '20px 24px',
+                  opacity: lit ? 1 : 0.42,
+                  boxShadow: lit
+                    ? `0 0 0 2px #0A0B10, 0 0 0 5px ${palette.accent}, inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 32px rgba(0, 0, 0, 0.48)`
+                    : 'none',
+                }}
+              >
+                <ShineSweep active={lit} triggerFrame={lineStartFrame} />
+                <div
                   style={{
-                    backgroundColor: lit ? S.accent : S.border,
-                    color: lit ? '#111216' : S.textSub,
-                    fontSize: 20,
-                    fontWeight: 900,
-                    padding: '2px 12px',
-                    borderRadius: 8,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    marginBottom: 8,
                   }}
                 >
-                  0{i + 1}
-                </span>
-                <span style={{fontSize: 33, fontWeight: 800, color: S.text}}>{item.title}</span>
+                  <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+                    <span
+                      style={{
+                        backgroundColor: lit ? palette.accent : S.border,
+                        color: lit ? '#080C16' : S.textSub,
+                        fontSize: 20,
+                        fontWeight: 900,
+                        padding: '2px 12px',
+                        borderRadius: 8,
+                      }}
+                    >
+                      0{i + 1}
+                    </span>
+                    <span style={{fontSize: 33, fontWeight: 800, color: S.text}}>{item.title}</span>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 999,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: lit ? palette.accent : 'transparent',
+                      border: `2px solid ${lit ? palette.accent : S.border}`,
+                      boxShadow: lit ? `0 0 0 4px ${palette.focusRing}` : 'none',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {lit ? (
+                      <svg width={16} height={16} viewBox="0 0 14 14" fill="none">
+                        <path
+                          d="M2.8 7.2L5.8 10.2L11.4 4.2"
+                          stroke="#080C16"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    ) : null}
+                  </span>
+                </div>
+                <div style={{fontSize: 27, fontWeight: 600, color: S.textSub, lineHeight: 1.36}}>
+                  {item.summary}
+                </div>
               </div>
-              <div style={{fontSize: 27, fontWeight: 600, color: S.textSub, lineHeight: 1.36}}>
-                {item.summary}
-              </div>
-            </div>
-          );
-        })}
+            );
+          });
+        })()}
     </div>
   );
 };
