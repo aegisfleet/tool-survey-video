@@ -947,10 +947,7 @@ export const UiSpotlightFrame: React.FC<{
   );
 };
 
-const RATING_PILL_STYLES: Record<
-  ComparisonRating,
-  {bg: string; border: string; stroke: string}
-> = {
+const RATING_PILL_STYLES: Record<ComparisonRating, {bg: string; border: string; stroke: string}> = {
   excellent: {
     bg: 'rgba(16, 185, 129, 0.22)',
     border: 'rgba(52, 211, 153, 0.72)',

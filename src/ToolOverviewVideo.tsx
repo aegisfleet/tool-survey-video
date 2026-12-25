@@ -1065,7 +1065,8 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
   const isCardFocused = (i: number) => {
     if (featFocus === 'architecture') return false;
     if (featFocus === 'both') return true;
-    if (featFocus === 'uispotlight') return i === Math.min(activeIndex, Math.max(0, (features.items?.length ?? 1) - 1));
+    if (featFocus === 'uispotlight')
+      return i === Math.min(activeIndex, Math.max(0, (features.items?.length ?? 1) - 1));
     if (featFocus === 'feature-0' || featFocus === 'left') return i === 0;
     if (featFocus === 'feature-1') return i === 1;
     if (featFocus === 'feature-2' || featFocus === 'right') return i === 2;
@@ -1165,7 +1166,14 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
                     }}
                   >
                     <ShineSweep active={focused} triggerFrame={lineStartFrame} />
-                    <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                      }}
+                    >
                       <span
                         style={{
                           alignSelf: 'flex-start',

@@ -18,7 +18,6 @@ import {CutIn3DBurst} from './components/CutIn3DBurst';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {Live2DAvatar} from './components/Live2DAvatar';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
-import {resolveThemeAccent} from './theme';
 import {
   BlurSplitText,
   BorderBeam,
@@ -44,6 +43,7 @@ import {
   UiSpotlightFrame,
 } from './components/VisualDiagrams';
 import {getSeDurationFrames, getSeSource, inferLineSe} from './se';
+import {resolveThemeAccent} from './theme';
 import {
   computeLineTimings,
   computeShortsChapterTimings,
