@@ -46,11 +46,7 @@ export const THEME = {
 } as const;
 
 export type ThemePreset =
-  | 'studio-amber'
-  | 'studio-cyan'
-  | 'code-emerald'
-  | 'creative-violet'
-  | 'astryx-indigo';
+  'studio-amber' | 'studio-cyan' | 'code-emerald' | 'creative-violet' | 'astryx-indigo';
 
 export type ThemeAccentPalette = {
   accent: string;

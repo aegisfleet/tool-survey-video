@@ -45,7 +45,8 @@ export const VALID_THEME_PRESETS = new Set([
   'astryx-indigo',
 ]);
 
-const NON_3D_CATEGORY_ALLOW_RE = /3D|CG|メッシュ|レンダリング|CAD|ゲーム|空間|シェーダ|Blender|Unity|Unreal/i;
+const NON_3D_CATEGORY_ALLOW_RE =
+  /3D|CG|メッシュ|レンダリング|CAD|ゲーム|空間|シェーダ|Blender|Unity|Unreal/i;
 
 export const VALID_SE_KINDS = new Set([
   'pageFlip',
@@ -128,10 +129,7 @@ export function validateProps(props) {
     return {errors: ['props.scenes is required.'], warnings};
   }
 
-  if (
-    props.meta?.themePreset !== undefined &&
-    !VALID_THEME_PRESETS.has(props.meta.themePreset)
-  ) {
+  if (props.meta?.themePreset !== undefined && !VALID_THEME_PRESETS.has(props.meta.themePreset)) {
     errors.push(
       `meta.themePreset ("${props.meta.themePreset}") is invalid. Allowed: ${[...VALID_THEME_PRESETS].join(', ')}`,
     );
