@@ -32,6 +32,7 @@ function parseArgs(argv) {
     upload: false,
     forceUpload: false,
     leadTempo: '1.12',
+    juniorTempo: '1.12',
     skipNormalize: false,
     skipAudioReview: false,
   };
@@ -81,6 +82,9 @@ function parseArgs(argv) {
       case '--lead-tempo':
         opts.leadTempo = next();
         break;
+      case '--junior-tempo':
+        opts.juniorTempo = next();
+        break;
       case '--skip-normalize':
         opts.skipNormalize = true;
         break;
@@ -94,7 +98,7 @@ function parseArgs(argv) {
     [--out-dir /tmp/tool-survey-out] [--accelerator L4] \\
     [--overview-thumb <img16x9>] [--shorts-thumb <img9x16>] \\
     [--title "<16:9 title>"] [--shorts-title "<9:16 title>"] \\
-    [--upload] [--force-upload] [--privacy private] [--skip-normalize] [--skip-audio-review]`);
+    [--lead-tempo 1.12] [--junior-tempo 1.12] [--upload] [--force-upload] [--privacy private] [--skip-normalize] [--skip-audio-review]`);
         process.exit(0);
         break;
       default:
@@ -295,8 +299,10 @@ function main() {
         '--auto-fit-opener',
         '--lead-tempo',
         opts.leadTempo,
+        '--junior-tempo',
+        opts.juniorTempo,
       ],
-      `1/5 Voice loudness normalization (-14 LUFS, lead-tempo ${opts.leadTempo}x) + opener pace fit`,
+      `1/5 Voice loudness normalization (-14 LUFS, lead ${opts.leadTempo}x / junior ${opts.juniorTempo}x) + opener pace fit`,
     );
   }
   run('node', ['scripts/validate-props.mjs', opts.props], '2/5 Static props validation');

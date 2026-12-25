@@ -536,6 +536,94 @@ export const reviewRenderedVideo = (
   };
 };
 
+/**
+ * Estimate median vocal fundamental frequency (F0, Hz) of a speech clip via
+ * short-time autocorrelation on voiced frames (40 ms window, 10 ms hop).
+ * Used to catch TTS vocal-register drops (e.g., a bright character suddenly
+ * switching to a low/solemn baritone on caution/caveat lines).
+ */
+export const detectMedianPitchHz = (
+  mediaPath,
+  {sampleRate = 16000, minHz = 75, maxHz = 450, minRms = 0.03, minCorr = 0.45} = {},
+) => {
+  const res = spawnSync(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-i',
+      mediaPath,
+      '-vn',
+      '-ac',
+      '1',
+      '-ar',
+      String(sampleRate),
+      '-f',
+      'f32le',
+      'pipe:1',
+    ],
+    {maxBuffer: 128 * 1024 * 1024},
+  );
+  if (res.status !== 0 || !res.stdout || res.stdout.length < 16) {
+    return {medianHz: null, p90Hz: null, voicedFrames: 0};
+  }
+  const buf = res.stdout;
+  const sampleCount = Math.floor(buf.length / 4);
+  const samples = new Float32Array(buf.buffer, buf.byteOffset, sampleCount);
+  const frameLen = Math.round(sampleRate * 0.04);
+  const hop = Math.round(sampleRate * 0.01);
+  const minLag = Math.max(1, Math.floor(sampleRate / maxHz));
+  const maxLag = Math.min(frameLen - 1, Math.ceil(sampleRate / minHz));
+  const f0s = [];
+
+  for (let start = 0; start + frameLen <= sampleCount; start += hop) {
+    let mean = 0;
+    let sumSq = 0;
+    for (let i = 0; i < frameLen; i++) {
+      const v = samples[start + i];
+      mean += v;
+      sumSq += v * v;
+    }
+    const rms = Math.sqrt(sumSq / frameLen);
+    if (rms < minRms) continue;
+    mean /= frameLen;
+
+    let r0 = 0;
+    for (let i = 0; i < frameLen; i++) {
+      const d = samples[start + i] - mean;
+      r0 += d * d;
+    }
+    if (r0 <= 1e-12) continue;
+
+    let bestLag = -1;
+    let bestCorr = -1;
+    for (let lag = minLag; lag <= maxLag; lag++) {
+      let sum = 0;
+      const limit = frameLen - lag;
+      for (let i = 0; i < limit; i++) {
+        sum += (samples[start + i] - mean) * (samples[start + i + lag] - mean);
+      }
+      const corr = sum / r0;
+      if (corr > bestCorr) {
+        bestCorr = corr;
+        bestLag = lag;
+      }
+    }
+    if (bestLag > 0 && bestCorr >= minCorr) {
+      f0s.push(sampleRate / bestLag);
+    }
+  }
+
+  if (f0s.length === 0) {
+    return {medianHz: null, p90Hz: null, voicedFrames: 0};
+  }
+  f0s.sort((a, b) => a - b);
+  const mid = Math.floor(f0s.length / 2);
+  const medianHz = f0s.length % 2 === 1 ? f0s[mid] : (f0s[mid - 1] + f0s[mid]) / 2;
+  const p90Hz = f0s[Math.min(f0s.length - 1, Math.floor(f0s.length * 0.9))];
+  return {medianHz, p90Hz, voicedFrames: f0s.length};
+};
+
 const median = (nums) => {
   if (nums.length === 0) return null;
   const sorted = [...nums].sort((a, b) => a - b);
@@ -566,6 +654,10 @@ export const reviewPropsVoices = (
     maxOpenerHookDropDb = 3.0,
     warnOpenerHookDropDb = 2.2,
     minOpenerFirstHalfDb = -17.5,
+    maxPitchDropPct = 22,
+    minPitchDropHz = 35,
+    warnPitchDropPct = 16,
+    warnPitchDropHz = 25,
   } = {},
 ) => {
   const propsAbs = path.resolve(propsPath);
@@ -689,6 +781,13 @@ export const reviewPropsVoices = (
       }
     }
 
+    const pitch =
+      fs.existsSync(entry.audioPath) &&
+      res.durationSec > 0 &&
+      (entry.speaker === 'lead' || entry.speaker === 'junior')
+        ? detectMedianPitchHz(entry.audioPath)
+        : {medianHz: null, p90Hz: null, voicedFrames: 0};
+
     rows.push({
       id: entry.id,
       speaker: entry.speaker,
@@ -697,6 +796,7 @@ export const reviewPropsVoices = (
       charsPerSec,
       meanDb: res.volume.meanDb,
       peakDb: res.stats.peakDb,
+      medianF0Hz: pitch.medianHz,
       errors: clipErrors,
       warnings: clipWarnings,
     });
@@ -734,12 +834,40 @@ export const reviewPropsVoices = (
     }
   }
 
+  // Per-speaker vocal pitch (F0) consistency check: catches TTS register drops
+  // (e.g., Puck or Leda switching to a noticeably deeper/solemn voice on caution lines).
+  const speakerPitchMedians = {};
+  for (const sp of ['lead', 'junior']) {
+    const f0Vals = rows
+      .filter((r) => r.speaker === sp && r.medianF0Hz != null)
+      .map((r) => r.medianF0Hz);
+    if (f0Vals.length < 3) continue;
+    const medHz = median(f0Vals);
+    if (medHz != null && medHz > 0) {
+      speakerPitchMedians[sp] = medHz;
+      for (const r of rows) {
+        if (r.speaker !== sp || r.medianF0Hz == null) continue;
+        const dropHz = medHz - r.medianF0Hz;
+        const dropPct = (dropHz / medHz) * 100;
+        if (dropPct >= maxPitchDropPct && dropHz >= minPitchDropHz) {
+          r.errors.push(
+            `${r.id} (${sp}) pitch register drop: F0=${r.medianF0Hz.toFixed(0)} Hz vs ${sp} median ${medHz.toFixed(0)} Hz (-${dropHz.toFixed(0)} Hz / -${dropPct.toFixed(0)}%; regenerate with canonical bright high-energy ttsStyle)`,
+          );
+        } else if (dropPct >= warnPitchDropPct && dropHz >= warnPitchDropHz) {
+          r.warnings.push(
+            `${r.id} (${sp}) pitch register drift: F0=${r.medianF0Hz.toFixed(0)} Hz vs ${sp} median ${medHz.toFixed(0)} Hz (-${dropHz.toFixed(0)} Hz / -${dropPct.toFixed(0)}%)`,
+          );
+        }
+      }
+    }
+  }
+
   for (const r of rows) {
     errors.push(...r.errors);
     warnings.push(...r.warnings);
   }
 
-  return {ok: errors.length === 0, errors, warnings, rows, speakerMedians};
+  return {ok: errors.length === 0, errors, warnings, rows, speakerMedians, speakerPitchMedians};
 };
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -824,19 +952,24 @@ if (isMain) {
     console.log(
       `\n[audio-review] Voice Consistency Matrix for ${path.basename(propsAbs)} (${res.rows.length} clips):`,
     );
-    console.log('  Clip                 Speaker  Dur     Pace      Mean dB   Peak dB   Status');
+    console.log('  Clip                 Speaker  Dur     Pace      Mean dB   Peak dB   F0 Hz    Status');
     for (const r of res.rows) {
       const pace = r.charsPerSec != null ? `${r.charsPerSec.toFixed(1)} c/s` : '   -    ';
       const mean = r.meanDb != null ? `${r.meanDb.toFixed(1)} dB` : '   ?   ';
       const peak = r.peakDb != null ? `${r.peakDb.toFixed(1)} dB` : '   ?   ';
+      const f0 = r.medianF0Hz != null ? `${r.medianF0Hz.toFixed(0)} Hz` : '   -   ';
       const status = r.errors.length > 0 ? 'FAIL' : r.warnings.length > 0 ? 'WARN' : 'OK';
       console.log(
-        `  ${r.id.padEnd(20)} ${r.speaker.padEnd(8)} ${`${r.durationSec.toFixed(2)}s`.padEnd(7)} ${pace.padEnd(9)} ${mean.padEnd(9)} ${peak.padEnd(9)} ${status}`,
+        `  ${r.id.padEnd(20)} ${r.speaker.padEnd(8)} ${`${r.durationSec.toFixed(2)}s`.padEnd(7)} ${pace.padEnd(9)} ${mean.padEnd(9)} ${peak.padEnd(9)} ${f0.padEnd(8)} ${status}`,
       );
     }
     if (res.speakerMedians.lead != null || res.speakerMedians.junior != null) {
+      const pitchInfo =
+        res.speakerPitchMedians?.lead != null || res.speakerPitchMedians?.junior != null
+          ? ` | F0: lead=${res.speakerPitchMedians?.lead?.toFixed(0) ?? '?'} Hz, junior=${res.speakerPitchMedians?.junior?.toFixed(0) ?? '?'} Hz`
+          : '';
       console.log(
-        `  Speaker medians: lead=${res.speakerMedians.lead?.toFixed(1) ?? '?'} dB | junior=${res.speakerMedians.junior?.toFixed(1) ?? '?'} dB`,
+        `  Speaker medians: lead=${res.speakerMedians.lead?.toFixed(1) ?? '?'} dB | junior=${res.speakerMedians.junior?.toFixed(1) ?? '?'} dB${pitchInfo}`,
       );
     }
     for (const w of res.warnings) {

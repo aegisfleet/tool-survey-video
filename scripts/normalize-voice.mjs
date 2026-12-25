@@ -274,13 +274,15 @@ if (isMain) {
   const targetLufs = getArg('target-lufs') ? Number(getArg('target-lufs')) : TARGET_LUFS;
   const bodyTempoArg = getArg('body-tempo');
   const leadTempoArg = getArg('lead-tempo');
+  const juniorTempoArg = getArg('junior-tempo');
   const bodyTempo = bodyTempoArg ? Math.max(1.0, Math.min(1.22, Number(bodyTempoArg) || 1.0)) : 1.0;
   const leadTempo = leadTempoArg ? Math.max(1.0, Math.min(1.22, Number(leadTempoArg) || 1.0)) : 1.0;
+  const juniorTempo = juniorTempoArg ? Math.max(1.0, Math.min(1.22, Number(juniorTempoArg) || 1.0)) : 1.0;
 
   if (!propsArg && !dirArg) {
     console.error(
       'Usage:\n' +
-        '  node scripts/normalize-voice.mjs --props <props.json> [--update-props] [--auto-fit-opener] [--no-trim] [--target-lufs -14]\n' +
+        '  node scripts/normalize-voice.mjs --props <props.json> [--update-props] [--auto-fit-opener] [--lead-tempo 1.12] [--junior-tempo 1.12] [--no-trim] [--target-lufs -14]\n' +
         '  node scripts/normalize-voice.mjs --dir <wav-dir> [--no-trim] [--target-lufs -14]',
     );
     process.exit(1);
@@ -306,9 +308,11 @@ if (isMain) {
         const clipTempo =
           t.isBody && t.speaker === 'lead' && leadTempo > 1.005
             ? leadTempo
-            : t.isBody && bodyTempo > 1.005
-              ? bodyTempo
-              : 1.0;
+            : t.isBody && t.speaker === 'junior' && juniorTempo > 1.005
+              ? juniorTempo
+              : t.isBody && bodyTempo > 1.005
+                ? bodyTempo
+                : 1.0;
         if (clipTempo > 1.005) {
           const ext = path.extname(t.path);
           const tmpPath = `${t.path}.body_tempo_tmp${ext}`;
