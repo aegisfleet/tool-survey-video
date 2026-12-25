@@ -658,6 +658,7 @@ export const reviewPropsVoices = (
     minPitchDropHz = 35,
     warnPitchDropPct = 16,
     warnPitchDropHz = 25,
+    warnInterSpeakerPaceGap = 1.5,
   } = {},
 ) => {
   const propsAbs = path.resolve(propsPath);
@@ -862,12 +863,39 @@ export const reviewPropsVoices = (
     }
   }
 
+  // Inter-speaker speaking-pace balance check: catches tempo parity regressions
+  const speakerPaceMedians = {};
+  for (const sp of ['lead', 'junior']) {
+    const paceVals = rows
+      .filter((r) => r.speaker === sp && r.charsPerSec != null)
+      .map((r) => r.charsPerSec);
+    if (paceVals.length < 3) continue;
+    const medPace = median(paceVals);
+    if (medPace != null) speakerPaceMedians[sp] = medPace;
+  }
+  if (speakerPaceMedians.lead != null && speakerPaceMedians.junior != null) {
+    const paceGap = Math.abs(speakerPaceMedians.lead - speakerPaceMedians.junior);
+    if (paceGap > warnInterSpeakerPaceGap) {
+      warnings.push(
+        `Inter-speaker speaking-pace gap: lead median=${speakerPaceMedians.lead.toFixed(1)} c/s vs junior median=${speakerPaceMedians.junior.toFixed(1)} c/s (gap ${paceGap.toFixed(1)} c/s > ${warnInterSpeakerPaceGap} c/s; check --lead-tempo / --junior-tempo parity)`,
+      );
+    }
+  }
+
   for (const r of rows) {
     errors.push(...r.errors);
     warnings.push(...r.warnings);
   }
 
-  return {ok: errors.length === 0, errors, warnings, rows, speakerMedians, speakerPitchMedians};
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    rows,
+    speakerMedians,
+    speakerPitchMedians,
+    speakerPaceMedians,
+  };
 };
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -968,8 +996,12 @@ if (isMain) {
         res.speakerPitchMedians?.lead != null || res.speakerPitchMedians?.junior != null
           ? ` | F0: lead=${res.speakerPitchMedians?.lead?.toFixed(0) ?? '?'} Hz, junior=${res.speakerPitchMedians?.junior?.toFixed(0) ?? '?'} Hz`
           : '';
+      const paceInfo =
+        res.speakerPaceMedians?.lead != null || res.speakerPaceMedians?.junior != null
+          ? ` | Pace: lead=${res.speakerPaceMedians?.lead?.toFixed(1) ?? '?'} c/s, junior=${res.speakerPaceMedians?.junior?.toFixed(1) ?? '?'} c/s`
+          : '';
       console.log(
-        `  Speaker medians: lead=${res.speakerMedians.lead?.toFixed(1) ?? '?'} dB | junior=${res.speakerMedians.junior?.toFixed(1) ?? '?'} dB${pitchInfo}`,
+        `  Speaker medians: lead=${res.speakerMedians.lead?.toFixed(1) ?? '?'} dB | junior=${res.speakerMedians.junior?.toFixed(1) ?? '?'} dB${pitchInfo}${paceInfo}`,
       );
     }
     for (const w of res.warnings) {

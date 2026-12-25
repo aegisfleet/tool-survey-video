@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "upload": "node scripts/upload-youtube.mjs",
     "upload:pair": "node scripts/upload-pair.mjs",
+    "post-publish": "node scripts/upload-pair.mjs --post-publish",
     "produce": "node scripts/produce-video.mjs",
     "pr:merge": "node scripts/pr-auto-merge.mjs",
     "validate": "node scripts/validate-props.mjs",
