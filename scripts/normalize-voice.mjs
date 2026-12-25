@@ -9,6 +9,7 @@
  *   node scripts/normalize-voice.mjs --dir ../hyperframes_audio
  */
 import {execFileSync, spawnSync} from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -259,6 +260,50 @@ const collectPropsVoiceTargets = (props, propsDir) => {
   return targets;
 };
 
+const sha256File = (filePath) =>
+  crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+
+const rawMetaPathFor = (filePath) => path.join(path.dirname(filePath), '.raw', '.normalized-hashes.json');
+
+const loadRawHashes = (filePath) => {
+  const metaPath = rawMetaPathFor(filePath);
+  if (!fs.existsSync(metaPath)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+  } catch {
+    return {};
+  }
+};
+
+const saveRawHash = (filePath) => {
+  const rawDir = path.join(path.dirname(filePath), '.raw');
+  fs.mkdirSync(rawDir, {recursive: true});
+  const hashes = loadRawHashes(filePath);
+  hashes[path.basename(filePath)] = sha256File(filePath);
+  fs.writeFileSync(rawMetaPathFor(filePath), `${JSON.stringify(hashes, null, 2)}\n`, 'utf8');
+};
+
+/**
+ * Make normalize-voice idempotent across re-runs by backing up pristine source WAVs
+ * into `<audio-dir>/.raw/`. If a clip's current hash matches our last normalized output,
+ * restore the pristine `.raw/` copy before re-applying loudness + `atempo` so tempo is
+ * never double-applied. If the clip was replaced with a newly regenerated WAV, refresh `.raw/`.
+ */
+const prepareIdempotentRawSource = (filePath) => {
+  const rawDir = path.join(path.dirname(filePath), '.raw');
+  const rawPath = path.join(rawDir, path.basename(filePath));
+  const hashes = loadRawHashes(filePath);
+  const curHash = sha256File(filePath);
+  const lastOutHash = hashes[path.basename(filePath)];
+  if (fs.existsSync(rawPath) && lastOutHash && curHash === lastOutHash) {
+    fs.copyFileSync(rawPath, filePath);
+    return 'restored';
+  }
+  fs.mkdirSync(rawDir, {recursive: true});
+  fs.copyFileSync(filePath, rawPath);
+  return 'backed-up';
+};
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const args = process.argv.slice(2);
@@ -304,6 +349,7 @@ if (isMain) {
       }
       let result = seen.get(t.path);
       if (!result) {
+        prepareIdempotentRawSource(t.path);
         result = normalizeVoiceFile(t.path, {targetLufs, trimSilence: !noTrim});
         const clipTempo =
           t.isBody && t.speaker === 'lead' && leadTempo > 1.005
@@ -320,6 +366,7 @@ if (isMain) {
           fs.renameSync(tmpPath, t.path);
           result.durationSec = probeDuration(t.path);
         }
+        saveRawHash(t.path);
         seen.set(t.path, result);
         console.log(
           `  ${t.label.padEnd(18)} ${path.basename(t.path).padEnd(36)} ${result.beforeLufs != null ? `${result.beforeLufs.toFixed(1)} -> ${targetLufs.toFixed(1)} LUFS` : 'normalized'} (${result.durationSec.toFixed(2)}s${clipTempo > 1.005 ? ` @${clipTempo.toFixed(2)}x` : ''})`,
@@ -363,6 +410,7 @@ if (isMain) {
         const tmpPath = `${openerPath}.tempo_tmp${ext}`;
         runFfmpegNormalize(openerPath, [`atempo=${factor.toFixed(3)}`], tmpPath);
         fs.renameSync(tmpPath, openerPath);
+        saveRawHash(openerPath);
         const fittedDur = probeDuration(openerPath);
         opener.durationSec = fittedDur;
         console.log(
