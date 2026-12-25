@@ -786,12 +786,15 @@ export const UiSpotlightFrame: React.FC<{
   let tx = 0;
   let ty = 0;
   if (activeSpot) {
-    scale = 1.12;
+    scale = 1.05;
     const cx = activeSpot.x + activeSpot.w / 2;
     const cy = activeSpot.y + activeSpot.h / 2;
-    tx = Math.max(-5.5, Math.min(5.5, (50 - cx) * 0.14));
-    ty = Math.max(-5.5, Math.min(5.5, (50 - cy) * 0.14));
+    tx = Math.max(-3.0, Math.min(3.0, (50 - cx) * 0.08));
+    ty = Math.max(-3.0, Math.min(3.0, (50 - cy) * 0.08));
   }
+  const aspectRatio = spec.aspectRatio && spec.aspectRatio > 0 ? spec.aspectRatio : 1.6;
+  const viewportHeight = Math.max(120, height - 36);
+  const maxStageWidth = Math.round(viewportHeight * aspectRatio);
 
   return (
     <div
@@ -851,13 +854,24 @@ export const UiSpotlightFrame: React.FC<{
         </span>
       </div>
 
-      {/* Screenshot viewport */}
-      <div style={{position: 'relative', flex: 1, overflow: 'hidden', background: '#11141C'}}>
+      {/* Screenshot viewport (aspect-ratio locked, never stretched) */}
+      <div
+        style={{
+          position: 'relative',
+          flex: 1,
+          overflow: 'hidden',
+          background: '#0B0E15',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <div
           style={{
             position: 'relative',
-            width: '100%',
-            height: '100%',
+            width: `min(100%, ${maxStageWidth}px)`,
+            aspectRatio: `${aspectRatio}`,
+            flexShrink: 0,
             transform: `scale(${scale}) translate(${tx}%, ${ty}%)`,
             transformOrigin: 'center center',
           }}
@@ -867,7 +881,7 @@ export const UiSpotlightFrame: React.FC<{
             style={{
               width: '100%',
               height: '100%',
-              objectFit: 'fill',
+              objectFit: 'contain',
               display: 'block',
             }}
           />

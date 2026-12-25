@@ -1064,6 +1064,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
   const isCardFocused = (i: number) => {
     if (featFocus === 'architecture') return false;
     if (featFocus === 'both') return true;
+    if (featFocus === 'uispotlight') return i === Math.min(activeIndex, Math.max(0, (features.items?.length ?? 1) - 1));
     if (featFocus === 'feature-0' || featFocus === 'left') return i === 0;
     if (featFocus === 'feature-1') return i === 1;
     if (featFocus === 'feature-2' || featFocus === 'right') return i === 2;
@@ -1111,13 +1112,6 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           <AnimatedDiffReview spec={features.diffReview} startFrame={4} />
         ) : activeLine?.focus === 'frameseek' && features.frameSeekDiagram ? (
           <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} />
-        ) : activeLine?.focus === 'uispotlight' && features.uiSpotlight ? (
-          <UiSpotlightFrame
-            spec={features.uiSpotlight}
-            activeLineIndex={activeIndex}
-            height={520}
-            startFrame={4}
-          />
         ) : activeLine?.focus === 'architecture' && features.layeredArchitecture ? (
           <AnimatedArchitectureDiagram
             spec={features.layeredArchitecture}
@@ -1128,7 +1122,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: '0.82fr 1.18fr',
+              gridTemplateColumns: '0.88fr 1.12fr',
               gap: 24,
               alignItems: 'stretch',
             }}
@@ -1224,7 +1218,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
               <UiSpotlightFrame
                 spec={features.uiSpotlight}
                 activeLineIndex={activeIndex}
-                height={468}
+                height={510}
                 startFrame={4}
               />
             ) : null}
