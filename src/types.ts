@@ -399,6 +399,8 @@ export type RemoteDesktopDemoSpec = {
 export type UiSpotlightSpec = {
   src: string;
   caption?: string;
+  /** Natural width/height ratio of the screenshot (default 1.6 = 16:10) to prevent horizontal stretching. */
+  aspectRatio?: number;
   spotlights?: UiSpotlightRegion[];
 };
 
