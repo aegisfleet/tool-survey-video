@@ -980,7 +980,9 @@ if (isMain) {
     console.log(
       `\n[audio-review] Voice Consistency Matrix for ${path.basename(propsAbs)} (${res.rows.length} clips):`,
     );
-    console.log('  Clip                 Speaker  Dur     Pace      Mean dB   Peak dB   F0 Hz    Status');
+    console.log(
+      '  Clip                 Speaker  Dur     Pace      Mean dB   Peak dB   F0 Hz    Status',
+    );
     for (const r of res.rows) {
       const pace = r.charsPerSec != null ? `${r.charsPerSec.toFixed(1)} c/s` : '   -    ';
       const mean = r.meanDb != null ? `${r.meanDb.toFixed(1)} dB` : '   ?   ';

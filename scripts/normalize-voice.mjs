@@ -263,7 +263,8 @@ const collectPropsVoiceTargets = (props, propsDir) => {
 const sha256File = (filePath) =>
   crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
 
-const rawMetaPathFor = (filePath) => path.join(path.dirname(filePath), '.raw', '.normalized-hashes.json');
+const rawMetaPathFor = (filePath) =>
+  path.join(path.dirname(filePath), '.raw', '.normalized-hashes.json');
 
 const loadRawHashes = (filePath) => {
   const metaPath = rawMetaPathFor(filePath);
@@ -322,7 +323,9 @@ if (isMain) {
   const juniorTempoArg = getArg('junior-tempo');
   const bodyTempo = bodyTempoArg ? Math.max(1.0, Math.min(1.22, Number(bodyTempoArg) || 1.0)) : 1.0;
   const leadTempo = leadTempoArg ? Math.max(1.0, Math.min(1.22, Number(leadTempoArg) || 1.0)) : 1.0;
-  const juniorTempo = juniorTempoArg ? Math.max(1.0, Math.min(1.22, Number(juniorTempoArg) || 1.0)) : 1.0;
+  const juniorTempo = juniorTempoArg
+    ? Math.max(1.0, Math.min(1.22, Number(juniorTempoArg) || 1.0))
+    : 1.0;
 
   if (!propsArg && !dirArg) {
     console.error(
