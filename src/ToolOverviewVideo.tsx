@@ -401,6 +401,8 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
                 fontWeight: 800,
                 color: THEME.textPrimary,
                 letterSpacing: '-0.02em',
+                textWrap: 'balance',
+                overflowWrap: 'anywhere',
               }}
             >
               {intro.title}
@@ -833,6 +835,8 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
             color: THEME.textPrimary,
             letterSpacing: '-0.02em',
             marginBottom: 24,
+            textWrap: 'balance',
+            overflowWrap: 'anywhere',
           }}
         >
           {problem.title}
@@ -1091,6 +1095,8 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
             color: THEME.textPrimary,
             letterSpacing: '-0.02em',
             marginBottom: 22,
+            textWrap: 'balance',
+            overflowWrap: 'anywhere',
           }}
         >
           {features.title}
@@ -1563,6 +1569,8 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
             color: THEME.textPrimary,
             letterSpacing: '-0.02em',
             marginBottom: 22,
+            textWrap: 'balance',
+            overflowWrap: 'anywhere',
           }}
         >
           {quickstart.title}
@@ -2047,6 +2055,8 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
             color: THEME.textPrimary,
             letterSpacing: '-0.02em',
             marginBottom: 24,
+            textWrap: 'balance',
+            overflowWrap: 'anywhere',
           }}
         >
           {evaluation.title}
@@ -2395,6 +2405,8 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
               fontWeight: 800,
               lineHeight: 1.42,
               marginBottom: 44,
+              textWrap: 'balance',
+              overflowWrap: 'anywhere',
             }}
           >
             {closing.summary}

@@ -45,6 +45,35 @@ export const VALID_THEME_PRESETS = new Set([
   'astryx-indigo',
 ]);
 
+
+// UI UX Pro Max-inspired WCAG 2.1 AA contrast audit for built-in theme presets
+const THEME_CONTRAST_PALETTES = {
+  'studio-amber': {bg: '#0F1624', card: '#172133', elevated: '#1F2C44', accentText: '#FDE047'},
+  'studio-cyan': {bg: '#0A1726', card: '#132236', elevated: '#1A304A', accentText: '#7DD3FC'},
+  'code-emerald': {bg: '#0A191E', card: '#12252A', elevated: '#18343B', accentText: '#6EE7B7'},
+  'creative-violet': {bg: '#140E24', card: '#1D1533', elevated: '#281E47', accentText: '#D8B4FE'},
+  'astryx-indigo': {bg: '#0B1328', card: '#141E38', elevated: '#1C2B4F', accentText: '#93C5FD'},
+};
+
+function hexToRelLuminance(hex) {
+  const clean = hex.replace('#', '');
+  const rgb = [0, 2, 4].map((i) => {
+    const c = parseInt(clean.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+export function contrastRatio(hex1, hex2) {
+  const l1 = hexToRelLuminance(hex1);
+  const l2 = hexToRelLuminance(hex2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+// Short English words (2-4 letters) surrounded by Japanese often misread by neural TTS (e.g. "Den" -> "ボルト")
+const SHORT_EN_BRAND_RE = /(?:^|[぀-ヿ一-鿿\s「『（(])([A-Z][a-z]{1,3})(?=[぀-ヿ一-鿿\s」』）)、。！!？?]|$)/g;
+const SAFE_SHORT_EN_WORDS = new Set(['Mac', 'Win', 'Web', 'App', 'Git', 'Pro', 'Max', 'Bot', 'Dev', 'Run']);
+
 const NON_3D_CATEGORY_ALLOW_RE =
   /3D|CG|メッシュ|レンダリング|CAD|ゲーム|空間|シェーダ|Blender|Unity|Unreal/i;
 
@@ -129,6 +158,41 @@ export function validateProps(props) {
     return {errors: ['props.scenes is required.'], warnings};
   }
 
+  // WCAG 2.1 AA contrast check for the selected (or default) theme preset
+  const activePreset = props.meta?.themePreset ?? 'studio-amber';
+  const pal = THEME_CONTRAST_PALETTES[activePreset];
+  if (pal) {
+    for (const [fgName, fgHex] of [
+      ['textPrimary', '#F8FAFC'],
+      ['textSecondary', '#CBD5E1'],
+      ['accentText', pal.accentText],
+    ]) {
+      for (const [bgName, bgHex] of [
+        ['bgTint', pal.bg],
+        ['surfaceCard', pal.card],
+        ['surfaceElevated', pal.elevated],
+      ]) {
+        const ratio = contrastRatio(fgHex, bgHex);
+        if (ratio < 4.5) {
+          errors.push(
+            `Theme "${activePreset}" fails WCAG 2.1 AA contrast (${ratio.toFixed(2)}:1 < 4.5:1) for ${fgName} (${fgHex}) on ${bgName} (${bgHex}).`,
+          );
+        }
+      }
+    }
+  }
+
+  // Long badge/chip overflow guard (UI UX Pro Max UX guideline)
+  if (Array.isArray(props.meta?.badges)) {
+    props.meta.badges.forEach((b, bi) => {
+      if (typeof b === 'string' && b.length > 18) {
+        warnings.push(
+          `meta.badges[${bi}] ("${b}") is ${b.length} chars (recommended <= 18 chars to avoid pill wrapping/overflow).`,
+        );
+      }
+    });
+  }
+
   if (props.meta?.themePreset !== undefined && !VALID_THEME_PRESETS.has(props.meta.themePreset)) {
     errors.push(
       `meta.themePreset ("${props.meta.themePreset}") is invalid. Allowed: ${[...VALID_THEME_PRESETS].join(', ')}`,
@@ -199,6 +263,28 @@ export function validateProps(props) {
     ) {
       errors.push(`scenes.${titledScene}.title is required and must be a non-empty string.`);
     }
+  }
+  if (typeof scenes.hook?.headline !== 'string' || scenes.hook.headline.trim().length === 0) {
+    errors.push('scenes.hook.headline is required and must be a non-empty string.');
+  }
+  if (typeof scenes.closing?.summary !== 'string' || scenes.closing.summary.trim().length === 0) {
+    errors.push('scenes.closing.summary is required and must be a non-empty string.');
+  }
+  if (scenes.evaluation?.comparison?.highlightByLine !== undefined) {
+    const hbl = scenes.evaluation.comparison.highlightByLine;
+    if (!Array.isArray(hbl) || !hbl.every((row) => Array.isArray(row))) {
+      errors.push(
+        'scenes.evaluation.comparison.highlightByLine must be an array of number arrays (number[][]).',
+      );
+    }
+  }
+  if (
+    scenes.features?.layeredArchitecture?.stepsByLine !== undefined &&
+    !Array.isArray(scenes.features.layeredArchitecture.stepsByLine)
+  ) {
+    errors.push(
+      'scenes.features.layeredArchitecture.stepsByLine must be an array of {lineIndex?, nodes, label?, callout?} objects.',
+    );
   }
 
   // Features items check
@@ -303,6 +389,14 @@ export function validateProps(props) {
         ['shortsText', line.shortsText],
       ]) {
         if (typeof txt !== 'string') continue;
+        const shortEn = [...txt.matchAll(SHORT_EN_BRAND_RE)]
+          .map((m) => m[1])
+          .filter((w) => !SAFE_SHORT_EN_WORDS.has(w));
+        if (shortEn.length > 0) {
+          warnings.push(
+            `${p}.text contains short English word(s) [${[...new Set(shortEn)].join(', ')}] — pass explicit katakana to TTS and listen to verify pronunciation.`,
+          );
+        }
         const matches = [...txt.matchAll(TTS_MISREAD_NUMERAL_RE)].map((m) => m[1]);
         if (matches.length > 0) {
           const unique = [...new Set(matches)].join(', ');
