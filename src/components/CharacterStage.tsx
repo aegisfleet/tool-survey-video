@@ -111,9 +111,9 @@ export const CharacterStage: React.FC<{
           <div
             style={{
               position: 'absolute',
-              left: -46,
+              left: -116,
               bottom: 0,
-              width: 380,
+              width: 520,
               height: 274,
               display: 'flex',
               alignItems: 'flex-end',
@@ -137,7 +137,7 @@ export const CharacterStage: React.FC<{
                   ? staticFile(activeLine.audioFile)
                   : undefined
               }
-              width={380}
+              width={520}
               height={274}
               fallbackSrc={staticFile(leadAvatar)}
             />
@@ -147,9 +147,9 @@ export const CharacterStage: React.FC<{
           <div
             style={{
               position: 'absolute',
-              right: -46,
+              right: -106,
               bottom: 0,
-              width: 380,
+              width: 500,
               height: 262,
               display: 'flex',
               alignItems: 'flex-end',
@@ -173,7 +173,7 @@ export const CharacterStage: React.FC<{
                   ? staticFile(activeLine.audioFile)
                   : undefined
               }
-              width={380}
+              width={500}
               height={262}
               fallbackSrc={staticFile(juniorAvatar)}
             />

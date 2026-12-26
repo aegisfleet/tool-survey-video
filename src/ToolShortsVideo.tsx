@@ -309,21 +309,21 @@ const ShortsDialogueDock: React.FC<{
         gap: 14,
       }}
     >
-      {/* Characters row */}
+      {/* Characters row — wide 460x225 canvases keep outstretched hands unclipped while preserving head X */}
       <div
         style={{
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          padding: '0 8px',
+          position: 'relative',
           height: 220,
         }}
       >
         <div
           style={{
-            width: 340,
+            position: 'absolute',
+            left: -104,
+            bottom: 0,
+            width: 460,
             height: 225,
-            marginLeft: -52,
+            pointerEvents: 'none',
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
@@ -343,7 +343,7 @@ const ShortsDialogueDock: React.FC<{
               elapsedInLine={localFrame - lineStartFrame}
               audioFrames={audioFrames}
               audioSrc={isLead ? assetSrc(activeLine?.audioFile) : undefined}
-              width={340}
+              width={460}
               height={225}
               fallbackSrc={leadSrc}
             />
@@ -351,9 +351,12 @@ const ShortsDialogueDock: React.FC<{
         </div>
         <div
           style={{
-            width: 340,
+            position: 'absolute',
+            right: -104,
+            bottom: 0,
+            width: 460,
             height: 225,
-            marginRight: -52,
+            pointerEvents: 'none',
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
@@ -373,7 +376,7 @@ const ShortsDialogueDock: React.FC<{
               elapsedInLine={localFrame - lineStartFrame}
               audioFrames={audioFrames}
               audioSrc={!isLead ? assetSrc(activeLine?.audioFile) : undefined}
-              width={340}
+              width={460}
               height={225}
               fallbackSrc={juniorSrc}
             />
