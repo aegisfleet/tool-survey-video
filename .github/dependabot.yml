@@ -13,6 +13,16 @@ updates:
         patterns:
           - "remotion"
           - "@remotion/*"
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      three:
+        patterns:
+          - "three"
+          - "@types/three"
       dev-dependencies:
         dependency-type: "development"
         update-types:
