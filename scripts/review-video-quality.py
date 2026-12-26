@@ -269,12 +269,28 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
             transition_sweeps += 1
         else:
             dropouts.append(d)
+    # Keep only truly isolated single-frame partial dropouts:
+    # multi-frame stamp bursts (consecutive frames) or multi-region slide overlays are not avatar dropouts.
+    isolated_partials = []
+    for d in partial_dropouts:
+        f = d["frame"]
+        same_region_neighbor = any(
+            o is not d and o["region"] == d["region"] and abs(o["frame"] - f) <= 2
+            for o in partial_dropouts
+        )
+        peer_region_hit = any(
+            o["region"] != d["region"] and abs(o["frame"] - f) <= 2
+            for o in partial_dropouts
+        )
+        if not same_region_neighbor and not peer_region_hit:
+            isolated_partials.append(d)
+
     return {
         "count": len(dropouts),
         "transitionSweeps": transition_sweeps,
         "events": dropouts[:20],
-        "partialCount": len(partial_dropouts),
-        "partialEvents": partial_dropouts[:20],
+        "partialCount": len(isolated_partials),
+        "partialEvents": isolated_partials[:20],
     }
 
 
