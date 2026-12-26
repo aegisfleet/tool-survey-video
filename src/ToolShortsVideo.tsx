@@ -1798,6 +1798,12 @@ const ShortsFeaturesSlide: React.FC<{
 }> = ({props, activeLine, activeIndex, lineStartFrame}) => {
   const {features} = props.scenes;
   const focus = activeLine?.focus;
+  // Map the Shorts-filtered activeIndex back to the unfiltered dialogue index so
+  // stepsByLine / stageByLine / spotlights stay synchronized when shortsExclude skips beats.
+  const keptSourceIndices = (features.dialogue ?? [])
+    .map((line, idx) => (line.shortsExclude ? -1 : idx))
+    .filter((idx) => idx >= 0);
+  const sourceLineIndex = keptSourceIndices[activeIndex] ?? activeIndex;
   const isActive = (idx: number): boolean => {
     if (focus === 'both') return true;
     if (focus === 'feature-0') return idx === 0;
@@ -1836,14 +1842,14 @@ const ShortsFeaturesSlide: React.FC<{
       {features.audioWave3D && focus === 'audio3d' ? (
         <AudioWave3DStage
           spec={features.audioWave3D}
-          activeLineIndex={activeIndex}
+          activeLineIndex={sourceLineIndex}
           startFrame={4}
           compact
         />
       ) : features.meshPipeline3D && focus === 'mesh3d' ? (
         <MeshPipeline3DViewport
           spec={features.meshPipeline3D}
-          activeLineIndex={activeIndex}
+          activeLineIndex={sourceLineIndex}
           startFrame={4}
           compact
         />
@@ -1858,21 +1864,21 @@ const ShortsFeaturesSlide: React.FC<{
       ) : features.uiSpotlight && focus === 'uispotlight' ? (
         <UiSpotlightFrame
           spec={features.uiSpotlight}
-          activeLineIndex={activeIndex}
+          activeLineIndex={sourceLineIndex}
           height={500}
           startFrame={4}
         />
       ) : features.layeredArchitecture ? (
         <AnimatedArchitectureDiagram
           spec={features.layeredArchitecture}
-          activeLineIndex={activeIndex}
+          activeLineIndex={sourceLineIndex}
           startFrame={4}
           compact
         />
       ) : features.uiSpotlight ? (
         <UiSpotlightFrame
           spec={features.uiSpotlight}
-          activeLineIndex={activeIndex}
+          activeLineIndex={sourceLineIndex}
           height={500}
           startFrame={4}
         />

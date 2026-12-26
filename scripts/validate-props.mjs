@@ -45,7 +45,6 @@ export const VALID_THEME_PRESETS = new Set([
   'astryx-indigo',
 ]);
 
-
 // UI UX Pro Max-inspired WCAG 2.1 AA contrast audit for built-in theme presets
 const THEME_CONTRAST_PALETTES = {
   'studio-amber': {bg: '#0F1624', card: '#172133', elevated: '#1F2C44', accentText: '#FDE047'},
@@ -71,8 +70,20 @@ export function contrastRatio(hex1, hex2) {
 }
 
 // Short English words (2-4 letters) surrounded by Japanese often misread by neural TTS (e.g. "Den" -> "ボルト")
-const SHORT_EN_BRAND_RE = /(?:^|[぀-ヿ一-鿿\s「『（(])([A-Z][a-z]{1,3})(?=[぀-ヿ一-鿿\s」』）)、。！!？?]|$)/g;
-const SAFE_SHORT_EN_WORDS = new Set(['Mac', 'Win', 'Web', 'App', 'Git', 'Pro', 'Max', 'Bot', 'Dev', 'Run']);
+const SHORT_EN_BRAND_RE =
+  /(?:^|[぀-ヿ一-鿿\s「『（(])([A-Z][a-z]{1,3})(?=[぀-ヿ一-鿿\s」』）)、。！!？?]|$)/g;
+const SAFE_SHORT_EN_WORDS = new Set([
+  'Mac',
+  'Win',
+  'Web',
+  'App',
+  'Git',
+  'Pro',
+  'Max',
+  'Bot',
+  'Dev',
+  'Run',
+]);
 
 const NON_3D_CATEGORY_ALLOW_RE =
   /3D|CG|メッシュ|レンダリング|CAD|ゲーム|空間|シェーダ|Blender|Unity|Unreal/i;
@@ -194,9 +205,14 @@ export function validateProps(props) {
   }
 
   if (typeof props.meta?.toolReading !== 'string' || props.meta.toolReading.trim().length === 0) {
-    errors.push('meta.toolReading is required (prevents empty "()" next to tool name in HookSlide).');
+    errors.push(
+      'meta.toolReading is required (prevents empty "()" next to tool name in HookSlide).',
+    );
   }
-  if (typeof props.meta?.startingPrice !== 'string' || props.meta.startingPrice.trim().length === 0) {
+  if (
+    typeof props.meta?.startingPrice !== 'string' ||
+    props.meta.startingPrice.trim().length === 0
+  ) {
     errors.push('meta.startingPrice is required (prevents "OSS · undefined" in top-right header).');
   }
   if (props.meta?.themePreset !== undefined && !VALID_THEME_PRESETS.has(props.meta.themePreset)) {
@@ -531,6 +547,18 @@ export function validateProps(props) {
       ) {
         errors.push(
           `${p} must specify both shortsText and shortsAudioFile together when overriding Shorts dialogue.`,
+        );
+      }
+      if (
+        !line.shortsExclude &&
+        line.audioFile &&
+        line.shortsAudioFile &&
+        line.shortsText &&
+        line.shortsText.trim() !== String(line.text ?? '').trim() &&
+        line.shortsAudioFile === line.audioFile
+      ) {
+        errors.push(
+          `${p}.shortsAudioFile must point to a dedicated Shorts WAV (not the same path as audioFile) when shortsText differs from text.`,
         );
       }
 

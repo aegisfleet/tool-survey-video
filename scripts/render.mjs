@@ -449,6 +449,7 @@ if (!isStill || isSafeZoneStill) {
       const rawDialogue = shortsProps.scenes?.[sceneId]?.dialogue;
       if (!Array.isArray(rawDialogue)) continue;
       const kept = [];
+      const keptIndices = [];
       for (let i = 0; i < rawDialogue.length; i++) {
         const line = rawDialogue[i];
         if (!line || line.shortsExclude) continue;
@@ -463,8 +464,46 @@ if (!isStill || isSafeZoneStill) {
         delete line.shortsText;
         delete line.shortsAudioFile;
         kept.push(line);
+        keptIndices.push(i);
       }
-      shortsProps.scenes[sceneId].dialogue = kept;
+      const sceneObj = shortsProps.scenes[sceneId];
+      sceneObj.dialogue = kept;
+      // Keep line-indexed visual specs synchronized when shortsExclude drops lines
+      if (keptIndices.length > 0 && keptIndices.length < rawDialogue.length) {
+        const remapArr = (arr) =>
+          Array.isArray(arr) && arr.length > 0
+            ? keptIndices.map((oldIdx) => arr[Math.min(oldIdx, arr.length - 1)])
+            : arr;
+        if (sceneObj.layeredArchitecture?.stepsByLine) {
+          sceneObj.layeredArchitecture.stepsByLine = remapArr(
+            sceneObj.layeredArchitecture.stepsByLine,
+          );
+        }
+        if (sceneObj.audioWave3D?.stageByLine) {
+          sceneObj.audioWave3D.stageByLine = remapArr(sceneObj.audioWave3D.stageByLine);
+        }
+        if (sceneObj.meshPipeline3D?.stageByLine) {
+          sceneObj.meshPipeline3D.stageByLine = remapArr(sceneObj.meshPipeline3D.stageByLine);
+        }
+        if (sceneObj.flowDiagram?.highlightByLine) {
+          sceneObj.flowDiagram.highlightByLine = remapArr(sceneObj.flowDiagram.highlightByLine);
+        }
+        if (sceneObj.comparisonTable?.highlightByLine) {
+          sceneObj.comparisonTable.highlightByLine = remapArr(
+            sceneObj.comparisonTable.highlightByLine,
+          );
+        }
+        if (Array.isArray(sceneObj.uiSpotlight?.spotlights)) {
+          const oldToNew = new Map(keptIndices.map((oldIdx, newIdx) => [oldIdx, newIdx]));
+          for (const sp of sceneObj.uiSpotlight.spotlights) {
+            if (Array.isArray(sp?.lineIndices)) {
+              sp.lineIndices = sp.lineIndices
+                .map((oldIdx) => oldToNew.get(oldIdx))
+                .filter((newIdx) => newIdx !== undefined);
+            }
+          }
+        }
+      }
     }
   }
 }
