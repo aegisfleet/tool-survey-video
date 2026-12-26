@@ -1256,7 +1256,11 @@ function measureAvatarAlphaCoverage(canvas: HTMLCanvasElement): AvatarZoneCovera
   const pctx = probeCanvas.getContext('2d', {willReadFrequently: true});
   if (!pctx) return null;
   pctx.clearRect(0, 0, 32, 32);
-  pctx.drawImage(canvas, 0, 0, 32, 32);
+  // Sample a centered canonical 1.45:1 torso/head window so wider arm-reach canvases
+  // (e.g. 460x225 Shorts / 520x274 16:9) keep identical 6-zone anatomical thresholds.
+  const probeSrcW = Math.min(canvas.width, Math.round(canvas.height * 1.45));
+  const probeSrcX = Math.round((canvas.width - probeSrcW) / 2);
+  pctx.drawImage(canvas, probeSrcX, 0, probeSrcW, canvas.height, 0, 0, 32, 32);
   const data = pctx.getImageData(0, 0, 32, 32).data;
   let crownSum = 0;
   let crownCount = 0;
