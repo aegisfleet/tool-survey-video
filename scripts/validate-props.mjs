@@ -193,6 +193,12 @@ export function validateProps(props) {
     });
   }
 
+  if (typeof props.meta?.toolReading !== 'string' || props.meta.toolReading.trim().length === 0) {
+    errors.push('meta.toolReading is required (prevents empty "()" next to tool name in HookSlide).');
+  }
+  if (typeof props.meta?.startingPrice !== 'string' || props.meta.startingPrice.trim().length === 0) {
+    errors.push('meta.startingPrice is required (prevents "OSS · undefined" in top-right header).');
+  }
   if (props.meta?.themePreset !== undefined && !VALID_THEME_PRESETS.has(props.meta.themePreset)) {
     errors.push(
       `meta.themePreset ("${props.meta.themePreset}") is invalid. Allowed: ${[...VALID_THEME_PRESETS].join(', ')}`,
@@ -277,6 +283,22 @@ export function validateProps(props) {
         'scenes.evaluation.comparison.highlightByLine must be an array of number arrays (number[][]).',
       );
     }
+  }
+  if (Array.isArray(scenes.evaluation?.comparison?.rows)) {
+    const validRatings = new Set(['excellent', 'good', 'fair', 'poor']);
+    scenes.evaluation.comparison.rows.forEach((row, ri) => {
+      if (!Array.isArray(row?.values)) {
+        errors.push(`scenes.evaluation.comparison.rows[${ri}].values must be an array.`);
+        return;
+      }
+      row.values.forEach((cell, ci) => {
+        if (!cell || typeof cell !== 'object' || !validRatings.has(cell.rating)) {
+          errors.push(
+            `scenes.evaluation.comparison.rows[${ri}].values[${ci}].rating (${JSON.stringify(cell?.rating ?? cell)}) must be one of: excellent, good, fair, poor.`,
+          );
+        }
+      });
+    });
   }
   if (
     scenes.features?.layeredArchitecture?.stepsByLine !== undefined &&
