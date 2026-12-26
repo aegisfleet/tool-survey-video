@@ -24,12 +24,12 @@
     "se:generate": "node scripts/generate-se-earshot.mjs"
   },
   "dependencies": {
-    "@remotion/cli": "4.0.550",
-    "@remotion/noise": "4.0.550",
-    "@remotion/rough-notation": "4.0.550",
+    "@remotion/cli": "4.0.551",
+    "@remotion/noise": "4.0.551",
+    "@remotion/rough-notation": "4.0.551",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remotion": "4.0.550",
+    "remotion": "4.0.551",
     "three": "^0.187.0"
   },
   "devDependencies": {
