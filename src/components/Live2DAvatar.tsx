@@ -1275,7 +1275,7 @@ function measureAvatarAlphaCoverage(canvas: HTMLCanvasElement): AvatarZoneCovera
       const a = data[(y * 32 + x) * 4 + 3] / 255;
       totalSum += a;
       totalCount++;
-      if (y < 9 && x >= 9 && x < 23) {
+      if (y < 7 && x >= 10 && x < 22) {
         crownSum += a;
         crownCount++;
       }
@@ -1454,7 +1454,7 @@ function renderStageToTarget(
       renderedOk = true;
       break;
     }
-    const crownOk = baseline ? cov.crown >= baseline.crown * 0.78 : cov.crown >= 0.16;
+    const crownOk = baseline ? cov.crown >= baseline.crown * 0.80 : cov.crown >= 0.28;
     const coreMin = baseline ? Math.max(0.62, baseline.core * 0.85) : 0.62;
     const bodyMin = baseline ? Math.max(0.55, baseline.body * 0.84) : 0.45;
     const leftWingOk = baseline ? cov.leftWing >= baseline.leftWing * 0.62 : true;
@@ -1468,7 +1468,7 @@ function renderStageToTarget(
       rightWingOk &&
       totalOk
     ) {
-      if (!baseline && cov.core >= 0.72 && cov.crown >= 0.18 && cov.body >= 0.55) {
+      if (!baseline && cov.core >= 0.72 && cov.crown >= 0.30 && cov.body >= 0.55) {
         baselineCoverageCache.set(covKey, cov);
       }
       renderedOk = true;
