@@ -205,6 +205,12 @@ export type ArchitectureStepHighlight = {
   nodes?: string[];
   /** Primary focal node ID(s) currently being explained (shows "▶ 解説中" spotlight badge) */
   focusNodes?: string[];
+  /** Optional Shorts-only override when shortsText summarizes multiple services in one beat */
+  shortsNodes?: string[];
+  /** Optional Shorts-only focusNodes override */
+  shortsFocusNodes?: string[];
+  /** Optional Shorts-only header callout override */
+  shortsCallout?: string;
   /** Edge IDs or "from->to" keys to animate packets on */
   edges?: string[];
   /** Emphasize the outer groupBox boundary on this step */

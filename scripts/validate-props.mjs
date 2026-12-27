@@ -666,6 +666,11 @@ export function validateProps(props) {
               `scenes.features.layeredArchitecture.layers[${li}].nodes[${ni}].tone ("${node.tone}") is invalid.`,
             );
           }
+          if (node?.sub && !node?.sublabel) {
+            errors.push(
+              `scenes.features.layeredArchitecture.layers[${li}].nodes[${ni}] uses "sub" instead of "sublabel" — subtitles will not render unless renamed to "sublabel".`,
+            );
+          }
         });
       });
     }
@@ -697,6 +702,15 @@ export function validateProps(props) {
             if (!nodeIds.has(nid)) {
               errors.push(
                 `scenes.features.layeredArchitecture.stepsByLine[${si}].nodes references unknown node "${nid}".`,
+              );
+            }
+          }
+        }
+        if (Array.isArray(step?.shortsNodes)) {
+          for (const nid of step.shortsNodes) {
+            if (!nodeIds.has(nid)) {
+              errors.push(
+                `scenes.features.layeredArchitecture.stepsByLine[${si}].shortsNodes references unknown node "${nid}".`,
               );
             }
           }
