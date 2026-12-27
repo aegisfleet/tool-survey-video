@@ -135,3 +135,9 @@
   - **レンダリング前スキーマ検証の強化（`scripts/validate-props.mjs`）**: `characters.{lead,junior}.avatar`・`scenes.opener.{interruptText,okConclusion}`・`scenes.features.architectureNote`・`scenes.closing.title`・`layeredArchitecture.layers[].id` / `edges` を事前エラー化し、Colab レンダリング開始後のランタイムクラッシュをローカル段階で即検知できるようにした。
   - **OSS ライセンス表記の誤検知解消**: `OSS_NO_CARD_RE` をクレジットカード系（`クレジットカード` / `クレカ` / `カード登録` / `クレジット登録`）に限定し、CC0・MIT 由来の「クレジット表記不要」が誤ってエラーにならないよう修正した。
   - **サムネイル生成時の公式キャラ必須チェックと参照ステージング**: ツール制約で `artifacts/file_generation/...` 配下の参照画像が読めない場合に参照を省略するとキャラ抜きサムネになるため、必ず `public/characters/boss-explain.png` 等をワークスペース直下へコピーして渡し、16:9・9:16 両方でキャラクター描画を目視確認してからアップロードする。
+
+- **Shift-left lessons (2026-12-27 `hugo` & `ai-campaigns-202612` retrospective)**:
+  - **Opener `ngQuestion` 読点禁止＆切替前後フレーム確認**: `scenes.opener.ngQuestion` に読点（`、`）があると `normalize-voice.mjs` の無音検出が文中の読点ポーズへ `audioSwitchRatio` を誤スナップし、高橋のセリフ途中で白石の「ちょっと待って！」へ切り替わる事故が起きる。読点なしの短い一息フレーズ（5.5秒以内）を徹底し、`validate-props.mjs` の読点警告＋切替時刻の前後フレーム目視確認を必須とする。
+  - **Shorts `shortsExclude` 直後の接続語断絶と `layeredArchitecture` コールアウトはみ出しの恒久対策**: `shortsExclude` で直前の文脈を削った直後に「そこで今回は」「そのため」「だからこそ」「なので」等で始まるセリフは脈絡が切れるため、`SHORTS_ORPHAN_REPLY_RE` に接続語パターンを追加して事前エラー化した。また `LayeredArchitecture` 右上コールアウトピルは 9:16 縦画面で幅上限（430px）を超えるとはみ出すため、SVG 側でフォント自動縮小＋`textLength` 上限ガードを実装し、`validate-props.mjs` でも `stepsByLine[*].callout` の 18 文字超を事前警告するようにした。
+  - **キャンペーン・無料枠の個人 vs 法人・VC 条件の厳密化**: SNS まとめ投稿の検証時は「個人プラン対象」と「法人・VC調達必須」を混同しない（例：ChatGPT の GPT-6.3 Astra 3倍枠は個人 Plus/Pro も対象だが Fast 通常消費は Business 限定、AWS Activate Founders は個人開発者も対象だが Google for Startups Start や Grok for Startups は VC 等の条件がある）。
+  - **画像生成クォータ枯渇時の Pillow Pattern 2 サムネイル生成**: 画像生成ツールがクォータ超過した場合でも、`public/characters/boss-explain.png`・`junior-surprised.png` と `NotoSansCJK-Bold.ttc` を用いた Pillow 合成で黄色サンバースト Pattern 2（16:9 / 9:16）を文字化けゼロ・1秒未満で代替生成できる。

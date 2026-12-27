@@ -113,7 +113,7 @@ const CONS_CUE_RE =
 
 // Leading Japanese backchannels / direct replies that sound abrupt if the preceding line was skipped in Shorts
 const SHORTS_ORPHAN_REPLY_RE =
-  /^(?:はい[。、！!]|ええ[。、！!]|そうなんです|その通り|まさに[。、]|もちろん[。、]|いいえ[。、]|たしかに[。、]|なるほど[。、]|とても簡単|すごく簡単)/;
+  /^(?:はい[。、！!]|ええ[。、！!]|そうなんです|その通り|まさに[。、]|もちろん[。、]|いいえ[。、]|たしかに[。、]|なるほど[。、]|とても簡単|すごく簡単|そこで|そのため|だからこそ|なので)/;
 const ANSWER_ONLY_OPENING_RE =
   /^(?:すごく簡単|とても簡単|めちゃくちゃ簡単|実は簡単|いいえ[。、！!]|はい[。、！!])/;
 const QUESTION_CUE_RE =
@@ -497,6 +497,11 @@ export function validateProps(props) {
         `scenes.opener.ngQuestion is ${opener.ngQuestion.length} chars (recommended <= 34 chars so it fits cleanly in 2 lines and reads briskly).`,
       );
     }
+    if (typeof opener.ngQuestion === 'string' && /[、，]/.test(opener.ngQuestion)) {
+      warnings.push(
+        `scenes.opener.ngQuestion contains an internal comma ("${opener.ngQuestion}"). Use comma-free phrasing so Takahashi's opener stays crisp (<= 5.5s) and normalize-voice.mjs does not snap audioSwitchRatio to a mid-sentence pause.`,
+      );
+    }
     if (opener.audioFile) {
       if (opener.audioSwitchRatio === undefined) {
         warnings.push(
@@ -695,6 +700,12 @@ export function validateProps(props) {
               );
             }
           }
+        }
+        const callout = step?.callout ?? step?.label;
+        if (typeof callout === 'string' && callout.length > 18) {
+          warnings.push(
+            `scenes.features.layeredArchitecture.stepsByLine[${si}].callout is ${callout.length} chars ("${callout}"). Recommended <= 18 chars so compact 9:16 Shorts callout pills stay crisp without shrinking or clipping.`,
+          );
         }
       });
     }
