@@ -64,6 +64,7 @@ function parseArgs(argv) {
     skipAudioReview: false,
     dryRun: false,
     syncPlaylists: false,
+    extra: false,
     postPublish: false,
     reportRepo: DEFAULT_REPORT_REPO,
     reportRepoDir: '',
@@ -139,6 +140,9 @@ function parseArgs(argv) {
       case '--sync-playlists':
         args.syncPlaylists = true;
         break;
+      case '--extra':
+        args.extra = true;
+        break;
       case '--post-publish':
         args.postPublish = true;
         break;
@@ -185,7 +189,7 @@ function printUsage() {
 
   # Sync both published videos to their official playlists in one invocation
   node scripts/upload-pair.mjs \\
-    --sync-playlists [--manifest <upload-result.json>] [--overview-id <videoId>] [--shorts-id <videoId>] [--channel-id <id>]
+    --sync-playlists [--extra] [--manifest <upload-result.json>] [--overview-id <videoId>] [--shorts-id <videoId>] [--channel-id <id>]
 
   # Full post-publish: playlist sync + tool-survey-report PR + CI-gated auto-merge
   node scripts/upload-pair.mjs \\
@@ -328,13 +332,15 @@ async function runSyncPlaylists(args) {
   const tasks = [];
   if (args.overviewId) {
     const cli = ['--add-to-playlist', args.overviewId];
+    if (args.extra) cli.push('--extra');
     if (args.channelId) cli.push('--channel-id', args.channelId);
-    tasks.push({label: '16:9 Overview', cli});
+    tasks.push({label: args.extra ? '16:9 Overview (番外編)' : '16:9 Overview', cli});
   }
   if (args.shortsId) {
     const cli = ['--add-to-playlist', args.shortsId, '--shorts'];
+    if (args.extra) cli.push('--extra');
     if (args.channelId) cli.push('--channel-id', args.channelId);
-    tasks.push({label: '9:16 Shorts', cli});
+    tasks.push({label: args.extra ? '9:16 Shorts (番外編)' : '9:16 Shorts', cli});
   }
   // Always enforce newest-first publish order by default after syncing
   const sortCli = ['--sort-playlists'];
