@@ -38,7 +38,39 @@ const SCOPES = [
 const DEFAULT_PLAYLIST_IDS = {
   landscape: 'PLXVgReDnqtlg',
   shorts: 'PLN_9hnY8ZxHs',
+  extraLandscape: 'PLAWZTDZzHDqI',
+  extraShorts: 'PLFgx22sR4nBs',
 };
+
+function resolveTargetPlaylistId(args) {
+  if (args.playlistId) return args.playlistId;
+  if (args.extra) {
+    const id = args.shorts ? DEFAULT_PLAYLIST_IDS.extraShorts : DEFAULT_PLAYLIST_IDS.extraLandscape;
+    if (!id) {
+      throw new Error('Extra playlist ID is not configured in DEFAULT_PLAYLIST_IDS.');
+    }
+    return id;
+  }
+  return args.shorts ? DEFAULT_PLAYLIST_IDS.shorts : DEFAULT_PLAYLIST_IDS.landscape;
+}
+
+function getAllPlaylistTargets(args) {
+  if (args.playlistId) {
+    return [{label: 'Specified playlist', id: args.playlistId}];
+  }
+  if (args.extra) {
+    return [
+      {label: 'Extra Landscape (16:9)', id: DEFAULT_PLAYLIST_IDS.extraLandscape},
+      {label: 'Extra Shorts (9:16)', id: DEFAULT_PLAYLIST_IDS.extraShorts},
+    ].filter((x) => x.id);
+  }
+  return [
+    {label: 'Landscape (16:9)', id: DEFAULT_PLAYLIST_IDS.landscape},
+    {label: 'Shorts (9:16)', id: DEFAULT_PLAYLIST_IDS.shorts},
+    {label: 'Extra Landscape (16:9)', id: DEFAULT_PLAYLIST_IDS.extraLandscape},
+    {label: 'Extra Shorts (9:16)', id: DEFAULT_PLAYLIST_IDS.extraShorts},
+  ].filter((x) => x.id);
+}
 
 function parseArgs(argv) {
   const args = {
@@ -62,6 +94,9 @@ function parseArgs(argv) {
     update: '',
     setThumbnail: '',
     addToPlaylist: '',
+    removeFromPlaylist: '',
+    createPlaylist: '',
+    extra: false,
     prunePlaylists: false,
     sortPlaylists: false,
     movePlaylistItem: '',
@@ -143,6 +178,15 @@ function parseArgs(argv) {
       case '--add-to-playlist':
         args.addToPlaylist = next();
         break;
+      case '--remove-from-playlist':
+        args.removeFromPlaylist = next();
+        break;
+      case '--create-playlist':
+        args.createPlaylist = next();
+        break;
+      case '--extra':
+        args.extra = true;
+        break;
       case '--prune-playlists':
         args.prunePlaylists = true;
         break;
@@ -191,7 +235,9 @@ function printHelp() {
   node scripts/upload-youtube.mjs --video <file.mp4> [--props <props.json>] [--chapters <file.chapters.txt>]
                                   [--thumbnail <img.png|jpg> | --no-thumbnail] [--shorts] [--title <str>] [--description <str>] [--tags <a,b,c>]
                                   [--privacy private|unlisted|public] [--channel-id <id>] [--dry-run]
-  node scripts/upload-youtube.mjs --add-to-playlist <videoId> [--shorts] [--playlist-id <id>] [--channel-id <id>]  # inserts at position 0 (newest-first) by default
+  node scripts/upload-youtube.mjs --create-playlist <title> [--description <text>] [--privacy public|unlisted|private]
+  node scripts/upload-youtube.mjs --add-to-playlist <videoId> [--shorts] [--extra] [--playlist-id <id>] [--channel-id <id>]  # inserts at position 0 (newest-first) by default
+  node scripts/upload-youtube.mjs --remove-from-playlist <videoId> [--shorts] [--extra] [--playlist-id <id>] [--channel-id <id>]
   node scripts/upload-youtube.mjs --sort-playlists [--playlist-id <id>] [--dry-run] [--channel-id <id>]           # sorts playlists newest-first by videoPublishedAt
   node scripts/upload-youtube.mjs --prune-playlists [--playlist-id <id>] [--dry-run] [--channel-id <id>]
   node scripts/upload-youtube.mjs --move-playlist-item <videoId> --position <0-based-idx> [--shorts] [--playlist-id <id>] [--channel-id <id>]
@@ -961,8 +1007,7 @@ async function runAddToPlaylist(args) {
   if (!videoId) {
     throw new Error('--add-to-playlist <videoId> is required.');
   }
-  const playlistId =
-    args.playlistId || (args.shorts ? DEFAULT_PLAYLIST_IDS.shorts : DEFAULT_PLAYLIST_IDS.landscape);
+  const playlistId = resolveTargetPlaylistId(args);
 
   const client = loadClientConfig(args.clientSecret);
   const token = await getValidToken(client, args.tokenPath);
@@ -1047,12 +1092,7 @@ async function runPrunePlaylists(args) {
     );
   }
 
-  const targets = args.playlistId
-    ? [{label: 'Specified playlist', id: args.playlistId}]
-    : [
-        {label: 'Landscape (16:9)', id: DEFAULT_PLAYLIST_IDS.landscape},
-        {label: 'Shorts (9:16)', id: DEFAULT_PLAYLIST_IDS.shorts},
-      ];
+  const targets = getAllPlaylistTargets(args);
 
   let totalRemoved = 0;
   for (const pl of targets) {
@@ -1151,8 +1191,7 @@ async function runMovePlaylistItem(args) {
       '--move-playlist-item <videoId> and non-negative integer --position <idx> are required.',
     );
   }
-  const playlistId =
-    args.playlistId || (args.shorts ? DEFAULT_PLAYLIST_IDS.shorts : DEFAULT_PLAYLIST_IDS.landscape);
+  const playlistId = resolveTargetPlaylistId(args);
 
   const client = loadClientConfig(args.clientSecret);
   const token = await getValidToken(client, args.tokenPath);
@@ -1216,12 +1255,7 @@ async function runSortPlaylists(args) {
     );
   }
 
-  const targets = args.playlistId
-    ? [{label: 'Specified playlist', id: args.playlistId}]
-    : [
-        {label: 'Landscape (16:9)', id: DEFAULT_PLAYLIST_IDS.landscape},
-        {label: 'Shorts (9:16)', id: DEFAULT_PLAYLIST_IDS.shorts},
-      ];
+  const targets = getAllPlaylistTargets(args);
 
   for (const pl of targets) {
     console.log(`\n=== Sorting ${pl.label}: ${pl.id} (newest first) ===`);
@@ -1297,12 +1331,102 @@ async function runSortPlaylists(args) {
   }
 }
 
+async function runCreatePlaylist(args) {
+  const title = args.createPlaylist.trim();
+  if (!title) {
+    throw new Error('--create-playlist <title> is required.');
+  }
+  const client = loadClientConfig(args.clientSecret);
+  const token = await getValidToken(client, args.tokenPath);
+  const channel = await fetchMyChannel(token.access_token);
+  console.log(`Authenticated channel: ${channel.title} (${channel.id})`);
+  if (args.channelId && channel.id !== args.channelId) {
+    throw new Error(
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
+    );
+  }
+  const privacyStatus =
+    args.privacy === 'unlisted' || args.privacy === 'private' ? args.privacy : 'public';
+  const res = await fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet,status', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      snippet: {
+        title,
+        description: args.description || '',
+        defaultLanguage: args.language || 'ja',
+      },
+      status: {privacyStatus},
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(`Failed to create playlist (${res.status}): ${JSON.stringify(data)}`);
+  }
+  console.log(`Created playlist: ${data.id} ("${data.snippet?.title}")`);
+  console.log(`  Playlist URL: https://www.youtube.com/playlist?list=${data.id}`);
+}
+
+async function runRemoveFromPlaylist(args) {
+  const videoId = args.removeFromPlaylist.trim();
+  if (!videoId) {
+    throw new Error('--remove-from-playlist <videoId> is required.');
+  }
+  const playlistId = resolveTargetPlaylistId(args);
+  const client = loadClientConfig(args.clientSecret);
+  const token = await getValidToken(client, args.tokenPath);
+  const channel = await fetchMyChannel(token.access_token);
+  console.log(`Authenticated channel: ${channel.title} (${channel.id})`);
+  if (args.channelId && channel.id !== args.channelId) {
+    throw new Error(
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
+    );
+  }
+  const listUrl = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
+  listUrl.searchParams.set('part', 'snippet');
+  listUrl.searchParams.set('playlistId', playlistId);
+  listUrl.searchParams.set('videoId', videoId);
+  listUrl.searchParams.set('maxResults', '50');
+  const listRes = await fetch(listUrl, {headers: {Authorization: `Bearer ${token.access_token}`}});
+  const listData = await listRes.json();
+  if (!listRes.ok) {
+    throw new Error(
+      `Failed to find playlist item (${listRes.status}): ${JSON.stringify(listData)}`,
+    );
+  }
+  const items = listData.items || [];
+  if (items.length === 0) {
+    console.log(`Video ${videoId} is not in playlist ${playlistId}.`);
+    return;
+  }
+  for (const item of items) {
+    const delRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/playlistItems?id=${encodeURIComponent(item.id)}`,
+      {method: 'DELETE', headers: {Authorization: `Bearer ${token.access_token}`}},
+    );
+    if (!delRes.ok) {
+      const errTxt = await delRes.text();
+      throw new Error(`Failed to delete playlistItem ${item.id} (${delRes.status}): ${errTxt}`);
+    }
+    console.log(
+      `Removed video ${videoId} ("${item.snippet?.title ?? ''}") from playlist ${playlistId}!`,
+    );
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   if (args.auth) {
     await runAuth(args);
+  } else if (args.createPlaylist) {
+    await runCreatePlaylist(args);
   } else if (args.addToPlaylist) {
     await runAddToPlaylist(args);
+  } else if (args.removeFromPlaylist) {
+    await runRemoveFromPlaylist(args);
   } else if (args.prunePlaylists) {
     await runPrunePlaylists(args);
   } else if (args.sortPlaylists) {
