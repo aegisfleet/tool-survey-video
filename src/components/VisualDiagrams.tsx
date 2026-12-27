@@ -1716,11 +1716,20 @@ export const AnimatedArchitectureDiagram: React.FC<{
   const H = compact ? 756 : 550;
   const layers = spec.layers.slice(0, 5);
   const step = spec.stepsByLine?.[activeLineIndex] ?? null;
+  const resolveStepNodes = (st: typeof step | undefined) =>
+    compact && st?.shortsNodes && st.shortsNodes.length > 0 ? st.shortsNodes : st?.nodes;
+  const resolveStepFocus = (st: typeof step | undefined) =>
+    compact && st?.shortsFocusNodes && st.shortsFocusNodes.length > 0
+      ? st.shortsFocusNodes
+      : st?.focusNodes;
 
+  const stepNodes = resolveStepNodes(step);
+  const stepFocusNodes = resolveStepFocus(step);
   const hasNodeFilter = Boolean(
-    (step?.nodes && step.nodes.length > 0) || (step?.focusNodes && step.focusNodes.length > 0),
+    (stepNodes && stepNodes.length > 0) || (stepFocusNodes && stepFocusNodes.length > 0),
   );
   const hasEdgeFilter = Boolean(step?.edges && step.edges.length > 0);
+  const isCatalogMode = spec.edges.length === 0;
 
   // 3-tier visual hierarchy:
   // 1) focusSet: primary node(s) currently being explained (spotlight + "▶ 解説中" badge)
@@ -1729,34 +1738,36 @@ export const AnimatedArchitectureDiagram: React.FC<{
   const visitedSet = new Set<string>();
   if (spec.stepsByLine && activeLineIndex > 0) {
     for (let i = 0; i < Math.min(activeLineIndex, spec.stepsByLine.length); i++) {
-      for (const nid of spec.stepsByLine[i]?.nodes ?? []) visitedSet.add(nid);
-      for (const nid of spec.stepsByLine[i]?.focusNodes ?? []) visitedSet.add(nid);
+      const prevSt = spec.stepsByLine[i];
+      for (const nid of resolveStepNodes(prevSt) ?? []) visitedSet.add(nid);
+      for (const nid of resolveStepFocus(prevSt) ?? []) visitedSet.add(nid);
     }
   }
+  const prevStRaw = activeLineIndex > 0 ? spec.stepsByLine?.[activeLineIndex - 1] : null;
   const prevStepNodes = new Set<string>(
-    activeLineIndex > 0
-      ? [
-          ...(spec.stepsByLine?.[activeLineIndex - 1]?.nodes ?? []),
-          ...(spec.stepsByLine?.[activeLineIndex - 1]?.focusNodes ?? []),
-        ]
+    prevStRaw
+      ? [...(resolveStepNodes(prevStRaw) ?? []), ...(resolveStepFocus(prevStRaw) ?? [])]
       : [],
   );
 
   const focusSet = new Set<string>();
   const contextSet = new Set<string>();
-  if (step?.focusNodes && step.focusNodes.length > 0) {
-    for (const nid of step.focusNodes) focusSet.add(nid);
-    for (const nid of step.nodes ?? []) {
+  if (stepFocusNodes && stepFocusNodes.length > 0) {
+    for (const nid of stepFocusNodes) focusSet.add(nid);
+    for (const nid of stepNodes ?? []) {
       if (!focusSet.has(nid)) contextSet.add(nid);
     }
-  } else if (step?.nodes && step.nodes.length > 0) {
-    if (step.nodes.length === 1) {
-      focusSet.add(step.nodes[0]);
+  } else if (stepNodes && stepNodes.length > 0) {
+    if (stepNodes.length === 1) {
+      focusSet.add(stepNodes[0]);
+    } else if (isCatalogMode) {
+      // In catalog/comparison mode without edges, highlight all nodes listed in this step equally
+      for (const nid of stepNodes) focusSet.add(nid);
     } else {
-      const newlyAdded = step.nodes.filter((nid) => !prevStepNodes.has(nid));
-      const primaryIds = newlyAdded.length > 0 ? newlyAdded : [step.nodes[step.nodes.length - 1]];
+      const newlyAdded = stepNodes.filter((nid) => !prevStepNodes.has(nid));
+      const primaryIds = newlyAdded.length > 0 ? newlyAdded : [stepNodes[stepNodes.length - 1]];
       for (const nid of primaryIds) focusSet.add(nid);
-      for (const nid of step.nodes) {
+      for (const nid of stepNodes) {
         if (!focusSet.has(nid)) contextSet.add(nid);
       }
     }
@@ -1775,11 +1786,24 @@ export const AnimatedArchitectureDiagram: React.FC<{
     if (focusSet.has(to) && (activeSet.has(from) || visitedSet.has(from))) return true;
     return false;
   };
-  const stepCallout = step?.callout ?? step?.label ?? '';
+  const stepCallout =
+    (compact && step?.shortsCallout ? step.shortsCallout : undefined) ??
+    step?.callout ??
+    step?.label ??
+    '';
+
+  const estimateVisualUnits = (str: string) => {
+    let units = 0;
+    for (const ch of str) {
+      const code = ch.charCodeAt(0);
+      units += code <= 0x7f ? 0.58 : 1.02;
+    }
+    return units;
+  };
 
   // Layout geometry
-  const headerH = compact ? 50 : 42;
-  const padX = compact ? 16 : 20;
+  const headerH = compact ? 48 : 42;
+  const padX = compact ? (isCatalogMode ? 14 : 16) : 20;
   const groupIndices = layers.map((l, i) => (l.inGroupBox ? i : -1)).filter((i) => i >= 0);
   const hasGroupBox = Boolean(spec.groupBox && groupIndices.length > 0);
   const gStart = hasGroupBox ? Math.min(...groupIndices) : -1;
@@ -1787,17 +1811,53 @@ export const AnimatedArchitectureDiagram: React.FC<{
 
   const groupTopExtra = hasGroupBox ? (compact ? 30 : 28) : 0;
   const groupBottomExtra = hasGroupBox ? (compact ? 14 : 12) : 0;
-  const gapY = compact ? 44 : layers.length >= 5 ? 20 : layers.length >= 4 ? 28 : 38;
+  const gapY = isCatalogMode
+    ? compact
+      ? 14
+      : layers.length >= 4
+        ? 14
+        : 16
+    : compact
+      ? 44
+      : layers.length >= 5
+        ? 20
+        : layers.length >= 4
+          ? 28
+          : 38;
   const topY = headerH + 8;
-  const bottomPad = compact ? 12 : 16;
+  const bottomPad = compact ? 10 : 14;
   const usableH =
     H - topY - bottomPad - groupTopExtra - groupBottomExtra - gapY * Math.max(0, layers.length - 1);
-  const minRowH = compact ? 94 : layers.length >= 5 ? 56 : layers.length >= 4 ? 64 : 74;
-  const rowH = Math.max(minRowH, Math.floor(usableH / Math.max(1, layers.length)));
 
-  const leftChannelW = compact ? 22 : 30;
-  const rightChannelW = compact ? 22 : 32;
-  const layerLabelW = compact ? 0 : 178;
+  // In compact edge-free catalog mode, wrap 4+ node layers into a crisp 2-column sub-grid
+  const compactSubGrid = compact && isCatalogMode;
+  const layerSubRows = layers.map((layer) =>
+    compactSubGrid && layer.nodes.length >= 4 ? Math.ceil(layer.nodes.length / 2) : 1,
+  );
+  const compactHeaderH = compact ? 22 : 0;
+  const subRowGap = 10;
+
+  let layerHeights: number[];
+  if (compactSubGrid) {
+    const totalSubRows = layerSubRows.reduce((sum, r) => sum + r, 0);
+    const totalHeaders = compactHeaderH * layers.length;
+    const totalSubGaps = layerSubRows.reduce((sum, r) => sum + Math.max(0, r - 1) * subRowGap, 0);
+    const unitCardH = Math.max(
+      76,
+      Math.floor((usableH - totalHeaders - totalSubGaps) / Math.max(1, totalSubRows)),
+    );
+    layerHeights = layerSubRows.map(
+      (rows) => compactHeaderH + rows * unitCardH + Math.max(0, rows - 1) * subRowGap,
+    );
+  } else {
+    const minRowH = compact ? 94 : layers.length >= 5 ? 56 : layers.length >= 4 ? 64 : 74;
+    const uniformH = Math.max(minRowH, Math.floor(usableH / Math.max(1, layers.length)));
+    layerHeights = layers.map(() => uniformH);
+  }
+
+  const leftChannelW = isCatalogMode ? (compact ? 0 : 16) : compact ? 22 : 30;
+  const rightChannelW = isCatalogMode ? (compact ? 0 : 6) : compact ? 22 : 32;
+  const layerLabelW = compact ? 0 : isCatalogMode ? 164 : 178;
   const layerLabelX = padX + (hasGroupBox ? 14 : 0);
   const nodeAreaX = layerLabelX + layerLabelW + leftChannelW;
   const nodeAreaRight = W - padX - (hasGroupBox ? 16 : 0) - rightChannelW;
@@ -1810,7 +1870,7 @@ export const AnimatedArchitectureDiagram: React.FC<{
       curY += groupTopExtra;
     }
     layerYs.push(curY);
-    curY += rowH;
+    curY += layerHeights[i];
     if (hasGroupBox && i === gEnd) {
       curY += groupBottomExtra;
     }
@@ -1820,28 +1880,65 @@ export const AnimatedArchitectureDiagram: React.FC<{
   const nodeBoxes = new Map<string, RectBox>();
   layers.forEach((layer, li) => {
     const y = layerYs[li];
-    const totalSpan = layer.nodes.reduce((sum, n) => sum + (n.span ?? 1), 0);
-    const nodeGap = compact ? 30 : 76;
-    const availW = nodeAreaW - nodeGap * Math.max(0, layer.nodes.length - 1);
-    let nx = nodeAreaX;
-    const cardTopOffset = compact ? 20 : 0;
-    const cardH = compact ? rowH - 20 : rowH;
+    const lh = layerHeights[li];
+    const subRows = layerSubRows[li];
+    const cardTopOffset = compact ? compactHeaderH : 0;
 
-    layer.nodes.forEach((node) => {
-      const w = Math.floor((availW * (node.span ?? 1)) / Math.max(1, totalSpan));
-      nodeBoxes.set(node.id, {
-        x: nx,
-        y: y + cardTopOffset,
-        w,
-        h: cardH,
-        layerIdx: li,
-        tone: node.tone ?? layer.tone ?? 'sky',
-        label: node.label,
-        sublabel: node.sublabel,
-        icon: node.icon,
+    if (compactSubGrid && subRows > 1) {
+      const cols = 2;
+      const colGap = 12;
+      const cardW = Math.floor((nodeAreaW - colGap * (cols - 1)) / cols);
+      const cardH = Math.floor((lh - cardTopOffset - subRowGap * (subRows - 1)) / subRows);
+      layer.nodes.forEach((node, ni) => {
+        const row = Math.floor(ni / cols);
+        const col = ni % cols;
+        nodeBoxes.set(node.id, {
+          x: nodeAreaX + col * (cardW + colGap),
+          y: y + cardTopOffset + row * (cardH + subRowGap),
+          w: cardW,
+          h: cardH,
+          layerIdx: li,
+          tone: node.tone ?? layer.tone ?? 'sky',
+          label: node.label,
+          sublabel: node.sublabel,
+          icon: node.icon,
+        });
       });
-      nx += w + nodeGap;
-    });
+    } else {
+      const totalSpan = layer.nodes.reduce((sum, n) => sum + (n.span ?? 1), 0);
+      const nodeGap = isCatalogMode
+        ? compact
+          ? layer.nodes.length >= 3
+            ? 10
+            : 14
+          : layer.nodes.length >= 4
+            ? 16
+            : layer.nodes.length === 3
+              ? 20
+              : 32
+        : compact
+          ? 30
+          : 76;
+      const availW = nodeAreaW - nodeGap * Math.max(0, layer.nodes.length - 1);
+      let nx = nodeAreaX;
+      const cardH = lh - cardTopOffset;
+
+      layer.nodes.forEach((node) => {
+        const w = Math.floor((availW * (node.span ?? 1)) / Math.max(1, totalSpan));
+        nodeBoxes.set(node.id, {
+          x: nx,
+          y: y + cardTopOffset,
+          w,
+          h: cardH,
+          layerIdx: li,
+          tone: node.tone ?? layer.tone ?? 'sky',
+          label: node.label,
+          sublabel: node.sublabel,
+          icon: node.icon,
+        });
+        nx += w + nodeGap;
+      });
+    }
   });
 
   // Pre-count outgoing/incoming vertical ports per node to avoid edge overlap
@@ -1869,14 +1966,16 @@ export const AnimatedArchitectureDiagram: React.FC<{
   const groupPalette = TONE_PALETTE[spec.groupBox?.tone ?? 'emerald'];
   const groupLit = Boolean(step?.highlightGroupBox);
   const groupBoxY = hasGroupBox ? layerYs[gStart] - groupTopExtra : 0;
-  const groupBoxH = hasGroupBox ? layerYs[gEnd] + rowH + groupBottomExtra - groupBoxY : 0;
+  const groupBoxH = hasGroupBox
+    ? layerYs[gEnd] + layerHeights[gEnd] + groupBottomExtra - groupBoxY
+    : 0;
   const groupBoxX = padX;
   const groupBoxW = W - padX * 2;
 
-  // Optional subtle pan/zoom toward active highlighted nodes
+  // Optional subtle pan/zoom toward active highlighted nodes (disabled in dense catalog mode unless explicitly enabled)
   let bodyTransform: string | undefined;
-  const enableZoom = spec.zoomToActive !== false;
-  const zoomTargets = focusSet.size > 0 ? [...focusSet] : (step?.nodes ?? []);
+  const enableZoom = isCatalogMode ? spec.zoomToActive === true : spec.zoomToActive !== false;
+  const zoomTargets = focusSet.size > 0 ? [...focusSet] : (stepNodes ?? []);
   if (
     enableZoom &&
     hasNodeFilter &&
@@ -1919,7 +2018,7 @@ export const AnimatedArchitectureDiagram: React.FC<{
         position: 'relative',
         width: '100%',
         height: H,
-        background: 'rgba(13, 16, 24, 0.90)',
+        background: 'rgba(13, 16, 24, 0.92)',
         border: `1.5px solid ${THEME.border}`,
         borderRadius: 18,
         overflow: 'hidden',
@@ -1982,12 +2081,13 @@ export const AnimatedArchitectureDiagram: React.FC<{
               const baseFontSize = compact ? 15 : 16;
               const pillW = Math.min(maxPillW, (stepCallout.length + 2) * (compact ? 16 : 17) + 38);
               const availableTextW = pillW - 30;
-              const estimatedTextW = calloutText.length * baseFontSize * 0.92;
+              const estimatedTextW = estimateVisualUnits(calloutText) * baseFontSize;
               const scaledFontSize =
                 estimatedTextW > availableTextW
                   ? Math.max(11, Math.floor((baseFontSize * availableTextW) / estimatedTextW))
                   : baseFontSize;
-              const needsTextLength = calloutText.length * scaledFontSize * 0.95 > availableTextW;
+              const needsTextLength =
+                estimateVisualUnits(calloutText) * scaledFontSize > availableTextW;
               return (
                 <g opacity={calloutPop} transform={`translate(${W - padX}, ${compact ? 10 : 8})`}>
                   <rect
@@ -2059,44 +2159,63 @@ export const AnimatedArchitectureDiagram: React.FC<{
           {/* Layer labels */}
           {layers.map((layer, li) => {
             const y = layerYs[li];
+            const lh = layerHeights[li];
             const pal = TONE_PALETTE[layer.tone ?? 'sky'];
+            const layerHasFocused = layer.nodes.some((n) => isNodeFocused(n.id));
             if (compact) {
               return (
                 <g key={layer.id}>
-                  <text
+                  <rect
                     x={nodeAreaX}
-                    y={y + 13}
+                    y={y + 1}
+                    width={4}
+                    height={14}
+                    rx={2}
                     fill={pal.icon}
+                    opacity={layerHasFocused ? 1 : 0.85}
+                  />
+                  <text
+                    x={nodeAreaX + 10}
+                    y={y + 13}
+                    fill={layerHasFocused ? '#F8FAFC' : pal.icon}
                     fontFamily={THEME.fontFamily}
-                    fontSize="14"
+                    fontSize="14.5"
                     fontWeight={800}
-                    opacity={0.92}
+                    opacity={layerHasFocused ? 1 : 0.94}
                   >
                     {layer.label}
                   </text>
                 </g>
               );
             }
+            const labelBoxW = layerLabelW - 10;
+            const availLabelW = labelBoxW - 16;
+            const baseLabelFs = 16;
+            const estLabelW = estimateVisualUnits(layer.label) * baseLabelFs;
+            const labelFs =
+              estLabelW > availLabelW
+                ? Math.max(12, Math.floor((baseLabelFs * availLabelW) / estLabelW))
+                : baseLabelFs;
             return (
               <g key={layer.id}>
                 <rect
                   x={layerLabelX}
                   y={y}
-                  width={layerLabelW - 10}
-                  height={rowH}
+                  width={labelBoxW}
+                  height={lh}
                   rx="12"
-                  fill="rgba(22, 27, 39, 0.82)"
-                  stroke={pal.border}
-                  strokeWidth="1.2"
-                  opacity={0.94}
+                  fill={layerHasFocused ? 'rgba(26, 38, 60, 0.96)' : 'rgba(20, 27, 41, 0.92)'}
+                  stroke={layerHasFocused ? pal.icon : pal.border}
+                  strokeWidth={layerHasFocused ? 2 : 1.3}
+                  opacity={1}
                 />
                 <text
-                  x={layerLabelX + (layerLabelW - 10) / 2}
-                  y={y + rowH / 2 + 6}
+                  x={layerLabelX + labelBoxW / 2}
+                  y={y + lh / 2 + 5}
                   textAnchor="middle"
-                  fill={pal.icon}
+                  fill={layerHasFocused ? '#FFFFFF' : pal.icon}
                   fontFamily={THEME.fontFamily}
-                  fontSize="16"
+                  fontSize={labelFs}
                   fontWeight={800}
                 >
                   {layer.label}
@@ -2155,8 +2274,6 @@ export const AnimatedArchitectureDiagram: React.FC<{
                   reversePhase,
                 );
               } else if (layerDelta > 1) {
-                // Collision-free skip-layer routing: route via outer right channel (for right-side nodes)
-                // or the clean gutter between layer labels and nodes (never crossing layer label boxes!)
                 const fromRightHalf = fromBox.x + fromBox.w / 2 >= nodeAreaX + nodeAreaW * 0.5;
                 if (fromRightHalf) {
                   const rChX = nodeAreaRight + 10 + (ei % 2) * 7;
@@ -2190,7 +2307,6 @@ export const AnimatedArchitectureDiagram: React.FC<{
                   reversePos = polylinePoint(pts, reversePhase);
                 }
               } else {
-                // Adjacent layer vertical/curved connector with port spread
                 const outIdx = outSeen.get(edge.from) ?? 0;
                 outSeen.set(edge.from, outIdx + 1);
                 const outTot = outCounts.get(edge.from) ?? 1;
@@ -2218,7 +2334,6 @@ export const AnimatedArchitectureDiagram: React.FC<{
 
               return (
                 <g key={edgeKey} opacity={active ? 1 : 0.16}>
-                  {/* Outer glow stroke on active edges */}
                   {active ? (
                     <path
                       d={d}
@@ -2237,8 +2352,6 @@ export const AnimatedArchitectureDiagram: React.FC<{
                     markerEnd={`url(#arch-arrow-${toneKey})`}
                     markerStart={edge.bidirectional ? `url(#arch-arrow-${toneKey})` : undefined}
                   />
-
-                  {/* Animated traveling data packet */}
                   {active ? (
                     <>
                       <circle cx={packetPos[0]} cy={packetPos[1]} r={11} fill={pal.glow} />
@@ -2251,8 +2364,6 @@ export const AnimatedArchitectureDiagram: React.FC<{
                       ) : null}
                     </>
                   ) : null}
-
-                  {/* Collect edge label pill to render above nodes */}
                   {(() => {
                     if (edge.label) {
                       edgeLabelPills.push({
@@ -2284,42 +2395,65 @@ export const AnimatedArchitectureDiagram: React.FC<{
                     const contextActive = isNodeContext(node.id);
                     const visited = isNodeVisited(node.id);
                     const enter = spring({
-                      frame: Math.max(0, frame - (startFrame + li * 4 + ni * 2)),
+                      frame: Math.max(0, frame - (startFrame + li * 3 + ni * 1.5)),
                       fps,
                       config: {damping: 16, stiffness: 220},
                       durationInFrames: 14,
                     });
-                    const targetOpacity = focused ? 1 : contextActive ? 0.8 : visited ? 0.58 : 0.42;
+                    // High-contrast legibility floor so inactive/unvisited cards stay crisp on mobile & desktop
+                    const targetOpacity = focused
+                      ? 1
+                      : contextActive
+                        ? 0.94
+                        : visited
+                          ? 0.86
+                          : isCatalogMode
+                            ? 0.78
+                            : 0.62;
                     const focusPulse = focused
                       ? 0.5 +
                         0.5 * Math.sin(((frame - startFrame) / Math.max(1, fps)) * Math.PI * 2.4)
                       : 0;
-                    const iconBoxSize = compact ? 38 : 42;
-                    const iconX = box.x + 12;
-                    const iconY = box.y + (box.h - iconBoxSize) / 2;
-                    const textX = iconX + iconBoxSize + 12;
-                    const badgeW = compact ? 74 : 84;
-                    const badgeH = compact ? 22 : 24;
-                    const badgeX = box.x + box.w - badgeW - 12;
+
+                    // Show "▶ 解説中" pill only on single-node spotlights so multi-card highlights stay clean
+                    const showSpotlightBadge = focused && focusSet.size === 1;
+                    const badgeW = compact ? 70 : 78;
+                    const badgeH = compact ? 20 : 22;
+                    const badgeX = box.x + box.w - badgeW - 10;
                     const badgeY = box.y + 10;
+
+                    // Adaptive card layout based on card aspect & width
+                    const useStackedLayout = !compact && box.w < 400 && box.h >= 120;
+                    const useCompactTwoRow = compact && box.w < 340;
+
+                    const titleColor = focused ? '#FFFFFF' : contextActive ? '#F8FAFC' : '#E2E8F0';
+                    const subColor = focused ? '#E2E8F0' : contextActive ? '#CBD5E1' : '#94A3B8';
+
+                    const fitFont = (text: string, maxW: number, baseFs: number, minFs: number) => {
+                      const est = estimateVisualUnits(text) * baseFs;
+                      const fs =
+                        est > maxW ? Math.max(minFs, Math.floor((baseFs * maxW) / est)) : baseFs;
+                      const needsShrink = estimateVisualUnits(text) * fs > maxW;
+                      return {fs, needsShrink};
+                    };
 
                     return (
                       <g
                         key={node.id}
                         opacity={interpolate(enter, [0, 1], [0, targetOpacity])}
-                        transform={`translate(0, ${interpolate(enter, [0, 1], [10, 0])})`}
+                        transform={`translate(0, ${interpolate(enter, [0, 1], [8, 0])})`}
                       >
                         {focused ? (
                           <>
                             <rect
-                              x={box.x - 4}
-                              y={box.y - 4}
-                              width={box.w + 8}
-                              height={box.h + 8}
-                              rx="17"
+                              x={box.x - 3.5}
+                              y={box.y - 3.5}
+                              width={box.w + 7}
+                              height={box.h + 7}
+                              rx="16"
                               fill="none"
                               stroke={pal.glow}
-                              strokeWidth={6 + focusPulse * 3}
+                              strokeWidth={5 + focusPulse * 2.5}
                             />
                             <rect
                               x={box.x - 1}
@@ -2328,7 +2462,7 @@ export const AnimatedArchitectureDiagram: React.FC<{
                               height={box.h + 2}
                               rx="14"
                               fill={pal.bg}
-                              opacity={0.42 + focusPulse * 0.14}
+                              opacity={0.4 + focusPulse * 0.14}
                             />
                           </>
                         ) : contextActive ? (
@@ -2340,8 +2474,8 @@ export const AnimatedArchitectureDiagram: React.FC<{
                             rx="14.5"
                             fill="none"
                             stroke={pal.glow}
-                            strokeWidth="3"
-                            opacity={0.55}
+                            strokeWidth="2.5"
+                            opacity={0.5}
                           />
                         ) : null}
                         <rect
@@ -2350,19 +2484,35 @@ export const AnimatedArchitectureDiagram: React.FC<{
                           width={box.w}
                           height={box.h}
                           rx="13"
-                          fill={focused ? '#1A2438' : contextActive ? '#151B29' : '#0E121B'}
+                          fill={
+                            focused
+                              ? '#1B2942'
+                              : contextActive
+                                ? '#162136'
+                                : isCatalogMode
+                                  ? '#131B2C'
+                                  : '#111725'
+                          }
                           stroke={
                             focused
                               ? pal.icon
-                              : contextActive
+                              : contextActive || visited
                                 ? pal.border
-                                : visited
-                                  ? pal.border
-                                  : THEME.border
+                                : 'rgba(148, 163, 184, 0.34)'
                           }
-                          strokeWidth={focused ? 3 : contextActive ? 1.8 : 1.2}
+                          strokeWidth={focused ? 2.8 : contextActive ? 1.8 : 1.3}
                         />
-                        {focused ? (
+                        {/* Subtle top tone bar for crisp card identity */}
+                        <rect
+                          x={box.x + 12}
+                          y={box.y + 1}
+                          width={Math.max(24, box.w - 24)}
+                          height={focused ? 3 : 2}
+                          rx="1.5"
+                          fill={pal.icon}
+                          opacity={focused ? 0.95 : 0.45}
+                        />
+                        {showSpotlightBadge ? (
                           <g>
                             <rect
                               x={badgeX}
@@ -2374,68 +2524,255 @@ export const AnimatedArchitectureDiagram: React.FC<{
                             />
                             <text
                               x={badgeX + badgeW / 2}
-                              y={badgeY + badgeH / 2 + 4.5}
+                              y={badgeY + badgeH / 2 + 4}
                               textAnchor="middle"
                               fill="#090D16"
                               fontFamily={THEME.fontFamily}
-                              fontSize={compact ? 11.5 : 12.5}
+                              fontSize={compact ? 11 : 12}
                               fontWeight={900}
                             >
                               ▶ 解説中
                             </text>
                           </g>
                         ) : null}
-                        {/* Icon chip */}
-                        <rect
-                          x={iconX}
-                          y={iconY}
-                          width={iconBoxSize}
-                          height={iconBoxSize}
-                          rx="10"
-                          fill={pal.bg}
-                          stroke={pal.border}
-                          strokeWidth="1.2"
-                        />
-                        <foreignObject x={iconX} y={iconY} width={iconBoxSize} height={iconBoxSize}>
-                          <div
-                            style={{
-                              width: iconBoxSize,
-                              height: iconBoxSize,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <DiagramIcon
-                              kind={box.icon}
-                              size={compact ? 21 : 23}
-                              color={pal.icon}
-                            />
-                          </div>
-                        </foreignObject>
-                        {/* Node title & sublabel */}
-                        <text
-                          x={textX}
-                          y={box.sublabel ? box.y + box.h / 2 - 4 : box.y + box.h / 2 + 7}
-                          fill={THEME.textPrimary}
-                          fontFamily={THEME.fontFamily}
-                          fontSize={compact ? 18 : 20}
-                          fontWeight={800}
-                        >
-                          {box.label}
-                        </text>
-                        {box.sublabel ? (
-                          <text
-                            x={textX}
-                            y={box.y + box.h / 2 + 18}
-                            fill={THEME.textSecondary}
-                            fontFamily={THEME.fontFamily}
-                            fontSize={compact ? 13.5 : 14.5}
-                            fontWeight={600}
-                          >
-                            {box.sublabel}
-                          </text>
-                        ) : null}
+
+                        {useStackedLayout
+                          ? (() => {
+                              // 16:9 4-column card: icon top-left, badge top-right, full-width title + sublabel
+                              const iconSz = 34;
+                              const iconX = box.x + 14;
+                              const iconY = box.y + 14;
+                              const textX = box.x + 14;
+                              const availW = box.w - 28;
+                              const titleFit = fitFont(box.label, availW, 21, 15);
+                              const subFit = box.sublabel
+                                ? fitFont(box.sublabel, availW, 14.5, 12)
+                                : null;
+                              return (
+                                <>
+                                  <rect
+                                    x={iconX}
+                                    y={iconY}
+                                    width={iconSz}
+                                    height={iconSz}
+                                    rx="9"
+                                    fill={pal.bg}
+                                    stroke={pal.border}
+                                    strokeWidth="1.2"
+                                  />
+                                  <foreignObject x={iconX} y={iconY} width={iconSz} height={iconSz}>
+                                    <div
+                                      style={{
+                                        width: iconSz,
+                                        height: iconSz,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                      }}
+                                    >
+                                      <DiagramIcon kind={box.icon} size={19} color={pal.icon} />
+                                    </div>
+                                  </foreignObject>
+                                  <text
+                                    x={textX}
+                                    y={box.y + (box.sublabel ? 86 : 94)}
+                                    fill={titleColor}
+                                    fontFamily={THEME.fontFamily}
+                                    fontSize={titleFit.fs}
+                                    fontWeight={800}
+                                    textLength={titleFit.needsShrink ? availW : undefined}
+                                    lengthAdjust={
+                                      titleFit.needsShrink ? 'spacingAndGlyphs' : undefined
+                                    }
+                                  >
+                                    {box.label}
+                                  </text>
+                                  {box.sublabel && subFit ? (
+                                    <text
+                                      x={textX}
+                                      y={box.y + 118}
+                                      fill={subColor}
+                                      fontFamily={THEME.fontFamily}
+                                      fontSize={subFit.fs}
+                                      fontWeight={600}
+                                      textLength={subFit.needsShrink ? availW : undefined}
+                                      lengthAdjust={
+                                        subFit.needsShrink ? 'spacingAndGlyphs' : undefined
+                                      }
+                                    >
+                                      {box.sublabel}
+                                    </text>
+                                  ) : null}
+                                </>
+                              );
+                            })()
+                          : useCompactTwoRow
+                            ? (() => {
+                                // 9:16 3-column card: compact icon + title on row 1, full-width sublabel on row 2
+                                const iconSz = 28;
+                                const iconX = box.x + 12;
+                                const iconY = box.y + 18;
+                                const titleX = iconX + iconSz + 8;
+                                const availTitleW = box.x + box.w - 10 - titleX;
+                                const availSubW = box.w - 24;
+                                const titleFit = fitFont(box.label, availTitleW, 18, 13.5);
+                                const subFit = box.sublabel
+                                  ? fitFont(box.sublabel, availSubW, 14, 11.5)
+                                  : null;
+                                return (
+                                  <>
+                                    <rect
+                                      x={iconX}
+                                      y={iconY}
+                                      width={iconSz}
+                                      height={iconSz}
+                                      rx="8"
+                                      fill={pal.bg}
+                                      stroke={pal.border}
+                                      strokeWidth="1.2"
+                                    />
+                                    <foreignObject
+                                      x={iconX}
+                                      y={iconY}
+                                      width={iconSz}
+                                      height={iconSz}
+                                    >
+                                      <div
+                                        style={{
+                                          width: iconSz,
+                                          height: iconSz,
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                        }}
+                                      >
+                                        <DiagramIcon kind={box.icon} size={16} color={pal.icon} />
+                                      </div>
+                                    </foreignObject>
+                                    <text
+                                      x={titleX}
+                                      y={iconY + 20}
+                                      fill={titleColor}
+                                      fontFamily={THEME.fontFamily}
+                                      fontSize={titleFit.fs}
+                                      fontWeight={800}
+                                      textLength={titleFit.needsShrink ? availTitleW : undefined}
+                                      lengthAdjust={
+                                        titleFit.needsShrink ? 'spacingAndGlyphs' : undefined
+                                      }
+                                    >
+                                      {box.label}
+                                    </text>
+                                    {box.sublabel && subFit ? (
+                                      <text
+                                        x={box.x + 12}
+                                        y={box.y + box.h - 24}
+                                        fill={subColor}
+                                        fontFamily={THEME.fontFamily}
+                                        fontSize={subFit.fs}
+                                        fontWeight={600}
+                                        textLength={subFit.needsShrink ? availSubW : undefined}
+                                        lengthAdjust={
+                                          subFit.needsShrink ? 'spacingAndGlyphs' : undefined
+                                        }
+                                      >
+                                        {box.sublabel}
+                                      </text>
+                                    ) : null}
+                                  </>
+                                );
+                              })()
+                            : (() => {
+                                // Wide horizontal card (16:9 2-3 cols or 9:16 2x2 sub-grid)
+                                const iconBoxSize = compact ? 36 : 42;
+                                const iconX = box.x + 14;
+                                const iconY = box.y + (box.h - iconBoxSize) / 2;
+                                const textX = iconX + iconBoxSize + 12;
+                                const rightReserve =
+                                  showSpotlightBadge && box.h < 110 ? badgeW + 18 : 14;
+                                const availTitleW = Math.max(
+                                  80,
+                                  box.x + box.w - rightReserve - textX,
+                                );
+                                const availSubW = Math.max(80, box.x + box.w - 14 - textX);
+                                const titleFit = fitFont(
+                                  box.label,
+                                  availTitleW,
+                                  compact ? 19.5 : 21,
+                                  14,
+                                );
+                                const subFit = box.sublabel
+                                  ? fitFont(box.sublabel, availSubW, compact ? 14 : 15, 11.5)
+                                  : null;
+                                return (
+                                  <>
+                                    <rect
+                                      x={iconX}
+                                      y={iconY}
+                                      width={iconBoxSize}
+                                      height={iconBoxSize}
+                                      rx="10"
+                                      fill={pal.bg}
+                                      stroke={pal.border}
+                                      strokeWidth="1.2"
+                                    />
+                                    <foreignObject
+                                      x={iconX}
+                                      y={iconY}
+                                      width={iconBoxSize}
+                                      height={iconBoxSize}
+                                    >
+                                      <div
+                                        style={{
+                                          width: iconBoxSize,
+                                          height: iconBoxSize,
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                        }}
+                                      >
+                                        <DiagramIcon
+                                          kind={box.icon}
+                                          size={compact ? 20 : 23}
+                                          color={pal.icon}
+                                        />
+                                      </div>
+                                    </foreignObject>
+                                    <text
+                                      x={textX}
+                                      y={
+                                        box.sublabel ? box.y + box.h / 2 - 4 : box.y + box.h / 2 + 7
+                                      }
+                                      fill={titleColor}
+                                      fontFamily={THEME.fontFamily}
+                                      fontSize={titleFit.fs}
+                                      fontWeight={800}
+                                      textLength={titleFit.needsShrink ? availTitleW : undefined}
+                                      lengthAdjust={
+                                        titleFit.needsShrink ? 'spacingAndGlyphs' : undefined
+                                      }
+                                    >
+                                      {box.label}
+                                    </text>
+                                    {box.sublabel && subFit ? (
+                                      <text
+                                        x={textX}
+                                        y={box.y + box.h / 2 + 21}
+                                        fill={subColor}
+                                        fontFamily={THEME.fontFamily}
+                                        fontSize={subFit.fs}
+                                        fontWeight={600}
+                                        textLength={subFit.needsShrink ? availSubW : undefined}
+                                        lengthAdjust={
+                                          subFit.needsShrink ? 'spacingAndGlyphs' : undefined
+                                        }
+                                      >
+                                        {box.sublabel}
+                                      </text>
+                                    ) : null}
+                                  </>
+                                );
+                              })()}
                       </g>
                     );
                   }),
