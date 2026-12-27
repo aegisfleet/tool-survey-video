@@ -1975,36 +1975,48 @@ export const AnimatedArchitectureDiagram: React.FC<{
           </text>
         ) : null}
 
-        {stepCallout ? (
-          <g opacity={calloutPop} transform={`translate(${W - padX}, ${compact ? 10 : 8})`}>
-            <rect
-              x={
-                -Math.min(compact ? 430 : 580, (stepCallout.length + 2) * (compact ? 16 : 17) + 38)
-              }
-              y="0"
-              width={Math.min(
-                compact ? 430 : 580,
-                (stepCallout.length + 2) * (compact ? 16 : 17) + 38,
-              )}
-              height={compact ? 30 : 28}
-              rx="14"
-              fill="rgba(245, 158, 11, 0.22)"
-              stroke="rgba(251, 191, 36, 0.92)"
-              strokeWidth="1.6"
-            />
-            <text
-              x={-16}
-              y={compact ? 20 : 19}
-              textAnchor="end"
-              fill="#FEF08A"
-              fontFamily={THEME.fontFamily}
-              fontSize={compact ? 15 : 16}
-              fontWeight={800}
-            >
-              {`▶ ${stepCallout}`}
-            </text>
-          </g>
-        ) : null}
+        {stepCallout
+          ? (() => {
+              const calloutText = `▶ ${stepCallout}`;
+              const maxPillW = compact ? 430 : 580;
+              const baseFontSize = compact ? 15 : 16;
+              const pillW = Math.min(maxPillW, (stepCallout.length + 2) * (compact ? 16 : 17) + 38);
+              const availableTextW = pillW - 30;
+              const estimatedTextW = calloutText.length * baseFontSize * 0.92;
+              const scaledFontSize =
+                estimatedTextW > availableTextW
+                  ? Math.max(11, Math.floor((baseFontSize * availableTextW) / estimatedTextW))
+                  : baseFontSize;
+              const needsTextLength = calloutText.length * scaledFontSize * 0.95 > availableTextW;
+              return (
+                <g opacity={calloutPop} transform={`translate(${W - padX}, ${compact ? 10 : 8})`}>
+                  <rect
+                    x={-pillW}
+                    y="0"
+                    width={pillW}
+                    height={compact ? 30 : 28}
+                    rx="14"
+                    fill="rgba(245, 158, 11, 0.22)"
+                    stroke="rgba(251, 191, 36, 0.92)"
+                    strokeWidth="1.6"
+                  />
+                  <text
+                    x={-15}
+                    y={compact ? 20 : 19}
+                    textAnchor="end"
+                    fill="#FEF08A"
+                    fontFamily={THEME.fontFamily}
+                    fontSize={scaledFontSize}
+                    fontWeight={800}
+                    textLength={needsTextLength ? availableTextW : undefined}
+                    lengthAdjust={needsTextLength ? 'spacingAndGlyphs' : undefined}
+                  >
+                    {calloutText}
+                  </text>
+                </g>
+              );
+            })()
+          : null}
 
         <g transform={bodyTransform}>
           {/* Optional GroupBox (e.g. Android App Sandbox boundary) */}
