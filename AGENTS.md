@@ -146,3 +146,7 @@
 - **Shift-left lessons (2026-12-28 `cloudflare` retrospective)**:
   - **`1つ〜9つ` の TTS 数詞誤読防止（`8つ` → `やっつ`）**: 「どんな8つのサービス」を数字のまま TTS へ渡すと「どんなエッジサービス」と誤読された。画面字幕は `8つ` のまま維持しつつ TTS 入力台本では `やっつ` とひらがな表記し、`scripts/validate-props.mjs` の `TTS_MISREAD_NUMERAL_RE` に `[1-9１-９一二三四五六七八九]つ` を追加して事前警告できるようにした。
   - **`props.audio.bgm` / `props.audio.se.*` の `public/` 実在検証**: `props.audio.se` に誤ったパス（例: `media/se-*.wav` vs 実体は `public/media/se/*.wav`）を指定すると Colab レンダリング開始後に 404 で落ちるため、`scripts/validate-props.mjs` で `public/` 配下の実在を事前エラー検知するガードを追加した（標準 SE を使う場合は `props.audio.se` を省略する）。
+
+- **Shift-left lessons (2026-12-28 `alma` retrospective)**:
+  - **必須キャラクタープロフィール項目の事前検証（`scripts/validate-props.mjs`）**: `props.characters.{lead,junior}` の `reading`・`age`・`roleLabel`・`bio`・`focusNote` が欠けると 16:9 イントロの `CharacterIntroCard` が空白になるため、`validate-props.mjs` で必須・非空文字列として事前エラー化。
+  - **サブスク / OAuth 認証と API キー対応の一次ソース確認**: ツール紹介の `quickstart` 台本を書く前に、上流ソース（例: `settings_providers.go`）で直接 OAuth 対応（Claude Pro/Max・GitHub Copilot 等）や CLI/ACP 経由のサブスク利用可否（ChatGPT Codex CLI・Gemini CLI 等）を必ず確認し、「APIキー必須」と誤って説明しない。
