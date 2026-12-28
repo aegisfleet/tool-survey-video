@@ -150,3 +150,7 @@
 - **Shift-left lessons (2026-12-28 `alma` retrospective)**:
   - **必須キャラクタープロフィール項目の事前検証（`scripts/validate-props.mjs`）**: `props.characters.{lead,junior}` の `reading`・`age`・`roleLabel`・`bio`・`focusNote` が欠けると 16:9 イントロの `CharacterIntroCard` が空白になるため、`validate-props.mjs` で必須・非空文字列として事前エラー化。
   - **サブスク / OAuth 認証と API キー対応の一次ソース確認**: ツール紹介の `quickstart` 台本を書く前に、上流ソース（例: `settings_providers.go`）で直接 OAuth 対応（Claude Pro/Max・GitHub Copilot 等）や CLI/ACP 経由のサブスク利用可否（ChatGPT Codex CLI・Gemini CLI 等）を必ず確認し、「APIキー必須」と誤って説明しない。
+
+- **Shift-left lessons (2026-12-28 `anno-ai-7battles` retrospective)**:
+  - **プリフライトと `upload-youtube.mjs` のタイトル規約完全一致（`scripts/produce-video.mjs`）**: `produce-video.mjs` の Step 0 プリフライトが半角パイプ `|` を許容していたため、Colab レンダリング完了後の Step 5 で初めて全角パイプ `｜` エラーとなった。`produce-video.mjs` でも全角 `｜` と大文字 `#Shorts` を厳格検証するよう統一し、レンダリング開始前に 0 秒で検知できるようにした。
+  - **9:16 Shorts の 3 分（180 秒）上限の事前ガード（`scripts/validate-props.mjs`）**: `shortsExclude` 除外後の Shorts 推定尺（`opener + body/1.10 + 10s`）が 175 秒を超えるとエラー、160 秒超で警告を出すガードを追加し、長編記事の解説動画でもレンダリング前に Shorts 尺超過を確実に防止できるようにした。
