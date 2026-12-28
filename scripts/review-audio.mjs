@@ -659,6 +659,7 @@ export const reviewPropsVoices = (
     warnPitchDropPct = 16,
     warnPitchDropHz = 25,
     warnInterSpeakerPaceGap = 1.5,
+    minOpenerCharsPerSec = 5.8,
   } = {},
 ) => {
   const propsAbs = path.resolve(propsPath);
@@ -671,11 +672,11 @@ export const reviewPropsVoices = (
     entries.push({
       id: 'opener',
       speaker: 'opener',
-      text: `${props.scenes.opener.ngQuestion ?? ''} ${props.scenes.opener.okConclusion ?? ''}`.trim(),
+      text: `${props.scenes.opener.ngQuestion ?? ''} ${props.scenes.opener.interruptText ?? ''} ${props.scenes.opener.okConclusion ?? ''}`.trim(),
       declaredDur: props.scenes.opener.durationSec,
       audioSwitchRatio: props.scenes.opener.audioSwitchRatio,
       audioPath: resolveAudio(props.scenes.opener.audioFile),
-      skipPaceCheck: true,
+      skipPaceCheck: false,
     });
   }
   const sceneKeys = ['intro', 'hook', 'problem', 'features', 'quickstart', 'evaluation', 'closing'];
@@ -730,9 +731,10 @@ export const reviewPropsVoices = (
         ? cleanChars / res.durationSec
         : null;
     if (charsPerSec != null) {
-      if (charsPerSec < minCharsPerSec) {
+      const slowFloor = entry.id === 'opener' ? minOpenerCharsPerSec : minCharsPerSec;
+      if (charsPerSec < slowFloor) {
         clipWarnings.push(
-          `${entry.id} unusually slow speaking pace (${charsPerSec.toFixed(1)} chars/s < ${minCharsPerSec}; check for low vocal energy or long internal pause)`,
+          `${entry.id} unusually slow speaking pace (${charsPerSec.toFixed(1)} chars/s < ${slowFloor}; check for low vocal energy or apply --opener-tempo / body tempo)`,
         );
       } else if (charsPerSec > maxCharsPerSec) {
         clipErrors.push(

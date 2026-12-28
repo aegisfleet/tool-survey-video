@@ -278,6 +278,46 @@ export function validateProps(props) {
   ) {
     errors.push('scenes.features.architectureNote is required and must be a non-empty string.');
   }
+
+  // Validate uiSpotlight schema (prevents Remotion crash on undefined spec.src, e.g. imagePath typo)
+  if (scenes.features?.uiSpotlight !== undefined) {
+    const us = scenes.features.uiSpotlight;
+    if (!us || typeof us !== 'object') {
+      errors.push('scenes.features.uiSpotlight must be an object.');
+    } else {
+      if (typeof us.src !== 'string' || us.src.trim().length === 0) {
+        const hint =
+          typeof us.imagePath === 'string' ? ' (found "imagePath" — rename it to "src")' : '';
+        errors.push(
+          `scenes.features.uiSpotlight.src is required and must be a non-empty string${hint}.`,
+        );
+      }
+      if (us.spotlights !== undefined && !Array.isArray(us.spotlights)) {
+        errors.push('scenes.features.uiSpotlight.spotlights must be an array.');
+      }
+    }
+  }
+
+  // Catch DialogueLine "expression" typo (Remotion reads "emotion", not "expression")
+  for (const sk of [
+    'intro',
+    'hook',
+    'problem',
+    'features',
+    'quickstart',
+    'evaluation',
+    'closing',
+  ]) {
+    const dlg = scenes[sk]?.dialogue;
+    if (!Array.isArray(dlg)) continue;
+    dlg.forEach((line, idx) => {
+      if (line && typeof line === 'object' && 'expression' in line && !('emotion' in line)) {
+        errors.push(
+          `scenes.${sk}.dialogue[${idx}] uses unknown key "expression" — rename to "emotion" so character expressions render.`,
+        );
+      }
+    });
+  }
   for (const titledScene of ['problem', 'features', 'quickstart', 'evaluation', 'closing']) {
     if (
       typeof scenes[titledScene]?.title !== 'string' ||

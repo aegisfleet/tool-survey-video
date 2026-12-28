@@ -321,11 +321,21 @@ if (isMain) {
   const bodyTempoArg = getArg('body-tempo');
   const leadTempoArg = getArg('lead-tempo');
   const juniorTempoArg = getArg('junior-tempo');
-  const bodyTempo = bodyTempoArg ? Math.max(1.0, Math.min(1.22, Number(bodyTempoArg) || 1.0)) : 1.0;
-  const leadTempo = leadTempoArg ? Math.max(1.0, Math.min(1.22, Number(leadTempoArg) || 1.0)) : 1.0;
+  const openerTempoArg = getArg('opener-tempo');
+  const bodyTempo = bodyTempoArg ? Math.max(1.0, Math.min(1.25, Number(bodyTempoArg) || 1.0)) : 1.0;
+  const leadTempo = leadTempoArg ? Math.max(1.0, Math.min(1.25, Number(leadTempoArg) || 1.0)) : 1.0;
   const juniorTempo = juniorTempoArg
-    ? Math.max(1.0, Math.min(1.22, Number(juniorTempoArg) || 1.0))
+    ? Math.max(1.0, Math.min(1.25, Number(juniorTempoArg) || 1.0))
     : 1.0;
+  const defaultOpenerTempo =
+    leadTempo > 1.005 && juniorTempo > 1.005
+      ? Math.min(leadTempo, juniorTempo)
+      : bodyTempo > 1.005
+        ? bodyTempo
+        : 1.0;
+  const openerTempo = openerTempoArg
+    ? Math.max(1.0, Math.min(1.25, Number(openerTempoArg) || 1.0))
+    : defaultOpenerTempo;
 
   if (!propsArg && !dirArg) {
     console.error(
@@ -355,13 +365,15 @@ if (isMain) {
         prepareIdempotentRawSource(t.path);
         result = normalizeVoiceFile(t.path, {targetLufs, trimSilence: !noTrim});
         const clipTempo =
-          t.isBody && t.speaker === 'lead' && leadTempo > 1.005
-            ? leadTempo
-            : t.isBody && t.speaker === 'junior' && juniorTempo > 1.005
-              ? juniorTempo
-              : t.isBody && bodyTempo > 1.005
-                ? bodyTempo
-                : 1.0;
+          t.label === 'opener' && openerTempo > 1.005
+            ? openerTempo
+            : t.isBody && t.speaker === 'lead' && leadTempo > 1.005
+              ? leadTempo
+              : t.isBody && t.speaker === 'junior' && juniorTempo > 1.005
+                ? juniorTempo
+                : t.isBody && bodyTempo > 1.005
+                  ? bodyTempo
+                  : 1.0;
         if (clipTempo > 1.005) {
           const ext = path.extname(t.path);
           const tmpPath = `${t.path}.body_tempo_tmp${ext}`;
