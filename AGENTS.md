@@ -154,3 +154,24 @@
 - **Shift-left lessons (2026-12-28 `anno-ai-7battles` retrospective)**:
   - **プリフライトと `upload-youtube.mjs` のタイトル規約完全一致（`scripts/produce-video.mjs`）**: `produce-video.mjs` の Step 0 プリフライトが半角パイプ `|` を許容していたため、Colab レンダリング完了後の Step 5 で初めて全角パイプ `｜` エラーとなった。`produce-video.mjs` でも全角 `｜` と大文字 `#Shorts` を厳格検証するよう統一し、レンダリング開始前に 0 秒で検知できるようにした。
   - **9:16 Shorts の 3 分（180 秒）上限の事前ガード（`scripts/validate-props.mjs`）**: `shortsExclude` 除外後の Shorts 推定尺（`opener + body/1.10 + 10s`）が 175 秒を超えるとエラー、160 秒超で警告を出すガードを追加し、長編記事の解説動画でもレンダリング前に Shorts 尺超過を確実に防止できるようにした。
+
+## 7. サブエージェント分業・再帰的レビュー制作フロー（標準運用）
+
+動画制作の前工程（調査・シナリオ・Props 設計・レビュー）は、責務とコンテキストを分離するため **4 つの専門サブエージェント** に分業し、各ロール専用の独立ドキュメント（`docs/agents/`）のみを読み込ませて実行する。
+
+### 役割分担と独立ドキュメント
+1. **① Researcher（ネタ調査）**: [`docs/agents/01-researcher.md`](./docs/agents/01-researcher.md) — 一次ソース裏取りと構造化ファクトシート作成
+2. **② Scriptwriter（シナリオ作成）**: [`docs/agents/02-scriptwriter.md`](./docs/agents/02-scriptwriter.md) — 16:9 本編・9:16 Shorts の掛け合い台本、初見向け用語補足、TTS 読み台本、タイトル案作成
+3. **③ Props Builder（Props 設計）**: [`docs/agents/03-props-builder.md`](./docs/agents/03-props-builder.md) — `ToolVideoProps` 当てはめと `validate-props.mjs` 検証
+4. **④ Reviewer（独立レビュー）**: [`docs/agents/04-reviewer.md`](./docs/agents/04-reviewer.md) — ①〜③の突合チェックと `PASS` / `REVISE` 判定
+
+### オーケストレーション & 再帰的改善ループ（親エージェント担当）
+- **独立読み込み**: 各サブエージェント起動時は、自身の担当ドキュメント（`docs/agents/0X-*.md`）と前工程の成果物のみを渡す（他ロールのドキュメントや `AGENTS.md` 全体は読ませない）。
+- **原因別差し戻し（最大 3 ラウンド）**:
+  - ④ Reviewer が `REVISE` を返した場合、Blocker の差し戻し先に応じて上流サブエージェントへ修正指示を送り、影響する下流工程を再実行して再度 ④ Reviewer へ回す:
+    - `01-researcher` 差し戻し → ① → ② → ③ → ④
+    - `02-scriptwriter` 差し戻し → ② → ③ → ④
+    - `03-props-builder` 差し戻し → ③ → ④
+  - Blocker が 0 件（`PASS`）になった時点でループ終了。3 ラウンド目で残った判断事項のみユーザーへ確認する。
+- **実制作の実行（親エージェント集約）**: ④ Reviewer が `PASS` を出した後、TTS 生成・音声正規化・サムネイル作成・Colab レンダリング・品質 QA・非公開アップロード・公開後同期・振り返り PR は親エージェントが一気通貫で実行する。
+- **振り返りルールの反映先**: 公開後の振り返りで得た新ルールは、該当ロールの `docs/agents/0X-*.md` と `docs/agents/04-reviewer.md` へ直接反映し、ドキュメントの肥大化を防ぐ。
