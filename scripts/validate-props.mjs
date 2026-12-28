@@ -801,10 +801,20 @@ export function validateProps(props) {
       const ch = chars[charKey];
       if (!ch || typeof ch !== 'object') {
         errors.push(`characters.${charKey} is required.`);
-      } else if (typeof ch.avatar !== 'string' || ch.avatar.trim().length === 0) {
-        errors.push(
-          `characters.${charKey}.avatar is required (e.g. "characters/${charKey === 'lead' ? 'boss.png' : 'junior.png'}"). Omitting avatar crashes staticFile() at frame 0.`,
-        );
+      } else {
+        if (typeof ch.avatar !== 'string' || ch.avatar.trim().length === 0) {
+          errors.push(
+            `characters.${charKey}.avatar is required (e.g. "characters/${charKey === 'lead' ? 'boss.png' : 'junior.png'}"). Omitting avatar crashes staticFile() at frame 0.`,
+          );
+        }
+        for (const profileField of ['reading', 'age', 'roleLabel', 'bio', 'focusNote']) {
+          const val = ch[profileField];
+          if (typeof val !== 'string' || val.trim().length === 0) {
+            errors.push(
+              `characters.${charKey}.${profileField} is required (non-empty string). Omitting it leaves the CharacterIntroCard blank on the 16:9 intro slide.`,
+            );
+          }
+        }
       }
     }
     const styleChecks = [
