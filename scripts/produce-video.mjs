@@ -260,16 +260,21 @@ function preflight(opts) {
     if (opts.title.length > 60) {
       errors.push(`--title is ${opts.title.length} chars (max 60 chars).`);
     }
-    if (!opts.title.includes('｜') && !opts.title.includes('|')) {
-      errors.push('--title must include a separator (｜) between benefit hook and tool name.');
+    if (!opts.title.includes('｜')) {
+      errors.push(
+        "--title must use full-width pipe '｜' (not half-width '|') to match upload-youtube.mjs title check.",
+      );
     }
   }
   if (opts.shortsTitle) {
     if (opts.shortsTitle.length > 50) {
       errors.push(`--shorts-title is ${opts.shortsTitle.length} chars (max 50 chars).`);
     }
-    if (!/#shorts\b/i.test(opts.shortsTitle)) {
-      errors.push('--shorts-title must include #Shorts.');
+    if (!opts.shortsTitle.includes('#Shorts')) {
+      errors.push("--shorts-title must include exact '#Shorts' tag (capital S).");
+    }
+    if (opts.shortsTitle.includes('|') && !opts.shortsTitle.includes('｜')) {
+      errors.push("--shorts-title must use full-width pipe '｜' instead of half-width '|'.");
     }
   }
 

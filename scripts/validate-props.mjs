@@ -1078,6 +1078,38 @@ export function validateProps(props) {
     }
   }
 
+  // 9:16 Shorts 3-minute (180s) duration cap guard (shift-left before Colab render)
+  const openerDur = Number(props.scenes?.opener?.durationSec ?? 0);
+  if (Number.isFinite(openerDur) && openerDur > 0) {
+    let shortsBodySpeechSec = 0;
+    let hasShortsDurations = false;
+    for (const sk of ['hook', 'problem', 'features', 'quickstart', 'evaluation', 'closing']) {
+      const dlg = props.scenes?.[sk]?.dialogue;
+      if (!Array.isArray(dlg)) continue;
+      for (const line of dlg) {
+        if (!line || line.shortsExclude) continue;
+        const d = Number(line.shortsDurationSec ?? line.durationSec ?? 0);
+        if (Number.isFinite(d) && d > 0) {
+          shortsBodySpeechSec += d;
+          hasShortsDurations = true;
+        }
+      }
+    }
+    if (hasShortsDurations) {
+      // render.mjs applies 1.10x tempo to Shorts body audio; add ~10s buffer for transitions/ending
+      const estimatedShortsSec = openerDur + shortsBodySpeechSec / 1.1 + 10;
+      if (estimatedShortsSec > 175) {
+        errors.push(
+          `Estimated 9:16 Shorts duration is ${estimatedShortsSec.toFixed(1)}s (exceeds 175s safe ceiling for YouTube Shorts 3-minute/180s limit). Mark non-essential lines with shortsExclude: true or add concise shortsText + shortsAudioFile.`,
+        );
+      } else if (estimatedShortsSec > 160) {
+        warnings.push(
+          `Estimated 9:16 Shorts duration is ${estimatedShortsSec.toFixed(1)}s (approaching YouTube Shorts 180s limit). Consider trimming with shortsExclude: true.`,
+        );
+      }
+    }
+  }
+
   return {errors, warnings};
 }
 
