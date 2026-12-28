@@ -64,7 +64,7 @@
   - **話速統一（`--lead-tempo 1.12` / `--junior-tempo 1.12`）**: `scripts/produce-video.mjs` はデフォルトで白石・高橋の双方に `1.12x` のテンポ補正を適用し、高橋側だけ遅く聞こえる話速差を防ぐ。
   - **話者別ピッチ（F0）一貫性自動検査**: `scripts/review-audio.mjs --props` は各話者のボディ全クリップの中央値 F0 を算出し、同一話者の中央値から `22% 以上かつ 35 Hz 以上` 低下したクリップを自動でエラー検知（レンダリング前にブロック）する。
   - TTS 台本内で「白石美咲」を読ませる際は `しらいしみさき` とひらがな表記にすること（「美咲」が「みずき」と誤読されるのを防ぐ）。また `ChatGPT dots` のように英単語が誤読されやすいサービス名は、読点を入れて `チャットジーピーティー、ドッツ` と指定し「ドットコム」誤読を防ぐこと。
-  - **数字・難読熟語の誤読防止（ひらがな表記ルール）**: 「全部入り」を「ぜんぶはいり」と誤読するような熟語や、 ニューラル TTS は「4万」を「しまん」、「7万」を「しちまん」、「9万」を「くまん」等と誤読しやすいため、**画面字幕（`props.json`）は数字表記のままにしつつ、TTS 入力台本では `よんまん`・`よんせん`・`ななまん`・`きゅうまん`、また「400超」のように「ちょう（兆）」と聞き間違えやすい `数字+超` は `よんひゃくごえ` のようにひらがなで明記**すること（`scripts/validate-props.mjs` が誤読しやすい数詞を警告する）。
+  - **数字・難読熟語の誤読防止（ひらがな表記ルール）**: 「全部入り」を「ぜんぶはいり」と誤読するような熟語や、 ニューラル TTS は「4万」を「しまん」、「7万」を「しちまん」、「9万」を「くまん」等と誤読しやすいため、**画面字幕（`props.json`）は数字表記のままにしつつ、TTS 入力台本では `よんまん`・`よんせん`・`ななまん`・`きゅうまん`、また「400超」のように「ちょう（兆）」と聞き間違えやすい `数字+超` は `よんひゃくごえ`、「8つ」のように「エッジ」等へ誤読されやすい `1つ〜9つ` は `ひとつ`〜`やっつ`〜`ここのつ` のようにひらがなで明記**すること（`scripts/validate-props.mjs` が誤読しやすい数詞を警告する）。
   - **短尺クリップのノーマライズ**: `npm run audio:normalize`（`scripts/normalize-voice.mjs`）は 3.2 秒未満の短尺クリップで 2-pass `loudnorm` が音量を落とす問題を回避するため、自動的に `volumedetect`＋リミッター経路へフォールバックする。
 - **レンダリング前 TTS 直接聴取チェック（必須）**: ニューラル TTS 特有のボコーダー歪み（ザラつき・金属音）や読み間違いは DSP のみでは日本語の破裂音・摩擦音と分離しきれないため、Colab レンダリング前に必ず冒頭音声（`*_opener.wav`）および Hook 音声（`*_hook_*.wav`）、カタカナ専門用語が密集するセリフを直接聴取検品し、ノイズがあれば読点（`、`）追加などで息継ぎを入れて該当クリップのみ再生成すること。
 - 背景動画（`<OffthreadVideo>` / `OmniClipLayer` / `ShortsBackdrop`）は必ず `<Loop durationInFrames={...}>` でラップし、途中表示シーンでは `<Sequence from={...}>` 内に配置して 0 秒目から再生・ループさせること（`render.mjs` が `ffprobe` で `omniVideoDurationSec` を自動計測・注入する）。
@@ -142,3 +142,7 @@
   - **Shorts `shortsExclude` 直後の接続語断絶と `layeredArchitecture` コールアウトはみ出しの恒久対策**: `shortsExclude` で直前の文脈を削った直後に「そこで今回は」「そのため」「だからこそ」「なので」等で始まるセリフは脈絡が切れるため、`SHORTS_ORPHAN_REPLY_RE` に接続語パターンを追加して事前エラー化した。また `LayeredArchitecture` 右上コールアウトピルは 9:16 縦画面で幅上限（430px）を超えるとはみ出すため、SVG 側でフォント自動縮小＋`textLength` 上限ガードを実装し、`validate-props.mjs` でも `stepsByLine[*].callout` の 18 文字超を事前警告するようにした。
   - **キャンペーン・無料枠の個人 vs 法人・VC 条件の厳密化**: SNS まとめ投稿の検証時は「個人プラン対象」と「法人・VC調達必須」を混同しない（例：ChatGPT の GPT-6.3 Astra 3倍枠は個人 Plus/Pro も対象だが Fast 通常消費は Business 限定、AWS Activate Founders は個人開発者も対象だが Google for Startups Start や Grok for Startups は VC 等の条件がある）。
   - **画像生成クォータ枯渇時の Pillow Pattern 2 サムネイル生成**: 画像生成ツールがクォータ超過した場合でも、`public/characters/boss-explain.png`・`junior-surprised.png` と `NotoSansCJK-Bold.ttc` を用いた Pillow 合成で黄色サンバースト Pattern 2（16:9 / 9:16）を文字化けゼロ・1秒未満で代替生成できる。
+
+- **Shift-left lessons (2026-12-28 `cloudflare` retrospective)**:
+  - **`1つ〜9つ` の TTS 数詞誤読防止（`8つ` → `やっつ`）**: 「どんな8つのサービス」を数字のまま TTS へ渡すと「どんなエッジサービス」と誤読された。画面字幕は `8つ` のまま維持しつつ TTS 入力台本では `やっつ` とひらがな表記し、`scripts/validate-props.mjs` の `TTS_MISREAD_NUMERAL_RE` に `[1-9１-９一二三四五六七八九]つ` を追加して事前警告できるようにした。
+  - **`props.audio.bgm` / `props.audio.se.*` の `public/` 実在検証**: `props.audio.se` に誤ったパス（例: `media/se-*.wav` vs 実体は `public/media/se/*.wav`）を指定すると Colab レンダリング開始後に 404 で落ちるため、`scripts/validate-props.mjs` で `public/` 配下の実在を事前エラー検知するガードを追加した（標準 SE を使う場合は `props.audio.se` を省略する）。

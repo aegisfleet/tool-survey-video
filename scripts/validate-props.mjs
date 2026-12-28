@@ -133,9 +133,9 @@ const SHORTS_BOUNDARY_AGREE_RE = /^(?:たしかに[。、]|その通り)/;
 const MUTABLE_SCORE_RE = /(?:総合|評価)\s*\d{1,3}\s*点|スコア\s*[:：]?\s*\d{1,3}/;
 const OSS_NO_CARD_RE = /(?:クレジットカード|クレカ|カード登録|クレジット登録).{0,6}不要/;
 
-// Japanese numerals frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん", "400超" -> "よんひゃくちょう" sounding like 400兆)
+// Japanese numerals & native counters frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん", "400超" -> "よんひゃくちょう", "8つ" -> "エッジ")
 const TTS_MISREAD_NUMERAL_RE =
-  /(?:^|[^0-9０-９])([479４７９四七九][万千百人年月日時回倍個枚本件]|[12１２一二]日|[12１２一二]人|[0-9０-９一二三四五六七八九十百千万億]+超)/g;
+  /(?:^|[^0-9０-９])([479４７９四七九][万千百人年月日時回倍個枚本件]|[12１２一二]日|[12１２一二]人|[1-9１-９一二三四五六七八九]つ|[0-9０-９一二三四五六七八九十百千万億]+超)/g;
 
 const checkStringArray = (errors, arr, fieldPath, {required = true, minLen = 0} = {}) => {
   if (arr === undefined || arr === null) {
@@ -231,10 +231,37 @@ export function validateProps(props) {
     );
   }
 
+  const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+  const hasPublicDir = fs.existsSync(publicDir);
+
   if (typeof props.audio?.bgm !== 'string' || props.audio.bgm.trim().length === 0) {
     errors.push(
       'props.audio.bgm is required (e.g. "media/bgm-cyber-tech.mp3"). Omitting BGM causes silent gaps during post-render audio review.',
     );
+  } else if (hasPublicDir && !/^https?:\/\//i.test(props.audio.bgm)) {
+    const bgmRel = props.audio.bgm.replace(/^\/+/, '');
+    if (!fs.existsSync(path.join(publicDir, bgmRel))) {
+      errors.push(
+        `props.audio.bgm ("${props.audio.bgm}") does not exist under public/ (expected public/${bgmRel}).`,
+      );
+    }
+  }
+
+  if (props.audio?.se !== undefined) {
+    if (!props.audio.se || typeof props.audio.se !== 'object' || Array.isArray(props.audio.se)) {
+      errors.push('props.audio.se must be an object mapping SE keys to public/ paths.');
+    } else if (hasPublicDir) {
+      for (const [seKey, sePath] of Object.entries(props.audio.se)) {
+        if (typeof sePath !== 'string' || sePath.trim().length === 0) continue;
+        if (/^https?:\/\//i.test(sePath)) continue;
+        const seRel = sePath.replace(/^\/+/, '');
+        if (!fs.existsSync(path.join(publicDir, seRel))) {
+          errors.push(
+            `props.audio.se.${seKey} ("${sePath}") does not exist under public/ (built-in SE files live in public/media/se/, or omit props.audio.se to use defaults).`,
+          );
+        }
+      }
+    }
   }
 
   // Required scene string arrays
@@ -479,7 +506,7 @@ export function validateProps(props) {
         if (matches.length > 0) {
           const unique = [...new Set(matches)].join(', ');
           warnings.push(
-            `${p}.${field} contains Japanese numeral(s) prone to TTS misreading (${unique}; e.g. "4万" -> "しまん"). Keep digits in subtitles, but spell them in hiragana in the TTS script (e.g. "よんまん") and verify by listening.`,
+            `${p}.${field} contains Japanese numeral(s) prone to TTS misreading (${unique}; e.g. "4万" -> "しまん", "8つ" -> "エッジ"). Keep digits in subtitles, but spell them in hiragana in the TTS script (e.g. "よんまん", "やっつ") and verify by listening.`,
           );
         }
       }
