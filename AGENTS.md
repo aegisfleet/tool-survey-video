@@ -11,7 +11,7 @@
   - **キャラクター参照（方法A）**: 必ず `public/characters/boss-explain.png`（白石 美咲）と `public/characters/junior-surprised.png`（高橋 翔太）を参照画像として渡し、太い白フチのステッカー切り抜き風で 16:9 は右側・9:16 は下半分へ 2 人並べて配置する。
   - **背景・配色**: 明るいゴールデンイエロー（`#FFD60A`）＋放射状コミック集中線（サンバースト）＋白いマンガ集中線のポップ・エディトリアル調で統一する（暗いサイバー／ネオン／回路基板系の「AI 生成感」のある背景は禁止）。
   - **大文字 3 要素上限＋ツールメタファー必須（箇条書き禁止）**: ①上部の黒丸ピル（ツール名）、②極太赤字＋白フチ黒影のメイン見出し＆太黒字＋白フチのサブ見出し、③黒枠の白角丸カード内にそのツールの働きが一目で伝わるフラットベクター図解メタファー（例: 分岐ツリー、クラウド7種 VS 自前OSS 4種、マイク→盾→PCカーソルなど）を必ず入れる。複数サービス比較回でも白カード内に細かい箇条書きリストを詰め込まず、「別パターン」作成時も黄色背景（`#FFD60A`）ルールは絶対に維持する。
-  - 生成後は必ず目視で **①キャラクター（白石美咲ら）が抜けずに描画されていること**、②日本語・英字の誤字や文字潰れがないことを確認し、16:9 は `1920×1080`、9:16 は `1080×1920` の JPEG（2 MB 未満）へ変換してから設定する。参照画像のパスがツール側で弾かれる場合は `public/characters/boss-explain.png` 等をワークスペース直下へコピーして `file://` URI で渡すこと（参照省略によるキャラ抜き生成は禁止）。
+  - 生成後は必ず目視で **①キャラクターが抜けずに描画されていること**、②誤字・文字潰れがないことを確認し、16:9 は `1920×1080`、9:16 は `1080×1920` の JPEG（2 MB 未満）へ変換してから設定する。参照パスが弾かれる場合はワークスペース直下へコピーして `file://` URI で渡し（参照省略禁止）、画像生成クォータ超過時は `public/characters/` と `NotoSansCJK-Bold.ttc` の Pillow 合成で同デザインを代替生成してよい。
 - ショート動画をアップロードする際は `scripts/upload-youtube.mjs` に `--shorts` を指定し、自動タイトル検証を通すこと。
 - 概要欄に記載する公式リポジトリ URL は、必ず `aegisfleet/tool-survey-report` 側の `_reports/<slug>.md` に記載された実 URL と一致させること。
 - チャンネルバナー（`ChannelBanner`）を更新する場合は、モバイル対応セーフエリア（`1546 × 423 px`）内に主要テキスト・キャラクターが収まることを目視確認してから反映すること。
@@ -21,7 +21,8 @@
 - **冒頭フック（`scenes.opener`）は必ず 2 話者掛け合い＆結論先出し**:
   - 必ず **高橋（NG 課題提起）→ 白石（「ちょっと待って！」割り込み＋結論・結果先出し）** の 2 話者音声で生成すること（単一話者生成は禁止）。冒頭の高橋はフックとして勢いのある高エネルギーなトーンで生成し、後半の白石と比べて音量・テンションが落ち込まないようにする（`scripts/review-audio.mjs --props` が前半・後半の音量バランスを自動検証する）。
   - 全体の尺は **9〜13 秒（上限 16 秒）**、白石の割り込み切替は **3〜5 秒（上限 6.5 秒）** を目安にし、`audioSwitchRatio` を割り込み直前の実時刻へ正確に合わせる。
-  - `ngQuestion` は 2 行に収まる **34 文字以内** を目安にする。
+  - `ngQuestion` は **読点（`、`）なし・34 文字以内（5.5 秒以内）**、`okConclusion` は **24〜26 文字以内（2 行完結）** を目安にする。
+  - **早口・自然キーの音声レシピ**: 過度なハイテンション指定による F0 上昇（別人の声化）を避け、本編と同じ自然な声域（高橋 約 190〜200 Hz・白石 約 230〜250 Hz）のまま軽快に生成し、ピッチ維持の `ffmpeg atempo=1.18`＋`-14 LUFS` 正規化で 7.5〜8.0 秒へ仕上げる。テンション・キー調整時はレンダリング前にチャットで WAV プレビュー確認を挟む。
 - **数値・ベンチマーク訴求の一次情報・第三者検証ルール（根拠の薄いフック防止）**:
   - ベンダー自社ベンチマークのみの倍率・削減率（例: 「トークン1/9」「精度4.7倍」「90%削減」等）は、第三者の独立実測データや具体的な再現事例が確認できない限り **タイトル・サムネイル・冒頭フック（`opener` / `hook`）の主訴求に据えない** こと。
   - 第三者実測データが不足している場合は、**検証可能な設計構造・実用メリット・導入コスト（ライセンス・既存契約枠の流用・実運用実績）** を主軸に据え、公式ベンチマーク数値は中盤（`features` / `evaluation`）で「公式ベンチマーク参考値」としてトレードオフ（例: Recall 低下・自社ベンチバイアス）とセットで控えめに紹介する（`scripts/validate-props.mjs` が冒頭・サムネの倍率／削減率表現を自動警告する）。
@@ -76,13 +77,14 @@
 - **ツールスコアの動画内記載禁止（必須）**: 調査レポートの総合スコア（例：`総合84点`）は次回再調査時に変動する可能性があるため、スライド見出し・テロップ・台本・スタンプのいずれにも記載しない（`scripts/validate-props.mjs` が自動エラー検出）。
 - **OSS動画での「クレカ不要」表現禁止（必須）**: `meta.isOss: true` のOSSツール紹介では「クレジット登録不要」「クレカ不要」を強調しない。代わりに Apache-2.0 / MIT などの商用利用条件、または OSS でも API キー課金・GPU 要件・別途辞書配置が必要な注意点がある場合のみ明示する（`scripts/validate-props.mjs` が自動エラー検出）。
 - **文字揺れ禁止 & ミックス頭上余裕（True-Peak `-2.5 dB`）**: H.264/YouTube 圧縮での文字にじみを防ぐため、テキストを含むステージ全体への微細ドリフト（`computeOrganicDrift`）や Rough.js のフレーム再抽選シードは使わない。また音声ノーマライズは `TARGET_TP = -2.5 dB` で頭上余裕を確保し、`volume={1.15}`＋BGM＋SE ミックス時の `-0.1 dB` クリッピングを事前防止する。
+- **UI・Live2D 描画規約**: `OpenerHookSlide` に `● REC` 装飾を入れない。React インラインスタイルで `border` 短縮形と個別辺（`borderTop` / `borderLeft`）を混在させない。`Live2DAvatar` は直接欠け判定＋隣接限定 `lastGood`（`<= 2` フレーム）を維持する。
 
 ## 4. コード品質・セキュリティ・公開設定
 
 - コード変更時は `npm run lint`（Biome）および `npm run typecheck` の通過を確認し、PR 経由（squash merge）で `main` に反映すること。CI がすべて通過した PR は `npm run pr:merge -- --create --title "..." --body "..."`（または `--pr <番号>`）で CI 通過監視＋自動 squash merge まで 1 コマンドで完了してよい。
 - YouTube チャンネル ID、OAuth クライアントシークレット、リフレッシュトークンは絶対にリポジトリや PR・チャット履歴へコミット／出力しないこと（公開ハンドル `https://youtube.com/@pochitools` は可。チャンネル ID は `--channel-id` または `YOUTUBE_CHANNEL_ID` で実行時のみ渡す）。
 - YouTube へのアップロードは既定の `--privacy private` のまま行い、ユーザーが YouTube Studio で確認したうえで公開する運用とする。承認回数を最小化するため、音声ノーマライズ・props 検証・Colab L4 一括レンダリング・QA コンタクトシート抽出・動画品質自動 QA ゲート（`quality-overview.json` / `quality-shorts.json` とも `PASS` 必須）・16:9／9:16 両サムネイル JPEG 変換・非公開一括アップロードまでは 1 コマンド `npm run produce -- ... --upload --privacy private`（`scripts/produce-video.mjs`）に統合して実行する。
-  - **単一承認バックグラウンド監視パターン**: Colab レンダリングは 15〜20 分かかるため、`nohup npm run produce -- --slug <slug> --props <props.json> --overview-thumb <16x9> --shorts-thumb <9x16> --title "..." --shorts-title "..." --upload --privacy private > /tmp/produce-<slug>.log 2>&1 &` のようにログファイルへ切り離して 1 回で起動し、完了監視（`[produce] ALL_DONE`）および Colab ランタイム削除確認はローカルの `/tmp/produce-<slug>.log` 閲覧のみで完結させる（待機中に `colab_mcp.py runtimes` を繰り返し実行しない）。なお自動 QA 通過後に上がる動画は `private` であり、公開前には必ず抽出済みの `qa_overview.jpg` / `qa_shorts.jpg` を目視検品する。
+  - **Colab ランタイム選定・デタッチ実行**: `scripts/render-colab.py` は `T4 High-RAM`（8 vCPU + 50 GB RAM + T4）を優先し、2 vCPU の `T4 SHAPE_STANDARD` は回避して `CPU High-RAM`（8 vCPU）へフォールバックする（Remotion CLI は `--timeout=120000`）。長時間ジョブは `subprocess.Popen(..., stdin=DEVNULL, stdout=log, stderr=STDOUT, start_new_session=True, close_fds=True)` 等で完全デタッチ起動し、ログ閲覧のみで `[produce] ALL_DONE` とランタイム削除を確認する（待機中の `colab_mcp.py runtimes` ポーリングは避ける）。公開前には `qa_overview.jpg` / `qa_shorts.jpg` を目視検品する。
   - 個別アップロード時は `npm run upload:pair` に必ず `--overview-thumbnail` と `--shorts-thumbnail` の両方を渡し、動画公開後の再生リスト同期＋`tool-survey-report` への動画リンク PR 作成・CI 通過後自動マージには `npm run upload:pair -- --post-publish --manifest <outDir>/<slug>-upload-result.json`（または `--slug <slug> --overview-id <id> --shorts-id <id>`）を標準使用する。
 - **再生リスト追加のタイミング（公開後・レポート反映とセット）**: 削除済み・非公開の空枠が再生リストに残るのを防ぐため、非公開アップロード時には再生リストへ追加せず、**YouTube Studio で公開した後、`tool-survey-report` の `_reports/<slug>.md` へ動画リンクを反映するタイミングで** `node scripts/upload-youtube.mjs --add-to-playlist <videoId>`（Shorts は `--shorts`、番外編は `--extra` を付与）を実行して公開再生リストへ追加する。通常のツール解説（本編 `PLXVgReDnqtlg` / Shorts `PLN_9hnY8ZxHs`）と番外編（本編 `PLAWZTDZzHDqI` / Shorts `PLFgx22sR4nBs`）は再生リストを完全分離して管理する。これによりレポート反映 PR のマージ時の Pages ビルドでホーム画面の「新着解説動画」にも即座に反映される。
 
@@ -109,57 +111,7 @@
   - 見つかった改善点に応じて、**自動チェック（`scripts/validate-props.mjs` / `produce-video.mjs` / `review-audio.mjs`）・制作ツール／共通コンポーネント・運用手順書（`AGENTS.md` / `docs/*.md`）** のうち必要なものを更新し、PR 作成 → CI 通過 → `main` マージまで完了させる。
   - 公開後同期の完了報告とあわせて、実施した振り返り内容と反映した改善 PR（改善点がなかった場合は確認済みの旨）をユーザーへ簡潔に共有する。
 
-- **Shift-left lessons (2026-12-20 `nanomuse` retrospective)**:
-  - **No `● REC` viewfinder decoration**: Keep `OpenerHookSlide` free of meaningless `REC` camera labels.
-  - **Never mix React inline `border` shorthand with `borderTop`/`borderLeft`**: Always use explicit per-side borders on panels with state-dependent focus colors so transitioning to active never overwrites the thick top/left accent bar.
-  - **Channel Thumbnail Brand Consistency (Yellow Sunburst Pattern 2)**: Always match the `@pochitools` bright yellow sunburst comic-halftone Pattern 2 style (black tool pill, red-and-white headline, white diagram card, white-outlined characters) rather than switching to dark backgrounds.
-  - **Japan-User Practical Caveats for Overseas Tools**: When covering overseas or self-hostable OSS tools, explicitly verify and state the account authentication model (e.g., email OTP vs. Google OAuth), official relay/cloud hosting jurisdiction, and practical Japan-usage recommendations (e.g., self-host + BYOK) in `quickstart` and `evaluation`.
-
-- **Shift-left lessons (2026-12-21 `cinetic` retrospective)**:
-  - **TTS 入力台本の英字・略語カタカナ統一ルール**: 画面字幕（`props.json`）は正確な英語表記（`Codex CLI`・`Claude Code`・`Cinetic` 等）を維持しつつ、TTS 生成へ渡す入力テキストでは英字製品名・略語を明示的にカタカナ表記（例：`コーデックス シーエルアイ`・`クロードコード`・`シネティック`）へ統一し、クリップ間での読み揺れ（例：`intro[0]` だけ「コーダックス」になる現象）を事前防止する。レンダリング前の直接聴取対象に `intro[0]` も含める。
-  - **単一フォーマット差し替えの高速化**: `ToolShortsVideo` は `scenes.intro` を含まないため、`intro[*]` のみ修正する場合は `scripts/render-colab.py --job ToolOverviewVideo:...` と `scripts/upload-youtube.mjs` で 16:9 本編のみ再レンダリング・差し替えを行い、Shorts の重複アップロードと不要な GPU 時間を省く。
-  - **動画品質自動 QA（`scripts/review-video-quality.py`, PR #118）の継続活用**: `produce-video.mjs` で毎回 H.264／Rec.709 メタデータ・PTS フレーム間隔異常（0件）・5秒以上の低変化区間（lull）を定量記録し、次期改善（`-colorspace bt709` 明示タグ付け・静止区間のマイクロ演出強化）の指標として活用する。
-
-- **Shift-left lessons (2026-12-21 `token-economizer` retrospective)**:
-  - **サムネイル参照画像のステージング手順**: 過去ターンの `watermarked_img_*` 参照 ID が失効している場合や `artifacts/file_generation/...` 配下がツール側で弾かれる場合は、直近の公開済み黄色サンバーストサムネイルをワークスペース直下（例: `ref_thumb_16x9.jpg` / `ref_thumb_9x16.jpg`）へコピーして `file://` URI で参照することで、一発でブランド統一デザインを生成できる。
-  - **Rec.709 明示タグ付けの定着（PR #120）**: `scripts/render-colab.py` の `--color-space=bt709` 指定により、`review-video-quality.py` で `color_space` / `color_transfer` / `color_primaries` すべて `bt709`・PTS コマ落ち 0 件を本編・ショート両方で確認できた。
-  - **TTS カタカナ統一の初回一発通過**: `トークンエコノマイザー`・`コパイロット シーエルアイ`・`エムシーピー`・`スイーベンチ`・`アールティーケー` を最初からカタカナ表記で生成したことで、読み揺れによる差し替え再レンダリングが 0 回となった。
-
-- **Shift-left lessons (2026-12-23 `sourcery` retrospective)**:
-  - **単一承認バックグラウンド実行 & QA ゲート付き非公開アップロード**: `npm run produce` が 10 分超でコマンドタイムアウトした後に `colab_mcp.py runtimes` で状態ポーリングすると追加承認が発生するため、`nohup ... > /tmp/produce-<slug>.log 2>&1 &` で起動しログ閲覧のみで進捗・ランタイム削除・`[produce] ALL_DONE` を確認する運用へ統一。`scripts/produce-video.mjs` に `quality-overview.json` / `quality-shorts.json` の `PASS` を検証する QA ゲート（`--force-upload` で上書き可）を追加し、`--upload --privacy private` を安全に一気通貫実行できるようにした。
-  - **`--post-publish --manifest` 対応**: `scripts/upload-pair.mjs` が自身の出力 `<slug>-upload-result.json` から `slug` / `overviewId` / `shortsId` を自動読み込みできるようにし、公開後同期コマンドの引数指定ミスを防止。
-
-- **Shift-left lessons (2026-12-24 `omniroute` retrospective)**:
-  - **`数字+超` の TTS 読み誤り防止（`400超` → `よんひゃくごえ`）**: 「400超」を TTS へそのまま渡すと「よんひゃくちょう（400兆）」と読まれるため、画面字幕は `400超` のまま維持しつつ TTS 台本では必ず `よんひゃくごえ` とひらがな表記する。`scripts/validate-props.mjs` の `TTS_MISREAD_NUMERAL_RE` に `数字+超` を追加し、事前警告で検知できるようにした。
-  - **完全デタッチ起動による 1 回承認の定着**: `nohup ... &` だとサブシェルが標準出力 FD を保持して 10 分タイムアウトすることがあるため、Python `subprocess.Popen(..., stdin=DEVNULL, stdout=log, stderr=STDOUT, start_new_session=True, close_fds=True)` で起動することで 3 秒以内に即座に制御を戻し、以降の進捗監視・QA・公開後 `--post-publish --manifest` まで最小承認で完結できることを確認した。
-
-- **Shift-left lessons (2026-12-24 `earshot` retrospective)**:
-  - **レンダリング前スキーマ検証の強化（`scripts/validate-props.mjs`）**: `characters.{lead,junior}.avatar`・`scenes.opener.{interruptText,okConclusion}`・`scenes.features.architectureNote`・`scenes.closing.title`・`layeredArchitecture.layers[].id` / `edges` を事前エラー化し、Colab レンダリング開始後のランタイムクラッシュをローカル段階で即検知できるようにした。
-  - **OSS ライセンス表記の誤検知解消**: `OSS_NO_CARD_RE` をクレジットカード系（`クレジットカード` / `クレカ` / `カード登録` / `クレジット登録`）に限定し、CC0・MIT 由来の「クレジット表記不要」が誤ってエラーにならないよう修正した。
-  - **サムネイル生成時の公式キャラ必須チェックと参照ステージング**: ツール制約で `artifacts/file_generation/...` 配下の参照画像が読めない場合に参照を省略するとキャラ抜きサムネになるため、必ず `public/characters/boss-explain.png` 等をワークスペース直下へコピーして渡し、16:9・9:16 両方でキャラクター描画を目視確認してからアップロードする。
-
-- **Shift-left lessons (2026-12-27 `hugo` & `ai-campaigns-202612` retrospective)**:
-  - **Opener `ngQuestion` 読点禁止＆切替前後フレーム確認**: `scenes.opener.ngQuestion` に読点（`、`）があると `normalize-voice.mjs` の無音検出が文中の読点ポーズへ `audioSwitchRatio` を誤スナップし、高橋のセリフ途中で白石の「ちょっと待って！」へ切り替わる事故が起きる。読点なしの短い一息フレーズ（5.5秒以内）を徹底し、`validate-props.mjs` の読点警告＋切替時刻の前後フレーム目視確認を必須とする。
-  - **Shorts `shortsExclude` 直後の接続語断絶と `layeredArchitecture` コールアウトはみ出しの恒久対策**: `shortsExclude` で直前の文脈を削った直後に「そこで今回は」「そのため」「だからこそ」「なので」等で始まるセリフは脈絡が切れるため、`SHORTS_ORPHAN_REPLY_RE` に接続語パターンを追加して事前エラー化した。また `LayeredArchitecture` 右上コールアウトピルは 9:16 縦画面で幅上限（430px）を超えるとはみ出すため、SVG 側でフォント自動縮小＋`textLength` 上限ガードを実装し、`validate-props.mjs` でも `stepsByLine[*].callout` の 18 文字超を事前警告するようにした。
-  - **キャンペーン・無料枠の個人 vs 法人・VC 条件の厳密化**: SNS まとめ投稿の検証時は「個人プラン対象」と「法人・VC調達必須」を混同しない（例：ChatGPT の GPT-6.3 Astra 3倍枠は個人 Plus/Pro も対象だが Fast 通常消費は Business 限定、AWS Activate Founders は個人開発者も対象だが Google for Startups Start や Grok for Startups は VC 等の条件がある）。
-  - **画像生成クォータ枯渇時の Pillow Pattern 2 サムネイル生成**: 画像生成ツールがクォータ超過した場合でも、`public/characters/boss-explain.png`・`junior-surprised.png` と `NotoSansCJK-Bold.ttc` を用いた Pillow 合成で黄色サンバースト Pattern 2（16:9 / 9:16）を文字化けゼロ・1秒未満で代替生成できる。
-
-- **Shift-left lessons (2026-12-28 `cloudflare` retrospective)**:
-  - **`1つ〜9つ` の TTS 数詞誤読防止（`8つ` → `やっつ`）**: 「どんな8つのサービス」を数字のまま TTS へ渡すと「どんなエッジサービス」と誤読された。画面字幕は `8つ` のまま維持しつつ TTS 入力台本では `やっつ` とひらがな表記し、`scripts/validate-props.mjs` の `TTS_MISREAD_NUMERAL_RE` に `[1-9１-９一二三四五六七八九]つ` を追加して事前警告できるようにした。
-  - **`props.audio.bgm` / `props.audio.se.*` の `public/` 実在検証**: `props.audio.se` に誤ったパス（例: `media/se-*.wav` vs 実体は `public/media/se/*.wav`）を指定すると Colab レンダリング開始後に 404 で落ちるため、`scripts/validate-props.mjs` で `public/` 配下の実在を事前エラー検知するガードを追加した（標準 SE を使う場合は `props.audio.se` を省略する）。
-
-- **Shift-left lessons (2026-12-28 `alma` retrospective)**:
-  - **必須キャラクタープロフィール項目の事前検証（`scripts/validate-props.mjs`）**: `props.characters.{lead,junior}` の `reading`・`age`・`roleLabel`・`bio`・`focusNote` が欠けると 16:9 イントロの `CharacterIntroCard` が空白になるため、`validate-props.mjs` で必須・非空文字列として事前エラー化。
-  - **サブスク / OAuth 認証と API キー対応の一次ソース確認**: ツール紹介の `quickstart` 台本を書く前に、上流ソース（例: `settings_providers.go`）で直接 OAuth 対応（Claude Pro/Max・GitHub Copilot 等）や CLI/ACP 経由のサブスク利用可否（ChatGPT Codex CLI・Gemini CLI 等）を必ず確認し、「APIキー必須」と誤って説明しない。
-
-- **Shift-left lessons (2026-12-28 `anno-ai-7battles` retrospective)**:
-  - **プリフライトと `upload-youtube.mjs` のタイトル規約完全一致（`scripts/produce-video.mjs`）**: `produce-video.mjs` の Step 0 プリフライトが半角パイプ `|` を許容していたため、Colab レンダリング完了後の Step 5 で初めて全角パイプ `｜` エラーとなった。`produce-video.mjs` でも全角 `｜` と大文字 `#Shorts` を厳格検証するよう統一し、レンダリング開始前に 0 秒で検知できるようにした。
-  - **9:16 Shorts の 3 分（180 秒）上限の事前ガード（`scripts/validate-props.mjs`）**: `shortsExclude` 除外後の Shorts 推定尺（`opener + body/1.10 + 10s`）が 175 秒を超えるとエラー、160 秒超で警告を出すガードを追加し、長編記事の解説動画でもレンダリング前に Shorts 尺超過を確実に防止できるようにした。
-
-- **Shift-left lessons (2026-12-29 `openshorts` retrospective)**:
-  - **早口・自然キーの Opener 音声レシピ＋事前 WAV プレビュー**: Gemini TTS で過度なハイテンション指示を行うと基本周波数（F0）が本編比 +25〜35%（例: 白石 245 Hz → 333 Hz）跳ねて別人の声に聞こえる。本編と同じ自然な声域（高橋 約 190〜200 Hz・白石 約 230〜250 Hz）のまま軽快・ハキハキ生成し、ピッチ維持の `ffmpeg atempo=1.18`＋`-14 LUFS` 正規化で 7.5〜8.0 秒へ仕上げる。テンションやキーを調整する際は、動画レンダリング前にチャットで WAV プレビュー確認を挟む。
-  - **Colab ランタイム選定（`T4 High-RAM` 優先・2 vCPU 回避）とタイムアウト延長**: `scripts/render-colab.py` は `--variant gpu --accelerator T4 --shape highmem`（8 vCPU + 50 GB RAM + T4、本編＋Shorts 一括で約 16 分）を優先し、2 vCPU の `T4 SHAPE_STANDARD`（60 分超）は回避して `CPU High-RAM`（8 vCPU）へフォールバックする。また Remotion CLI へ `--timeout=120000`（PR #178）を渡して Live2D 初回フレームのタイムアウトを防止する。
-  - **Live2D 欠け／カクつき・Shorts 空チャプターの恒久ガード（PR #175–#180）**: `Live2DAvatar.tsx` の直接欠け判定＋隣接フレーム限定 `lastGood`（`<= 2` フレーム、並列タブの 12 フレーム鋸歯状カクつき解消）・`cov.core >= 0.50` チューニング、`src/timing.ts` の共通 `filterShortsDialogue()` による `shortsExclude` 空チャプター自動スキップ（16 秒無音静止を防止）、`scripts/review-video-quality.py` の `openerSawtoothHits`・Shorts 10 秒以上／本編 14 秒以上の静止区間 FAIL・Shorts 顔 ROI 拡張（`y=255..345`）＋単発 1.5% 抜け検知を標準化した。
+- **追記方針**: 日付別の振り返りログは残さず、確定した運用ルールのみを上記 1〜5 章または `docs/agents/01〜04` の該当箇所へ直接統合する（過去経緯は Git コミット履歴を参照）。
 
 ## 7. サブエージェント分業・再帰的レビュー制作フロー（標準運用）
 
