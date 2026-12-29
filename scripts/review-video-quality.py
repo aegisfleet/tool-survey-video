@@ -164,8 +164,8 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         {
             "lead": (10, 220, 130, 360),
             "junior": (140, 220, 260, 360),
-            "stage_l": (5, 290, 95, 360),
-            "stage_r": (175, 290, 265, 360),
+            "stage_l": (10, 255, 95, 345),
+            "stage_r": (175, 255, 260, 345),
         }
         if is_portrait
         else {
@@ -227,7 +227,7 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
                         & (np.abs(r2 - r0).max(axis=2) < 15)
                     )
                     frac = float(changed_both.mean())
-                    if frac > 0.045:
+                    if frac > 0.015:
                         partial_dropouts.append(
                             {
                                 "frame": frame_idx - 1,
