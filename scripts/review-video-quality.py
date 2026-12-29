@@ -199,6 +199,8 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
     global_means = []
     buf3 = []
     partial_dropouts = []
+    opener_ring = []
+    sawtooth_hits = 0
     frame_idx = 0
     while True:
         buf = proc.stdout.read(frame_bytes)
@@ -234,6 +236,16 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
                             }
                         )
             buf3.pop(0)
+        if not is_portrait and frame_idx < 420 and "opener_r" in rois:
+            ox0, oy0, ox1, oy1 = rois["opener_r"]
+            ocrop = curr[oy0:oy1, ox0:ox1].astype(np.int16)
+            if len(opener_ring) == 12:
+                d_adj = float(np.abs(ocrop - opener_ring[-1]).mean())
+                d_12 = float(np.abs(ocrop - opener_ring[0]).mean())
+                if d_adj > 2.5 and d_12 < d_adj * 0.65:
+                    sawtooth_hits += 1
+                opener_ring.pop(0)
+            opener_ring.append(ocrop)
         frame_idx += 1
     proc.wait()
 
@@ -291,6 +303,7 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         "events": dropouts[:20],
         "partialCount": len(isolated_partials),
         "partialEvents": isolated_partials[:20],
+        "openerSawtoothHits": sawtooth_hits,
     }
 
 
@@ -327,6 +340,10 @@ def main():
             f"f{d['frame']}({d['region']}:{d['popPct']}%)" for d in dropouts["partialEvents"][:6]
         )
         errors.append(f"{dropouts['partialCount']} single-frame partial avatar dropout(s): {psample}")
+    if dropouts.get("openerSawtoothHits", 0) >= 4:
+        errors.append(
+            f"Detected {dropouts['openerSawtoothHits']} periodic 12-frame avatar rollback(s) in opener (parallel-tab cache stutter)"
+        )
     if tempo["lullCount"] > 0:
         spans = ", ".join(f"{l['startSec']}-{l['endSec']}s ({l['durationSec']}s)" for l in tempo["lulls"][:4])
         warnings.append(f"{tempo['lullCount']} static lull(s) >= {args.min_lull_sec}s: {spans}")
