@@ -314,6 +314,19 @@ const SHORTS_CHAPTER_DEFS: {
   },
 ];
 
+// Filter & map dialogue lines for 9:16 Shorts (shared by Root.tsx metadata & ToolShortsVideo)
+export const filterShortsDialogue = (lines?: DialogueLine[]): DialogueLine[] | undefined =>
+  lines
+    ? lines
+        .filter((l) => !l.shortsExclude)
+        .map((l) => ({
+          ...l,
+          text: l.shortsText ?? l.text,
+          audioFile: l.shortsAudioFile ?? l.audioFile,
+          durationSec: l.shortsDurationSec ?? l.durationSec,
+        }))
+    : undefined;
+
 // Trim priority when total exceeds YouTube Shorts 3-minute hard cap (175s safety ceiling)
 const SHORTS_DROP_ORDER: ShortsChapterId[] = ['quickstart', 'problem', 'closing'];
 
@@ -348,6 +361,9 @@ export const computeShortsChapterTimings = (
     for (const def of SHORTS_CHAPTER_DEFS) {
       if (!included.has(def.id)) continue;
       const dialogue = dialoguesById[def.id];
+      // Omit chapters whose dialogue was explicitly excluded for Shorts (empty array)
+      // rather than falling back to a silent defaultSeconds frozen screen.
+      if (Array.isArray(dialogue) && dialogue.length === 0) continue;
       const usePerLine = hasPerLineDurations(dialogue);
       let narrationFrames: number;
       let durationInFrames: number;

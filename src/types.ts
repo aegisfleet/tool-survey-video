@@ -124,6 +124,7 @@ export type DialogueLine = {
   shortsText?: string;
   /** Optional Shorts-only replacement voice WAV matching shortsText (automatically staged at --shorts-tempo). */
   shortsAudioFile?: string;
+  shortsDurationSec?: number;
 };
 
 export type DiagramIconKind =

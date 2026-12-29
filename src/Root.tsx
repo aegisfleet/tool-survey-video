@@ -11,6 +11,7 @@ import {
   computeShortsChapterTimings,
   DEFAULT_ENDING_SEC,
   DEFAULT_OPENER_SEC,
+  filterShortsDialogue,
   totalVideoFrames,
 } from './timing';
 import {FPS, HEIGHT, SHORTS_HEIGHT, SHORTS_WIDTH, type ToolVideoProps, WIDTH} from './types';
@@ -183,12 +184,12 @@ const calculateShortsMetadata = ({props}: {props: ToolVideoProps}) => {
     : null;
   const chapters = computeShortsChapterTimings(
     {
-      hook: props.scenes?.hook?.dialogue,
-      problem: props.scenes?.problem?.dialogue,
-      features: props.scenes?.features?.dialogue,
-      quickstart: props.scenes?.quickstart?.dialogue,
-      evaluation: props.scenes?.evaluation?.dialogue,
-      closing: props.scenes?.closing?.dialogue,
+      hook: filterShortsDialogue(props.scenes?.hook?.dialogue),
+      problem: filterShortsDialogue(props.scenes?.problem?.dialogue),
+      features: filterShortsDialogue(props.scenes?.features?.dialogue),
+      quickstart: filterShortsDialogue(props.scenes?.quickstart?.dialogue),
+      evaluation: filterShortsDialogue(props.scenes?.evaluation?.dialogue),
+      closing: filterShortsDialogue(props.scenes?.closing?.dialogue),
     },
     {openerSec},
   );
