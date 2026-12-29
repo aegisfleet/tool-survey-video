@@ -40,6 +40,7 @@ import {
 } from './components/OpenerHookSlide';
 import {AnimatedRemoteDesktopDemo} from './components/RemoteDesktopDemo';
 import {SlideChrome} from './components/SlideChrome';
+import {VideoShowcaseCard} from './components/VideoShowcaseCard';
 import {
   AnimatedArchitectureDiagram,
   AnimatedDiffReview,
@@ -1102,7 +1103,13 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           {features.title}
         </div>
 
-        {activeLine?.focus === 'audio3d' && features.audioWave3D ? (
+        {activeLine?.focus === 'videoshowcase' && features.videoShowcase ? (
+          <VideoShowcaseCard
+            spec={features.videoShowcase}
+            activeLineIndex={activeIndex}
+            startFrame={4}
+          />
+        ) : activeLine?.focus === 'audio3d' && features.audioWave3D ? (
           <AudioWave3DStage
             spec={features.audioWave3D}
             activeLineIndex={activeIndex}
