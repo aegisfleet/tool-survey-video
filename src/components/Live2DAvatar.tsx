@@ -1466,7 +1466,7 @@ function renderStageToTarget(
     // Direct defect detection (no brittle relative baseline cache that false-triggers on gestures):
     // reject only genuine transparent holes or opaque-black WebGL tile corruption.
     const noTransparentHole =
-      cov.crown >= 0.16 && cov.core >= 0.50 && cov.body >= 0.35 && cov.total >= 0.18;
+      cov.crown >= 0.16 && cov.core >= 0.5 && cov.body >= 0.35 && cov.total >= 0.18;
     const noBlackTileGlitch = cov.crownBlackFrac < 0.2 && cov.coreBlackFrac < 0.15;
     if (noTransparentHole && noBlackTileGlitch) {
       renderedOk = true;

@@ -156,6 +156,11 @@
   - **プリフライトと `upload-youtube.mjs` のタイトル規約完全一致（`scripts/produce-video.mjs`）**: `produce-video.mjs` の Step 0 プリフライトが半角パイプ `|` を許容していたため、Colab レンダリング完了後の Step 5 で初めて全角パイプ `｜` エラーとなった。`produce-video.mjs` でも全角 `｜` と大文字 `#Shorts` を厳格検証するよう統一し、レンダリング開始前に 0 秒で検知できるようにした。
   - **9:16 Shorts の 3 分（180 秒）上限の事前ガード（`scripts/validate-props.mjs`）**: `shortsExclude` 除外後の Shorts 推定尺（`opener + body/1.10 + 10s`）が 175 秒を超えるとエラー、160 秒超で警告を出すガードを追加し、長編記事の解説動画でもレンダリング前に Shorts 尺超過を確実に防止できるようにした。
 
+- **Shift-left lessons (2026-12-29 `openshorts` retrospective)**:
+  - **早口・自然キーの Opener 音声レシピ＋事前 WAV プレビュー**: Gemini TTS で過度なハイテンション指示を行うと基本周波数（F0）が本編比 +25〜35%（例: 白石 245 Hz → 333 Hz）跳ねて別人の声に聞こえる。本編と同じ自然な声域（高橋 約 190〜200 Hz・白石 約 230〜250 Hz）のまま軽快・ハキハキ生成し、ピッチ維持の `ffmpeg atempo=1.18`＋`-14 LUFS` 正規化で 7.5〜8.0 秒へ仕上げる。テンションやキーを調整する際は、動画レンダリング前にチャットで WAV プレビュー確認を挟む。
+  - **Colab ランタイム選定（`T4 High-RAM` 優先・2 vCPU 回避）とタイムアウト延長**: `scripts/render-colab.py` は `--variant gpu --accelerator T4 --shape highmem`（8 vCPU + 50 GB RAM + T4、本編＋Shorts 一括で約 16 分）を優先し、2 vCPU の `T4 SHAPE_STANDARD`（60 分超）は回避して `CPU High-RAM`（8 vCPU）へフォールバックする。また Remotion CLI へ `--timeout=120000`（PR #178）を渡して Live2D 初回フレームのタイムアウトを防止する。
+  - **Live2D 欠け／カクつき・Shorts 空チャプターの恒久ガード（PR #175–#180）**: `Live2DAvatar.tsx` の直接欠け判定＋隣接フレーム限定 `lastGood`（`<= 2` フレーム、並列タブの 12 フレーム鋸歯状カクつき解消）・`cov.core >= 0.50` チューニング、`src/timing.ts` の共通 `filterShortsDialogue()` による `shortsExclude` 空チャプター自動スキップ（16 秒無音静止を防止）、`scripts/review-video-quality.py` の `openerSawtoothHits`・Shorts 10 秒以上／本編 14 秒以上の静止区間 FAIL・Shorts 顔 ROI 拡張（`y=255..345`）＋単発 1.5% 抜け検知を標準化した。
+
 ## 7. サブエージェント分業・再帰的レビュー制作フロー（標準運用）
 
 動画制作の前工程（調査・シナリオ・Props 設計・レビュー）は、責務とコンテキストを分離するため **4 つの専門サブエージェント** に分業し、各ロール専用の独立ドキュメント（`docs/agents/`）のみを読み込ませて実行する。
