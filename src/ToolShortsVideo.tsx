@@ -34,6 +34,7 @@ import {
 } from './components/MotionEffects';
 import {Opener3DStage} from './components/Opener3DStage';
 import {AnimatedRemoteDesktopDemo} from './components/RemoteDesktopDemo';
+import {VideoShowcaseCard} from './components/VideoShowcaseCard';
 import {
   AnimatedArchitectureDiagram,
   AnimatedDiffReview,
@@ -1864,6 +1865,13 @@ const ShortsFeaturesSlide: React.FC<{
         <AnimatedFrameSeekDiagram spec={features.frameSeekDiagram} startFrame={4} compact />
       ) : features.codePreview && focus === 'code' ? (
         <CodePreviewCard spec={features.codePreview} compact startFrame={lineStartFrame} />
+      ) : features.videoShowcase && focus === 'videoshowcase' ? (
+        <VideoShowcaseCard
+          spec={features.videoShowcase}
+          activeLineIndex={sourceLineIndex}
+          startFrame={4}
+          compact
+        />
       ) : features.uiSpotlight && focus === 'uispotlight' ? (
         <UiSpotlightFrame
           spec={features.uiSpotlight}
@@ -1893,6 +1901,7 @@ const ShortsFeaturesSlide: React.FC<{
         !(features.diffReview && focus === 'diffreview') &&
         !(features.frameSeekDiagram && focus === 'frameseek') &&
         !(features.codePreview && focus === 'code') &&
+        !(features.videoShowcase && focus === 'videoshowcase') &&
         !(features.uiSpotlight && focus === 'uispotlight') &&
         !features.layeredArchitecture &&
         !features.uiSpotlight &&

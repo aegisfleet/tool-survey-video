@@ -78,7 +78,8 @@ export type SlideFocusTarget =
   | 'remotedesktop'
   | 'mesh3d'
   | 'audio3d'
-  | 'uispotlight';
+  | 'uispotlight'
+  | 'videoshowcase';
 
 export type DialogueLine = {
   speaker: SpeakerRole;
@@ -412,6 +413,28 @@ export type UiSpotlightSpec = {
   spotlights?: UiSpotlightRegion[];
 };
 
+export type VideoShowcaseClip = {
+  /** Path under public/ (e.g. "media/openshorts/case-split.mp4") */
+  src: string;
+  /** Clip duration in seconds for deterministic <Loop durationInFrames> */
+  durationSec: number;
+  /** Short badge label (e.g. "SPLIT") */
+  badge: string;
+  /** Title displayed in the showcase monitor */
+  title: string;
+  /** Concise explanation of what viewers are seeing */
+  caption: string;
+  /** 'landscape' (16:9) or 'portrait' (9:16 phone frame) */
+  orientation?: 'landscape' | 'portrait';
+  /** Dialogue line indices (0-based) during which this clip is active */
+  lineIndices?: number[];
+};
+
+export type VideoShowcaseSpec = {
+  title?: string;
+  clips: VideoShowcaseClip[];
+};
+
 export type ComparisonRating = 'excellent' | 'good' | 'fair' | 'poor';
 
 export type ComparisonCell = {
@@ -581,6 +604,7 @@ export type ToolVideoProps = {
       /** Interactive Three.js/WebGL 4-stage 3D acoustic/CPU-inference pipeline stage */
       audioWave3D?: AudioWave3DSpec;
       uiSpotlight?: UiSpotlightSpec;
+      videoShowcase?: VideoShowcaseSpec;
       codePreview?: CodePreviewSpec;
       illustration?: string;
       illustrationCaption?: string;

@@ -33,6 +33,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'mesh3d',
   'audio3d',
   'uispotlight',
+  'videoshowcase',
 ]);
 
 export const VALID_DIAGRAM_TONES = new Set(['accent', 'emerald', 'sky', 'indigo', 'rose']);
@@ -322,6 +323,35 @@ export function validateProps(props) {
       if (us.spotlights !== undefined && !Array.isArray(us.spotlights)) {
         errors.push('scenes.features.uiSpotlight.spotlights must be an array.');
       }
+    }
+  }
+
+  // Validate videoShowcase schema and public/ clip existence
+  if (scenes.features?.videoShowcase !== undefined) {
+    const vs = scenes.features.videoShowcase;
+    if (!vs || typeof vs !== 'object' || !Array.isArray(vs.clips) || vs.clips.length === 0) {
+      errors.push('scenes.features.videoShowcase.clips must be a non-empty array.');
+    } else {
+      vs.clips.forEach((clip, ci) => {
+        const cp = `scenes.features.videoShowcase.clips[${ci}]`;
+        if (typeof clip?.src !== 'string' || clip.src.trim().length === 0) {
+          errors.push(`${cp}.src is required and must be a non-empty string.`);
+        } else if (hasPublicDir && !/^https?:\/\//i.test(clip.src)) {
+          const rel = clip.src.replace(/^\/+/, '');
+          if (!fs.existsSync(path.join(publicDir, rel))) {
+            errors.push(
+              `${cp}.src ("${clip.src}") does not exist under public/ (expected public/${rel}).`,
+            );
+          }
+        }
+        if (
+          typeof clip?.durationSec !== 'number' ||
+          !Number.isFinite(clip.durationSec) ||
+          clip.durationSec <= 0
+        ) {
+          errors.push(`${cp}.durationSec must be a positive number.`);
+        }
+      });
     }
   }
 

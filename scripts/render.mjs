@@ -509,6 +509,16 @@ if (!isStill || isSafeZoneStill) {
             }
           }
         }
+        if (Array.isArray(sceneObj.videoShowcase?.clips)) {
+          const oldToNew = new Map(keptIndices.map((oldIdx, newIdx) => [oldIdx, newIdx]));
+          for (const clip of sceneObj.videoShowcase.clips) {
+            if (Array.isArray(clip?.lineIndices)) {
+              clip.lineIndices = clip.lineIndices
+                .map((oldIdx) => oldToNew.get(oldIdx))
+                .filter((newIdx) => newIdx !== undefined);
+            }
+          }
+        }
       }
     }
   }
