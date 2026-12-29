@@ -347,6 +347,13 @@ def main():
     if tempo["lullCount"] > 0:
         spans = ", ".join(f"{l['startSec']}-{l['endSec']}s ({l['durationSec']}s)" for l in tempo["lulls"][:4])
         warnings.append(f"{tempo['lullCount']} static lull(s) >= {args.min_lull_sec}s: {spans}")
+    max_frozen_sec = 10.0 if meta["height"] > meta["width"] else 14.0
+    frozen_lulls = [l for l in tempo["lulls"] if l["durationSec"] >= max_frozen_sec]
+    if frozen_lulls:
+        fspans = ", ".join(f"{l['startSec']}-{l['endSec']}s ({l['durationSec']}s)" for l in frozen_lulls[:4])
+        errors.append(
+            f"Detected {len(frozen_lulls)} frozen/empty static span(s) >= {max_frozen_sec:.0f}s: {fspans}"
+        )
 
     report = {
         "video": str(vp),

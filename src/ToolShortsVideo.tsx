@@ -50,6 +50,7 @@ import {
   computeShortsChapterTimings,
   DEFAULT_OPENER_SEC,
   DEFAULT_SHORTS_LINE_PAUSE_SEC,
+  filterShortsDialogue,
   totalVideoFrames,
 } from './timing';
 import {
@@ -2532,23 +2533,13 @@ const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({
 
 export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const frame = useCurrentFrame();
-  const keepForShorts = (lines?: DialogueLine[]) =>
-    lines
-      ? lines
-          .filter((l) => !l.shortsExclude)
-          .map((l) => ({
-            ...l,
-            text: l.shortsText ?? l.text,
-            audioFile: l.shortsAudioFile ?? l.audioFile,
-          }))
-      : undefined;
   const dialoguesById = {
-    hook: keepForShorts(props.scenes?.hook?.dialogue),
-    problem: keepForShorts(props.scenes?.problem?.dialogue),
-    features: keepForShorts(props.scenes?.features?.dialogue),
-    quickstart: keepForShorts(props.scenes?.quickstart?.dialogue),
-    evaluation: keepForShorts(props.scenes?.evaluation?.dialogue),
-    closing: keepForShorts(props.scenes?.closing?.dialogue),
+    hook: filterShortsDialogue(props.scenes?.hook?.dialogue),
+    problem: filterShortsDialogue(props.scenes?.problem?.dialogue),
+    features: filterShortsDialogue(props.scenes?.features?.dialogue),
+    quickstart: filterShortsDialogue(props.scenes?.quickstart?.dialogue),
+    evaluation: filterShortsDialogue(props.scenes?.evaluation?.dialogue),
+    closing: filterShortsDialogue(props.scenes?.closing?.dialogue),
   };
   const openerSec = props.scenes?.opener
     ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)
