@@ -24,10 +24,12 @@
 - [ ] `1つ〜9つ`・`数字+超`・`4万`・`1日`・`4日`・`2箇所`・`1人` 等の誤読しやすい数詞がひらがな展開されているか
 - [ ] 白石（`Leda`）・高橋（`Puck`）ともハイエナジー標準スタイルが維持されているか
 
-### 4. Shorts 尺・接続性（差し戻し先: `02-scriptwriter` または `03-props-builder`）
-- [ ] 9:16 Shorts の推定尺（`opener + body/1.10 + 10s`）が **160 秒以内（絶対上限 175 秒）** に収まっているか
+### 4. Shorts 尺・接続性・掛け合い（差し戻し先: `02-scriptwriter` または `03-props-builder`）
+- [ ] 9:16 Shorts の推定尺（`opener + body/1.10 + 10s`）が目標 **60〜90 秒**（深掘りでも **160 秒以内・絶対上限 175 秒**）に収まっているか
+- [ ] `shortsExclude: true` 適用後に残る Shorts セリフで、**同一話者が 3 行以上連続するモノローグ** に崩れていないか（`validate-props.mjs` 警告も確認）
 - [ ] `shortsExclude: true` 直後に残る行が孤立した接続語（`そこで今回は` / `そのため` / `だからこそ` / `なので` / `はい!` / `〜からです` 等）で始まっていないか
-- [ ] `shortsText` を使う行に専用の `shortsTtsText` / `shortsAudioFile` が対になっているか
+- [ ] `shortsText` を使う行に専用の `shortsTtsText` / `shortsAudioFile` が対になっており、9:16 縦画面で字幕が過密（85 文字超）になっていないか
+- [ ] Shorts の `evaluation` 等の画面表示（Pros/Cons カード・比較見出し）と実際に残る音声内容が一致し、`closing` に本編動画への誘導 CTA が入っているか
 
 ### 5. スキーマ・UI・タイトル規約（差し戻し先: `03-props-builder` または `02-scriptwriter`）
 - [ ] `characters.{lead,junior}` の必須プロフィール 5 項目（`reading`, `age`, `roleLabel`, `bio`, `focusNote`）と `avatar` が揃っているか

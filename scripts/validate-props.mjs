@@ -1096,6 +1096,11 @@ export function validateProps(props) {
           `scenes.${sk}.dialogue[${idx}].text is ${line.text.trim().length} chars (> 100 chars). Split long monologues into 50-75 char exchanges (<= 2 caption lines) to keep visual tempo lively and reduce static lulls.`,
         );
       }
+      if (typeof line?.shortsText === 'string' && line.shortsText.trim().length > 85) {
+        warnings.push(
+          `scenes.${sk}.dialogue[${idx}].shortsText is ${line.shortsText.trim().length} chars (> 85 chars). Keep 9:16 portrait captions concise (<= 3 lines) to avoid dense text blocks.`,
+        );
+      }
     });
   }
 
@@ -1130,6 +1135,40 @@ export function validateProps(props) {
       }
     }
   }
+
+  // 9:16 Shorts consecutive same-speaker monologue guard (catches excessive junior-line exclusion)
+  let shortsRunSpeaker = null;
+  let shortsRunCount = 0;
+  let shortsRunStart = '';
+  let shortsRunEnd = '';
+  const flushShortsRun = () => {
+    if (shortsRunSpeaker && shortsRunCount >= 3) {
+      warnings.push(
+        `9:16 Shorts has ${shortsRunCount} consecutive "${shortsRunSpeaker}" lines (${shortsRunStart} -> ${shortsRunEnd}) after applying shortsExclude. Keep short junior reactions or alternate speakers in Shorts to avoid long single-speaker monologues.`,
+      );
+    }
+  };
+  for (const sk of ['hook', 'problem', 'features', 'quickstart', 'evaluation', 'closing']) {
+    const dlg = props.scenes?.[sk]?.dialogue;
+    if (!Array.isArray(dlg)) continue;
+    dlg.forEach((line, idx) => {
+      if (!line || line.shortsExclude) return;
+      const sp = line.speaker;
+      if (sp !== 'lead' && sp !== 'junior') return;
+      const loc = `${sk}[${idx}]`;
+      if (sp === shortsRunSpeaker) {
+        shortsRunCount += 1;
+        shortsRunEnd = loc;
+      } else {
+        flushShortsRun();
+        shortsRunSpeaker = sp;
+        shortsRunCount = 1;
+        shortsRunStart = loc;
+        shortsRunEnd = loc;
+      }
+    });
+  }
+  flushShortsRun();
 
   return {errors, warnings};
 }
