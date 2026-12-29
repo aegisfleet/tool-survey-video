@@ -216,6 +216,7 @@ for j in jobs:
             "--color-space=bt709",
             "--crf=__CRF__",
             f"--concurrency={conc}",
+            "--timeout=120000",
         ])
         if __PREVIEW__:
             cmd.append("--scale=0.5")
