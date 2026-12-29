@@ -900,6 +900,162 @@ export const reviewPropsVoices = (
   };
 };
 
+/**
+ * Build concatenated audit WAVs (<= ~16 clips per part for 16:9 main + 1 file for 9:16 Shorts)
+ * with short silence gaps and a timestamped manifest so a reviewer can listen to every single
+ * spoken word before GPU rendering.
+ */
+export const emitAudioAuditWavs = (
+  propsPath,
+  outDir,
+  {maxClipsPerPart = 16, gapSec = 0.45} = {},
+) => {
+  const propsAbs = path.resolve(propsPath);
+  const propsDir = path.dirname(propsAbs);
+  const props = JSON.parse(fs.readFileSync(propsAbs, 'utf8'));
+  const resolveAudio = (p) => (path.isAbsolute(p) ? p : path.resolve(propsDir, p));
+  fs.mkdirSync(outDir, {recursive: true});
+
+  const mainClips = [];
+  const shortsClips = [];
+  if (props.scenes?.opener?.audioFile) {
+    const openerClip = {
+      id: 'opener',
+      speaker: 'opener',
+      text: `${props.scenes.opener.ngQuestion ?? ''} / ${props.scenes.opener.interruptText ?? ''} ${props.scenes.opener.okConclusion ?? ''}`.trim(),
+      ttsText: props.scenes.opener.ttsText ?? '',
+      audioPath: resolveAudio(props.scenes.opener.audioFile),
+    };
+    mainClips.push(openerClip);
+    shortsClips.push(openerClip);
+  }
+  const sceneKeys = ['intro', 'hook', 'problem', 'features', 'quickstart', 'evaluation', 'closing'];
+  for (const sk of sceneKeys) {
+    const dialogue = props.scenes?.[sk]?.dialogue;
+    if (!Array.isArray(dialogue)) continue;
+    dialogue.forEach((line, idx) => {
+      if (line?.audioFile) {
+        mainClips.push({
+          id: `${sk}[${idx}]`,
+          speaker: line.speaker ?? 'unknown',
+          text: line.text ?? '',
+          ttsText: line.ttsText ?? '',
+          audioPath: resolveAudio(line.audioFile),
+        });
+      }
+      if (sk !== 'intro' && !line?.shortsExclude) {
+        const sAudio = line?.shortsAudioFile || line?.audioFile;
+        if (sAudio) {
+          shortsClips.push({
+            id: `${sk}[${idx}]${line?.shortsAudioFile ? '.shorts' : ''}`,
+            speaker: line.speaker ?? 'unknown',
+            text: line.shortsText ?? line.text ?? '',
+            ttsText: line.shortsTtsText ?? line.ttsText ?? '',
+            audioPath: resolveAudio(sAudio),
+          });
+        }
+      }
+    });
+  }
+
+  const gapPath = path.join(outDir, '_gap.wav');
+  execFileSync(
+    'ffmpeg',
+    [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      `anullsrc=r=24000:cl=mono:d=${gapSec}`,
+      '-c:a',
+      'pcm_s16le',
+      gapPath,
+    ],
+    {stdio: 'pipe'},
+  );
+
+  const concatGroup = (name, clips) => {
+    const valid = clips.filter((c) => fs.existsSync(c.audioPath));
+    if (valid.length === 0) return null;
+    const listPath = path.join(outDir, `${name}.concat.txt`);
+    const lines = [];
+    const entries = [];
+    let cursor = 0;
+    valid.forEach((c, i) => {
+      const dur = probeDuration(c.audioPath);
+      entries.push({
+        startSec: cursor,
+        endSec: cursor + dur,
+        id: c.id,
+        speaker: c.speaker,
+        text: c.text,
+        ttsText: c.ttsText,
+      });
+      lines.push(`file '${c.audioPath.replace(/'/g, "'''")}'`);
+      cursor += dur;
+      if (i < valid.length - 1) {
+        lines.push(`file '${gapPath.replace(/'/g, "'''")}'`);
+        cursor += gapSec;
+      }
+    });
+    fs.writeFileSync(listPath, `${lines.join('\n')}\n`, 'utf8');
+    const outWav = path.join(outDir, `${name}.wav`);
+    execFileSync(
+      'ffmpeg',
+      [
+        '-y',
+        '-v',
+        'error',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        listPath,
+        '-ar',
+        '24000',
+        '-ac',
+        '1',
+        '-c:a',
+        'pcm_s16le',
+        outWav,
+      ],
+      {stdio: 'pipe'},
+    );
+    fs.unlinkSync(listPath);
+    return {name, outWav, durationSec: cursor, entries};
+  };
+
+  const outputs = [];
+  for (let i = 0; i < mainClips.length; i += maxClipsPerPart) {
+    const partIdx = Math.floor(i / maxClipsPerPart) + 1;
+    const built = concatGroup(`main_part${partIdx}`, mainClips.slice(i, i + maxClipsPerPart));
+    if (built) outputs.push(built);
+  }
+  const shortsBuilt = concatGroup('shorts_all', shortsClips);
+  if (shortsBuilt) outputs.push(shortsBuilt);
+  if (fs.existsSync(gapPath)) fs.unlinkSync(gapPath);
+
+  const manifestLines = [];
+  for (const out of outputs) {
+    manifestLines.push(`=== ${out.name}.wav (${formatTimestamp(out.durationSec)}) ===`);
+    for (const e of out.entries) {
+      manifestLines.push(
+        `  [${formatTimestamp(e.startSec)}-${formatTimestamp(e.endSec)}] ${e.id} (${e.speaker}): ${e.text}`,
+      );
+      if (e.ttsText && e.ttsText !== e.text) {
+        manifestLines.push(`      tts: ${e.ttsText}`);
+      }
+    }
+    manifestLines.push('');
+  }
+  const manifestPath = path.join(outDir, 'audit-manifest.txt');
+  fs.writeFileSync(manifestPath, manifestLines.join('\n'), 'utf8');
+  return {outDir, manifestPath, outputs};
+};
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const args = process.argv.slice(2);
@@ -910,6 +1066,7 @@ if (isMain) {
   const bgmArg = getArg('bgm');
   const voiceArg = getArg('voice');
   const propsArg = getArg('props');
+  const emitAuditWavsArg = getArg('emit-audit-wavs');
   const videoArg = getArg('video');
   const noiseDbArg = getArg('noise-db');
   const minSilenceArg = getArg('min-silence-sec');
@@ -919,7 +1076,7 @@ if (isMain) {
       'Usage:\n' +
         '  node scripts/review-audio.mjs --bgm <path/to/bgm.mp3> [--noise-db -45] [--min-silence-sec 0.35]\n' +
         '  node scripts/review-audio.mjs --voice <path/to/clip.wav | dir>\n' +
-        '  node scripts/review-audio.mjs --props <path/to/props.json>\n' +
+        '  node scripts/review-audio.mjs --props <path/to/props.json> [--emit-audit-wavs /tmp/audit]\n' +
         '  node scripts/review-audio.mjs --video <path/to/video.mp4> [--noise-db -35] [--min-silence-sec 0.35]',
     );
     process.exit(1);
@@ -1019,6 +1176,18 @@ if (isMain) {
       failed = true;
       console.error(`[audio-review FAIL] Props ${path.basename(propsAbs)}:`);
       for (const e of res.errors) console.error(`  - ${e}`);
+    }
+    if (emitAuditWavsArg) {
+      const auditRes = emitAudioAuditWavs(propsAbs, path.resolve(emitAuditWavsArg));
+      console.log(
+        `[audio-audit] Generated ${auditRes.outputs.length} audit WAV(s) + manifest in ${auditRes.outDir}:`,
+      );
+      for (const o of auditRes.outputs) {
+        console.log(
+          `  - ${o.outWav} (${formatTimestamp(o.durationSec)}, ${o.entries.length} clips)`,
+        );
+      }
+      console.log(`  - ${auditRes.manifestPath}`);
     }
   }
 

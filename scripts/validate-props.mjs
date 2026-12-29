@@ -137,6 +137,12 @@ const OSS_NO_CARD_RE = /(?:クレジットカード|クレカ|カード登録|�
 // Japanese numerals & native counters frequently misread by neural TTS (e.g. "4万" -> "しまん", "7万" -> "しちまん", "9万" -> "くまん", "400超" -> "よんひゃくちょう", "8つ" -> "エッジ")
 const TTS_MISREAD_NUMERAL_RE =
   /(?:^|[^0-9０-９])([479４７９四七九][万千百人年月日時回倍個枚本件]|[12１２一二]日|[12１２一二]人|[1-9１-９一二三四五六七八九]つ|[0-9０-９一二三四五六七八九十百千万億]+超)/g;
+// Unexpanded Latin tokens inside ttsText/shortsTtsText risk English-to-Japanese mispronunciation (e.g. "OpenShorts" -> "オープンショット")
+const TTS_UNEXPANDED_LATIN_RE = /\b[A-Za-z]{2,}\b/g;
+// Hiragana native counters fused directly with kango nouns can slur leading morae in neural TTS (e.g. "ふたり対談" -> "うと、対談")
+const TTS_HIRAGANA_KANGO_SLUR_RE = /(ふたり|ひとり)(対談|会話|開発|運用|作業|体制|暮らし|旅)/g;
+// Phone-call style non-sequitur answer to a Yes/No question (e.g. Q: "...できるんですか？" A: "はい、OpenShortsです。")
+const QA_NAME_ONLY_REPLY_RE = /^はい[。、！!]\s*[A-Za-z0-9ぁ-んァ-ヶ一-龥ー]{2,20}です[。！!]/;
 
 const checkStringArray = (errors, arr, fieldPath, {required = true, minLen = 0} = {}) => {
   if (arr === undefined || arr === null) {
@@ -537,6 +543,45 @@ export function validateProps(props) {
           const unique = [...new Set(matches)].join(', ');
           warnings.push(
             `${p}.${field} contains Japanese numeral(s) prone to TTS misreading (${unique}; e.g. "4万" -> "しまん", "8つ" -> "エッジ"). Keep digits in subtitles, but spell them in hiragana in the TTS script (e.g. "よんまん", "やっつ") and verify by listening.`,
+          );
+        }
+      }
+      for (const [ttsField, ttsTxt] of [
+        ['ttsText', line.ttsText],
+        ['shortsTtsText', line.shortsTtsText],
+      ]) {
+        if (typeof ttsTxt !== 'string') continue;
+        const rawLatin = [...ttsTxt.matchAll(TTS_UNEXPANDED_LATIN_RE)].map((m) => m[0]);
+        if (rawLatin.length > 0) {
+          warnings.push(
+            `${p}.${ttsField} contains unexpanded Latin token(s) [${[...new Set(rawLatin)].join(', ')}] — spell out as katakana in ${ttsField} to prevent TTS mispronunciation.`,
+          );
+        }
+        const ttsNumMatches = [...ttsTxt.matchAll(TTS_MISREAD_NUMERAL_RE)].map((m) => m[1]);
+        if (ttsNumMatches.length > 0) {
+          warnings.push(
+            `${p}.${ttsField} still contains misread-prone numeral(s) (${[...new Set(ttsNumMatches)].join(', ')}) — expand to hiragana in ${ttsField}.`,
+          );
+        }
+        const slurMatches = [...ttsTxt.matchAll(TTS_HIRAGANA_KANGO_SLUR_RE)].map((m) => m[0]);
+        if (slurMatches.length > 0) {
+          const suggestions = [...new Set(slurMatches)].map((s) =>
+            s.replace(/^(ふたり|ひとり)/, '$1の'),
+          );
+          warnings.push(
+            `${p}.${ttsField} contains hiragana+kango compound (${[...new Set(slurMatches)].join(', ')}) that can slur in neural TTS — insert "の" (e.g. ${suggestions.join(', ')}) and verify by listening.`,
+          );
+        }
+      }
+      if (
+        idx > 0 &&
+        typeof line.text === 'string' &&
+        QA_NAME_ONLY_REPLY_RE.test(line.text.trim())
+      ) {
+        const prev = dialogue[idx - 1];
+        if (prev && typeof prev.text === 'string' && QUESTION_CUE_RE.test(prev.text.trim())) {
+          warnings.push(
+            `${p}.text ("${line.text.slice(0, 32)}...") answers a question with a bare "はい、〜です。" introduction — answer the preceding question directly before introducing the tool name.`,
           );
         }
       }
