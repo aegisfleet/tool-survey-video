@@ -70,7 +70,7 @@ const DEFAULT_PROPS: ToolVideoProps = {
   scenes: {
     opener: {
       ngLabel: 'NG パターン',
-      ngQuestion: 'AI検索の浅い要約、まだそのまま信じてる？',
+      ngQuestion: 'AI検索の浅い要約をそのまま信じてない？',
       interruptBadge: '割り込み',
       interruptText: 'ちょっと待って！',
       okLabel: 'OK！結論から',

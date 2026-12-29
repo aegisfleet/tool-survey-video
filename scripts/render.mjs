@@ -3,8 +3,8 @@
  * Render helper for tool-survey-video (16:9 YouTube explainer & thumbnail).
  *
  * Usage:
- *   node scripts/render.mjs --comp ToolOverviewVideo --props sample/props-imozuru.json --out out/imozuru.mp4 [--preview]
- *   node scripts/render.mjs --comp ToolThumbnail     --props sample/props-imozuru.json --out out/imozuru-thumb.png
+ *   node scripts/render.mjs --comp ToolOverviewVideo --props public/<slug>-props.json --out out/<slug>.mp4 [--preview]
+ *   node scripts/render.mjs --comp ToolThumbnail     --props public/<slug>-props.json --out out/<slug>-thumb.png
  */
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';

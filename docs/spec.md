@@ -32,7 +32,7 @@ YouTube チャンネル **[ポちのツール情報紹介チャンネル（@poch
 
 ## 3. 入力レポートと動画セクションの対応（全 7 章）
 
-参照モデル: [`aegisfleet/tool-survey-report/_reports/imozuru.md`](https://raw.githubusercontent.com/aegisfleet/tool-survey-report/main/_reports/imozuru.md)
+入力元: `aegisfleet/tool-survey-report/_reports/<slug>.md`（スキーマ定義の正本は `src/types.ts`、`docs/agents/03-props-builder.md`、および `scripts/validate-props.mjs`）
 
 | 動画チャプター | 目安尺 | 参照するレポート要素 | 主な画面表現 |
 | :--- | :--- | :--- | :--- |
