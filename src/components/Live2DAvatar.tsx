@@ -1276,15 +1276,18 @@ function measureAvatarAlphaCoverage(canvas: HTMLCanvasElement): AvatarZoneCovera
   let totalCount = 0;
   for (let y = 2; y < 31; y++) {
     for (let x = 4; x < 28; x++) {
-      const a = data[(y * 32 + x) * 4 + 3] / 255;
-      totalSum += a;
+      const px = (y * 32 + x) * 4;
+      const a = data[px + 3] / 255;
+      // Reject opaque-black WebGL tile corruption (RGB sum < 36 with alpha=255) in crown/face zones
+      const nonBlack = data[px] + data[px + 1] + data[px + 2] >= 36 ? a : 0;
+      totalSum += nonBlack;
       totalCount++;
-      if (y < 7 && x >= 10 && x < 22) {
-        crownSum += a;
+      if (y < 10 && x >= 10 && x < 22) {
+        crownSum += nonBlack;
         crownCount++;
       }
       if (y >= 9 && y < 18 && x >= 12 && x < 20) {
-        coreSum += a;
+        coreSum += nonBlack;
         coreCount++;
       }
       if (y >= 18 && y < 29 && x >= 10 && x < 22) {
@@ -1423,7 +1426,7 @@ function renderStageToTarget(
   const baseline = baselineCoverageCache.get(covKey);
 
   let renderedOk = false;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.SCISSOR_TEST);
     gl.disable(gl.DEPTH_TEST);
