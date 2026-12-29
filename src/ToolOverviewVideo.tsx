@@ -2501,6 +2501,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
   const chapters = computeChapterTimings(props.audio.segmentDurations ?? [], dialogues, {
     openerSec,
     endingSec,
+    chapterLabels: props.meta?.chapterLabels,
   });
 
   const mainChapters = chapters.filter((c) => c.id !== 'opener' && c.id !== 'ending');

@@ -379,7 +379,9 @@ if (!isStill || isSafeZoneStill) {
 
   if (props.scenes?.opener) {
     const openerSec = props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC;
-    lines.push(`${formatStamp(cursor)} 冒頭フック`);
+    lines.push(
+      `${formatStamp(cursor)} ${props.meta?.chapterLabels?.opener?.trim() || '冒頭フック'}`,
+    );
     cursor += Math.round(openerSec * FPS);
   }
 
@@ -418,13 +420,17 @@ if (!isStill || isSafeZoneStill) {
           : Math.round(def.defaultSeconds * FPS);
     }
 
-    lines.push(`${formatStamp(cursor)} ${def.label}`);
+    lines.push(
+      `${formatStamp(cursor)} ${props.meta?.chapterLabels?.[def.id]?.trim() || def.label}`,
+    );
     cursor += frames;
   }
 
   if (props.scenes?.ending) {
     const endingSec = props.scenes.ending.durationSec ?? DEFAULT_ENDING_SEC;
-    lines.push(`${formatStamp(cursor)} エンディング`);
+    lines.push(
+      `${formatStamp(cursor)} ${props.meta?.chapterLabels?.ending?.trim() || 'エンディング'}`,
+    );
     cursor += Math.round(endingSec * FPS);
   }
 

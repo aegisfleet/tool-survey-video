@@ -16,7 +16,8 @@
 ### 2. 初見わかりやすさ・構成（差し戻し先: `02-scriptwriter`）
 - [ ] 専門用語・略語・ツール名が初出時に平易な日本語 1 フレーズで説明されているか
 - [ ] Opener の高橋 NG 質問が読点（`、`）なし・5.5 秒以内になっているか
-- [ ] 1 文が長すぎず、画面字幕として視認しやすいリズムになっているか
+- [ ] 1 セリフが **100 文字以内（推奨 50〜75 文字・字幕 2 行以内）** に収まり、長いモノローグで静的区間（lull）を誘発していないか
+- [ ] 各シーンの画面表示（カード・Pros/Cons・図解）と音声で語っている内容がズレていないか
 
 ### 3. TTS 読み品質（差し戻し先: `02-scriptwriter`）
 - [ ] 英語・略語が TTS 読み台本（`ttsText` / `shortsTtsText`）でカタカナ展開されているか
@@ -32,6 +33,7 @@
 - [ ] `characters.{lead,junior}` の必須プロフィール 5 項目（`reading`, `age`, `roleLabel`, `bio`, `focusNote`）と `avatar` が揃っているか
 - [ ] `layeredArchitecture.stepsByLine[*].callout` が 18 文字以内か、`edges` / `sublabel` / `emotion` / `uiSpotlight.src` に誤りがないか
 - [ ] 16:9 タイトルが全角 `｜` かつ 60 文字以内、9:16 タイトルが全角 `｜` かつ 50 文字以内かつ厳密な `#Shorts` を含むか
+- [ ] 番外編（記事解説・比較企画）でツール解説用の固定チャプター名が残っておらず、`meta.chapterLabels` が適切に設定されているか
 - [ ] `node scripts/validate-props.mjs` がエラー 0 件で PASS しているか
 
 ## 判定ルール
