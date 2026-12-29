@@ -1238,14 +1238,13 @@ type AvatarZoneCoverage = {
   crown: number;
   core: number;
   body: number;
-  leftWing: number;
-  rightWing: number;
   total: number;
+  crownBlackFrac: number;
+  coreBlackFrac: number;
 };
 
 let probeCanvas: HTMLCanvasElement | null = null;
 const syncPixelBuf = new Uint8Array(4);
-const baselineCoverageCache = new Map<string, AvatarZoneCoverage>();
 
 function measureAvatarAlphaCoverage(canvas: HTMLCanvasElement): AvatarZoneCoverage | null {
   if (!probeCanvas) {
@@ -1264,43 +1263,44 @@ function measureAvatarAlphaCoverage(canvas: HTMLCanvasElement): AvatarZoneCovera
   const data = pctx.getImageData(0, 0, 32, 32).data;
   let crownSum = 0;
   let crownCount = 0;
+  let crownOpaque = 0;
+  let crownBlack = 0;
   let coreSum = 0;
   let coreCount = 0;
+  let coreOpaque = 0;
+  let coreBlack = 0;
   let bodySum = 0;
   let bodyCount = 0;
-  let leftWingSum = 0;
-  let leftWingCount = 0;
-  let rightWingSum = 0;
-  let rightWingCount = 0;
   let totalSum = 0;
   let totalCount = 0;
   for (let y = 2; y < 31; y++) {
     for (let x = 4; x < 28; x++) {
       const px = (y * 32 + x) * 4;
-      const a = data[px + 3] / 255;
-      // Reject opaque-black WebGL tile corruption (RGB sum < 36 with alpha=255) in crown/face zones
-      const nonBlack = data[px] + data[px + 1] + data[px + 2] >= 36 ? a : 0;
-      totalSum += nonBlack;
+      const alphaByte = data[px + 3];
+      const a = alphaByte / 255;
+      const rgbSum = data[px] + data[px + 1] + data[px + 2];
+      const isOpaqueBlack = alphaByte >= 180 && rgbSum < 24;
+      totalSum += a;
       totalCount++;
       if (y < 10 && x >= 10 && x < 22) {
-        crownSum += nonBlack;
+        crownSum += a;
         crownCount++;
+        if (alphaByte >= 180) {
+          crownOpaque++;
+          if (isOpaqueBlack) crownBlack++;
+        }
       }
       if (y >= 9 && y < 18 && x >= 12 && x < 20) {
-        coreSum += nonBlack;
+        coreSum += a;
         coreCount++;
+        if (alphaByte >= 180) {
+          coreOpaque++;
+          if (isOpaqueBlack) coreBlack++;
+        }
       }
       if (y >= 18 && y < 29 && x >= 10 && x < 22) {
         bodySum += a;
         bodyCount++;
-      }
-      if (y >= 18 && y < 30 && x >= 5 && x < 11) {
-        leftWingSum += a;
-        leftWingCount++;
-      }
-      if (y >= 18 && y < 30 && x >= 21 && x < 27) {
-        rightWingSum += a;
-        rightWingCount++;
       }
     }
   }
@@ -1308,9 +1308,9 @@ function measureAvatarAlphaCoverage(canvas: HTMLCanvasElement): AvatarZoneCovera
     crown: crownCount > 0 ? crownSum / crownCount : 0,
     core: coreCount > 0 ? coreSum / coreCount : 0,
     body: bodyCount > 0 ? bodySum / bodyCount : 0,
-    leftWing: leftWingCount > 0 ? leftWingSum / leftWingCount : 0,
-    rightWing: rightWingCount > 0 ? rightWingSum / rightWingCount : 0,
     total: totalCount > 0 ? totalSum / totalCount : 0,
+    crownBlackFrac: crownOpaque > 0 ? crownBlack / crownOpaque : 0,
+    coreBlackFrac: coreOpaque > 0 ? coreBlack / coreOpaque : 0,
   };
 }
 
@@ -1358,11 +1358,16 @@ function enforceBangsOverBrowsRenderOrder(
   }
 }
 
+type LastGoodState = {
+  canvas: HTMLCanvasElement | null;
+  frame: number;
+};
+
 function renderStageToTarget(
   stage: StageHandle,
   targetCanvas: HTMLCanvasElement,
   p: DrawParams,
-  lastGoodCanvas?: HTMLCanvasElement | null,
+  lastGood?: LastGoodState | null,
 ) {
   const {F, shared, user, model, renderer} = stage;
   const {canvas: glCanvas, gl} = shared;
@@ -1422,9 +1427,6 @@ function renderStageToTarget(
     targetCanvas.height = p.pixelH;
   }
   const ctx = targetCanvas.getContext('2d');
-  const covKey = `${p.speakerRole}:${p.bustFraction.toFixed(2)}`;
-  const baseline = baselineCoverageCache.get(covKey);
-
   let renderedOk = false;
   for (let attempt = 0; attempt < 4; attempt++) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1461,43 +1463,39 @@ function renderStageToTarget(
       renderedOk = true;
       break;
     }
-    const crownOk = baseline ? cov.crown >= baseline.crown * 0.8 : cov.crown >= 0.28;
-    const coreMin = baseline ? Math.max(0.62, baseline.core * 0.85) : 0.62;
-    const bodyMin = baseline ? Math.max(0.55, baseline.body * 0.84) : 0.45;
-    const leftWingOk = baseline ? cov.leftWing >= baseline.leftWing * 0.62 : true;
-    const rightWingOk = baseline ? cov.rightWing >= baseline.rightWing * 0.62 : true;
-    const totalOk = baseline ? cov.total >= baseline.total * 0.88 : cov.total >= 0.22;
-    if (
-      crownOk &&
-      cov.core >= coreMin &&
-      cov.body >= bodyMin &&
-      leftWingOk &&
-      rightWingOk &&
-      totalOk
-    ) {
-      if (!baseline && cov.core >= 0.72 && cov.crown >= 0.3 && cov.body >= 0.55) {
-        baselineCoverageCache.set(covKey, cov);
-      }
+    // Direct defect detection (no brittle relative baseline cache that false-triggers on gestures):
+    // reject only genuine transparent holes or opaque-black WebGL tile corruption.
+    const noTransparentHole =
+      cov.crown >= 0.16 && cov.core >= 0.45 && cov.body >= 0.35 && cov.total >= 0.18;
+    const noBlackTileGlitch = cov.crownBlackFrac < 0.2 && cov.coreBlackFrac < 0.15;
+    if (noTransparentHole && noBlackTileGlitch) {
       renderedOk = true;
       break;
     }
   }
 
-  // Fail-closed: save clean frame or reuse last verified frame instead of ever showing a hole
-  if (ctx && lastGoodCanvas) {
+  // Save verified frame; only fall back to lastGoodCanvas when adjacent (<= 2 frames apart).
+  // In parallel Remotion rendering (concurrency=12), reusing a 12+ frame old cached canvas
+  // produces a violent periodic sawtooth stutter loop.
+  if (ctx && lastGood?.canvas) {
     if (renderedOk) {
-      if (lastGoodCanvas.width !== p.pixelW || lastGoodCanvas.height !== p.pixelH) {
-        lastGoodCanvas.width = p.pixelW;
-        lastGoodCanvas.height = p.pixelH;
+      if (lastGood.canvas.width !== p.pixelW || lastGood.canvas.height !== p.pixelH) {
+        lastGood.canvas.width = p.pixelW;
+        lastGood.canvas.height = p.pixelH;
       }
-      const lctx = lastGoodCanvas.getContext('2d');
+      const lctx = lastGood.canvas.getContext('2d');
       if (lctx) {
         lctx.clearRect(0, 0, p.pixelW, p.pixelH);
         lctx.drawImage(targetCanvas, 0, 0);
+        lastGood.frame = p.frame;
       }
-    } else if (lastGoodCanvas.width === p.pixelW && lastGoodCanvas.height === p.pixelH) {
+    } else if (
+      Math.abs(p.frame - lastGood.frame) <= 2 &&
+      lastGood.canvas.width === p.pixelW &&
+      lastGood.canvas.height === p.pixelH
+    ) {
       ctx.clearRect(0, 0, p.pixelW, p.pixelH);
-      ctx.drawImage(lastGoodCanvas, 0, 0);
+      ctx.drawImage(lastGood.canvas, 0, 0);
     }
   }
 }
@@ -1547,15 +1545,16 @@ export const Live2DAvatar: React.FC<{
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const lastGoodCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  if (!lastGoodCanvasRef.current && typeof document !== 'undefined') {
-    lastGoodCanvasRef.current = document.createElement('canvas');
+  const lastGoodRef = useRef<LastGoodState>({canvas: null, frame: -9999});
+  if (!lastGoodRef.current.canvas && typeof document !== 'undefined') {
+    lastGoodRef.current.canvas = document.createElement('canvas');
   }
   const stageRef = useRef<StageHandle | null>(null);
   const envelopeRef = useRef<Float32Array | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
 
-  const dpr = 2;
+  const maxDim = Math.max(width, height);
+  const dpr = maxDim > 640 ? Math.min(1.5, 1280 / maxDim) : 2;
   const pixelW = Math.round(width * dpr);
   const pixelH = Math.round(height * dpr);
 
@@ -1618,12 +1617,7 @@ export const Live2DAvatar: React.FC<{
           return;
         }
         stageRef.current = stage;
-        renderStageToTarget(
-          stage,
-          canvasRef.current,
-          drawParamsRef.current,
-          lastGoodCanvasRef.current,
-        );
+        renderStageToTarget(stage, canvasRef.current, drawParamsRef.current, lastGoodRef.current);
         setStatus('ready');
         finishDelay();
       })
@@ -1661,7 +1655,7 @@ export const Live2DAvatar: React.FC<{
         pixelW,
         pixelH,
       },
-      lastGoodCanvasRef.current,
+      lastGoodRef.current,
     );
   }, [
     status,
