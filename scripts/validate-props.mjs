@@ -5,7 +5,7 @@
  * slide-focus vs. dialogue-content contradictions before rendering starts.
  *
  * Usage:
- *   node scripts/validate-props.mjs sample/props-imozuru.json
+ *   node scripts/validate-props.mjs public/<slug>-props.json
  */
 import fs from 'node:fs';
 import path from 'node:path';

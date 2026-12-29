@@ -9,10 +9,10 @@
  *   node scripts/upload-youtube.mjs --auth --manual --client-secret ~/.config/tool-survey-video/youtube-client-secret.json --channel-id <YOUR_CHANNEL_ID>
  *
  *   # 2. Dry-run metadata check
- *   node scripts/upload-youtube.mjs --video out/imozuru.mp4 --props sample/props-imozuru.json --dry-run
+ *   node scripts/upload-youtube.mjs --video out/<slug>.mp4 --props public/<slug>-props.json --dry-run
  *
  *   # 3. Upload video (defaults to privacy=private)
- *   node scripts/upload-youtube.mjs --video out/imozuru.mp4 --props sample/props-imozuru.json --channel-id <YOUR_CHANNEL_ID> --privacy private
+ *   node scripts/upload-youtube.mjs --video out/<slug>.mp4 --props public/<slug>-props.json --channel-id <YOUR_CHANNEL_ID> --privacy private
  */
 
 import fs from 'node:fs';

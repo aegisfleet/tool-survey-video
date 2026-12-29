@@ -3,7 +3,7 @@
  * Parse a tool-survey-report Markdown file into a Remotion props JSON skeleton.
  *
  * Usage:
- *   node scripts/parse-report.mjs --in sample/imozuru.md --out sample/props-generated.json
+ *   node scripts/parse-report.mjs --in <path/to/report.md> --out public/<slug>-props.json
  */
 import fs from 'node:fs';
 import path from 'node:path';

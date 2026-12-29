@@ -57,28 +57,28 @@ npm run typecheck
 ### 2. レポートから `props.json` を生成・検証
 
 ```bash
-npm run parse -- --in sample/imozuru.md --out sample/props-imozuru.json
-npm run validate -- sample/props-imozuru.json
+npm run parse -- --in <path/to/report.md> --out public/<slug>-props.json
+npm run validate -- public/<slug>-props.json
 ```
 
 ### 3. 動画・サムネイル・チャンネルバナーをレンダリング
 
 ```bash
 # フルHD 通常動画（1920x1080）＋ YouTubeチャプター書き出し
-npm run render -- --comp ToolOverviewVideo --props sample/props-imozuru.json --out out/imozuru.mp4
+npm run render -- --comp ToolOverviewVideo --props public/<slug>-props.json --out out/<slug>.mp4
 
 # 確認用の軽量プレビュー（960x540 / 0.5xスケール）
-npm run render -- --comp ToolOverviewVideo --props sample/props-imozuru.json --out out/imozuru_preview.mp4 --preview
+npm run render -- --comp ToolOverviewVideo --props public/<slug>-props.json --out out/<slug>_preview.mp4 --preview
 
 # 9:16 ショート動画（本編セリフは既定 1.10x 自動テンポアップ・ピッチ維持、`--shorts-tempo 1.0` で等速）
-npm run render -- --comp ToolShortsVideo --props sample/props-imozuru.json --out out/imozuru_shorts.mp4
+npm run render -- --comp ToolShortsVideo --props public/<slug>-props.json --out out/<slug>_shorts.mp4
 
 # 9:16 Shorts SafeZone QA チェック静止画
-npm run render -- --comp SafeZoneShorts --props sample/props-imozuru.json --out out/safezone_qa.png --frame 150
+npm run render -- --comp SafeZoneShorts --props public/<slug>-props.json --out out/safezone_qa.png --frame 150
 
 # 横・縦サムネイル（YouTube API 2MB 未満の JPEG 推奨）
-npm run render -- --comp ToolThumbnail --props sample/props-imozuru.json --out out/imozuru_thumbnail.jpg
-npm run render -- --comp ToolShortsThumbnail --props sample/props-imozuru.json --out out/imozuru_shorts_thumbnail.jpg
+npm run render -- --comp ToolThumbnail --props public/<slug>-props.json --out out/<slug>_thumbnail.jpg
+npm run render -- --comp ToolShortsThumbnail --props public/<slug>-props.json --out out/<slug>_shorts_thumbnail.jpg
 
 # YouTube チャンネルバナー（2560x1440）
 npx remotion still src/index.ts ChannelBanner out/channel_banner.jpg --image-format=jpeg --jpeg-quality=92
@@ -91,9 +91,9 @@ Google Colab MCP 経由で **CPU High-RAM（8 vCPU / 50 GiB RAM）** の一時�
 ```bash
 # 推奨: 1回の Colab セッションで 16:9 本編 ＋ 9:16 ショート動画を一括書き出し（チャプターも自動出力）
 npm run render:colab -- \
-  --props sample/props-imozuru.json \
-  --job ToolOverviewVideo:out/imozuru.mp4 \
-  --job ToolShortsVideo:out/imozuru_shorts.mp4
+  --props public/<slug>-props.json \
+  --job ToolOverviewVideo:out/<slug>.mp4 \
+  --job ToolShortsVideo:out/<slug>_shorts.mp4
 ```
 
 - 認証は `COLAB_ACCESS_TOKEN`、`google-colab-cli` の OAuth2 認証情報、または ADC（`gcloud auth application-default login`）を自動参照します。
