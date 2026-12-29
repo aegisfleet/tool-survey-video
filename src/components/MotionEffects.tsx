@@ -5,8 +5,8 @@ import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from
 import {CheckIcon} from './Icons';
 
 // Highlight key phrases (quoted text, numbers+units, 無料/不要/OSS, and tech names) with kinetic pop
-const KEYWORD_PATTERN =
-  /(「[^」]{1,18}」|『[^』]{1,18}』|[¥$￥]\d+(?:,\d{3})*(?:\.\d+)?|\d+(?:,\d{3})*(?:\.\d+)?(?:\+|％|%|倍|秒|分|時間|円|ドル|万円|億円|個|種|件|段階|バイナリ|サービス)|完全無料|無料|Docker不要|アカウント不要|課金ゼロ|OSS|MIT|CC0|Rust製|AIエージェント)/g;
+export const KEYWORD_PATTERN =
+  /(「[^」]{1,18}」|『[^』]{1,18}』|[¥$￥]\d+(?:,\d{3})*(?:\.\d+)?|\d+(?:,\d{3})*(?:\.\d+)?(?:\+|％|%|倍|秒間|秒(?![間])|分割|分間|分(?![割野岐布解析離散子母類間])|時間|万円|億円|万超え|万超|円|ドル|種類|種(?![類])|個|件|段階|言語|バイナリ|サービス)|完全無料|無料|Docker不要|アカウント不要|課金ゼロ|OSS|MIT|CC0|Rust製|AIエージェント)/g;
 
 export const KineticSubtitleText: React.FC<{
   text: string;
