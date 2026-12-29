@@ -83,6 +83,7 @@ export const CHAPTER_DEFS = MAIN_CHAPTER_DEFS;
 export type TimingOptions = {
   openerSec?: number | null;
   endingSec?: number | null;
+  chapterLabels?: Partial<Record<ChapterId, string>>;
 };
 
 export const hasPerLineDurations = (dialogue?: DialogueLine[]): boolean =>
@@ -175,7 +176,7 @@ export const computeChapterTimings = (
     const durationInFrames = Math.round(options.openerSec * FPS);
     chapters.push({
       id: 'opener',
-      label: '冒頭フック',
+      label: options?.chapterLabels?.opener?.trim() || '冒頭フック',
       from: cursor,
       durationInFrames,
       narrationOffset: 0,
@@ -214,7 +215,7 @@ export const computeChapterTimings = (
 
     chapters.push({
       id: def.id,
-      label: def.label,
+      label: options?.chapterLabels?.[def.id]?.trim() || def.label,
       from: cursor,
       durationInFrames,
       narrationOffset: def.narrationOffsetFrames,
@@ -227,7 +228,7 @@ export const computeChapterTimings = (
     const durationInFrames = Math.round(options.endingSec * FPS);
     chapters.push({
       id: 'ending',
-      label: 'エンディング',
+      label: options?.chapterLabels?.ending?.trim() || 'エンディング',
       from: cursor,
       durationInFrames,
       narrationOffset: 0,
@@ -318,7 +319,11 @@ const SHORTS_DROP_ORDER: ShortsChapterId[] = ['quickstart', 'problem', 'closing'
 
 export const computeShortsChapterTimings = (
   dialoguesById: Partial<Record<ShortsChapterId, DialogueLine[] | undefined>>,
-  options?: {openerSec?: number | null; maxSeconds?: number},
+  options?: {
+    openerSec?: number | null;
+    maxSeconds?: number;
+    chapterLabels?: Partial<Record<ChapterId, string>>;
+  },
 ): ChapterTiming[] => {
   const maxFrames = Math.round((options?.maxSeconds ?? MAX_SHORTS_SEC) * FPS);
   const included = new Set<ShortsChapterId>(SHORTS_CHAPTER_DEFS.map((d) => d.id));
@@ -331,7 +336,7 @@ export const computeShortsChapterTimings = (
       const durationInFrames = Math.round(options.openerSec * FPS);
       chapters.push({
         id: 'opener',
-        label: '冒頭フック',
+        label: options?.chapterLabels?.opener?.trim() || '冒頭フック',
         from: cursor,
         durationInFrames,
         narrationOffset: 0,
@@ -359,7 +364,7 @@ export const computeShortsChapterTimings = (
       }
       chapters.push({
         id: def.id,
-        label: def.label,
+        label: options?.chapterLabels?.[def.id]?.trim() || def.label,
         from: cursor,
         durationInFrames,
         narrationOffset: def.narrationOffsetFrames,

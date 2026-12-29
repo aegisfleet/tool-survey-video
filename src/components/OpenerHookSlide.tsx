@@ -112,7 +112,7 @@ export const OpenerHookSlide: React.FC<{
     extrapolateRight: 'clamp',
   });
 
-  const ngScale = interpolate(frame, [0, silenceStart], [1.0, 1.15], {
+  const ngScale = interpolate(frame, [0, silenceStart], [1.0, 1.04], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -203,12 +203,12 @@ export const OpenerHookSlide: React.FC<{
                 position: 'absolute',
                 inset: 0,
                 transform: `scale(${ngScale})`,
-                transformOrigin: '42% 48%',
+                transformOrigin: '16% 50%',
                 opacity: isInterrupt ? 0.42 : 1,
                 display: 'grid',
                 gridTemplateColumns: '1.04fr 0.96fr',
                 alignItems: 'center',
-                padding: '56px 64px',
+                padding: '56px 84px',
                 gap: 20,
               }}
             >

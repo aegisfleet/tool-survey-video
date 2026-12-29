@@ -27,10 +27,12 @@
    - `evaluation.dialogue[*]`: 必ず `focus`（`'pros' | 'cons' | 'both'`）を明示
    - `closing`: `title`, `summary`, `cta`（`ctaText` は禁止）
    - `ending`: `heading`, `subheading`, `nextVideoLabel`, `reportTitle`, `reportUrlLabel`, `subscribeLabel`
-5. **`audio` の実在パス規約**
+5. **番外編・記事解説のチャプター見出し上書き（`meta.chapterLabels`）**
+   - ツール解説以外の番外編（記事解説・比較特集等）では、`meta.chapterLabels`（例: `features: '7つの戦いの全体マップ'`, `quickstart: '主な対策アイデア'`, `evaluation: '4つのモデル比較'`, `closing: 'まとめ・元記事案内'`）を設定し、画面左上コーナー座布団と `.chapters.txt` の文言を企画内容に一致させる。
+6. **`audio` の実在パス規約**
    - `audio.bgm` は `public/` 配下に実在するパス（標準: `media/bgm-cyber-tech.mp3`）
    - 標準 SE を使う場合は `audio.se` を省略する（存在しないパスを書かない）
-6. **9:16 Shorts 尺の上限**
+7. **9:16 Shorts 尺の上限**
    - 推定 Shorts 尺（`opener + body/1.10 + 10s`）が **160 秒以内（175 秒超でエラー）** になるよう `shortsExclude` と `shortsDurationSec` を見積もる。
 
 ## 完了条件（検証コマンド）

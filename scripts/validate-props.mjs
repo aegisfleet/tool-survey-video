@@ -1078,6 +1078,27 @@ export function validateProps(props) {
     }
   }
 
+  // Dialogue line length & visual tempo pacing guard (prevents dense 3-4 line captions & static lulls)
+  for (const sk of [
+    'intro',
+    'hook',
+    'problem',
+    'features',
+    'quickstart',
+    'evaluation',
+    'closing',
+  ]) {
+    const dlg = props.scenes?.[sk]?.dialogue;
+    if (!Array.isArray(dlg)) continue;
+    dlg.forEach((line, idx) => {
+      if (typeof line?.text === 'string' && line.text.trim().length > 100) {
+        warnings.push(
+          `scenes.${sk}.dialogue[${idx}].text is ${line.text.trim().length} chars (> 100 chars). Split long monologues into 50-75 char exchanges (<= 2 caption lines) to keep visual tempo lively and reduce static lulls.`,
+        );
+      }
+    });
+  }
+
   // 9:16 Shorts 3-minute (180s) duration cap guard (shift-left before Colab render)
   const openerDur = Number(props.scenes?.opener?.durationSec ?? 0);
   if (Number.isFinite(openerDur) && openerDur > 0) {

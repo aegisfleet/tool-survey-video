@@ -866,51 +866,76 @@ export const BlurSplitText: React.FC<{
       ? highlightCharStart + Array.from(highlightText).length
       : -1;
 
+  // Group consecutive ASCII alphanumeric/numeric runs (e.g. "10", "+1.47%", "AI") into nowrap chunks
+  // so multi-digit numbers and English tokens never split across lines.
+  const tokens: Array<{nowrap: boolean; items: Array<{ch: string; idx: number}>}> = [];
+  const isAtomicAscii = (c: string) => /[A-Za-z0-9.,+%]/.test(c);
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const atomic = isAtomicAscii(ch);
+    const prev = tokens[tokens.length - 1];
+    if (atomic && prev?.nowrap) {
+      prev.items.push({ch, idx: i});
+    } else {
+      tokens.push({nowrap: atomic, items: [{ch, idx: i}]});
+    }
+  }
+
+  const renderChar = (ch: string, idx: number) => {
+    const local = Math.max(0, frame - startFrame - idx * staggerFrames);
+    const p = spring({
+      frame: local,
+      fps,
+      config: {damping: 18, stiffness: 220, mass: 0.7},
+    });
+    const opacity = interpolate(p, [0, 0.45, 1], [0, 0.88, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const blur = interpolate(p, [0, 1], [blurPx, 0], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const ty = interpolate(p, [0, 1], [yOffset, 0], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const scale = interpolate(p, [0, 1], [0.94, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const isHighlighted =
+      highlightCharStart >= 0 && idx >= highlightCharStart && idx < highlightCharEnd;
+
+    return (
+      <span
+        key={idx}
+        style={{
+          display: 'inline-block',
+          opacity,
+          filter: blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none',
+          transform: `translateY(${ty.toFixed(1)}px) scale(${scale.toFixed(3)})`,
+          color: isHighlighted ? highlightColor : undefined,
+          textShadow: isHighlighted ? '0 0 18px rgba(255, 214, 10, 0.35)' : undefined,
+          whiteSpace: ch === ' ' ? 'pre' : undefined,
+        }}
+      >
+        {ch}
+      </span>
+    );
+  };
+
   return (
     <span style={{display: 'inline-block', ...style}}>
-      {chars.map((ch, idx) => {
-        const local = Math.max(0, frame - startFrame - idx * staggerFrames);
-        const p = spring({
-          frame: local,
-          fps,
-          config: {damping: 18, stiffness: 220, mass: 0.7},
-        });
-        const opacity = interpolate(p, [0, 0.45, 1], [0, 0.88, 1], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp',
-        });
-        const blur = interpolate(p, [0, 1], [blurPx, 0], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp',
-        });
-        const ty = interpolate(p, [0, 1], [yOffset, 0], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp',
-        });
-        const scale = interpolate(p, [0, 1], [0.94, 1], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp',
-        });
-        const isHighlighted =
-          highlightCharStart >= 0 && idx >= highlightCharStart && idx < highlightCharEnd;
-
-        return (
-          <span
-            key={idx}
-            style={{
-              display: 'inline-block',
-              opacity,
-              filter: blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none',
-              transform: `translateY(${ty.toFixed(1)}px) scale(${scale.toFixed(3)})`,
-              color: isHighlighted ? highlightColor : undefined,
-              textShadow: isHighlighted ? '0 0 18px rgba(255, 214, 10, 0.35)' : undefined,
-              whiteSpace: ch === ' ' ? 'pre' : undefined,
-            }}
-          >
-            {ch}
+      {tokens.map((tok, tIdx) =>
+        tok.nowrap && tok.items.length > 1 ? (
+          <span key={`tok-${tIdx}`} style={{display: 'inline-block', whiteSpace: 'nowrap'}}>
+            {tok.items.map(({ch, idx}) => renderChar(ch, idx))}
           </span>
-        );
-      })}
+        ) : (
+          tok.items.map(({ch, idx}) => renderChar(ch, idx))
+        ),
+      )}
     </span>
   );
 };

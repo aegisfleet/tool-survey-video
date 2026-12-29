@@ -2544,7 +2544,10 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
   const openerSec = props.scenes?.opener
     ? (props.scenes.opener.durationSec ?? DEFAULT_OPENER_SEC)
     : null;
-  const chapters = computeShortsChapterTimings(dialoguesById, {openerSec});
+  const chapters = computeShortsChapterTimings(dialoguesById, {
+    openerSec,
+    chapterLabels: props.meta?.chapterLabels,
+  });
   const totalFrames = totalVideoFrames(chapters);
   const progressPct = Math.min(100, Math.max(0, (frame / Math.max(1, totalFrames - 1)) * 100));
 

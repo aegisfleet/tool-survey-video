@@ -525,6 +525,8 @@ export type ToolVideoProps = {
     latestHighlight?: string;
     targetUsers?: string[];
     themePreset?: ThemePreset;
+    /** Optional custom chapter labels (especially for extra/article explainer episodes). */
+    chapterLabels?: Partial<Record<ChapterId, string>>;
   };
   characters: {
     lead: CharacterProfile;
