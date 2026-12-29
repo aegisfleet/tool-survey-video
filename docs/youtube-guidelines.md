@@ -100,9 +100,9 @@ https://aegisfleet.github.io/tool-survey-report/reports/<slug>/
 3. 概要欄の「詳細調査レポート URL」「公式リポジトリ URL」が `_reports/<slug>.md` の実URLと一致していること。
 4. サムネイル画像が指定されており、スマホ一覧サイズでも文字が潰れず実画面／ビジュアルが主役になっていること。
 5. YouTube Studio で公開した後、以下の 2 つをセットで実施すること（非公開アップロード時には再生リストへ追加しない）:
-   - 公開済み動画を対応する再生リストへ追加する（`node scripts/upload-youtube.mjs --add-to-playlist <videoId>` / Shorts は `--shorts`）。
-     - 本編（16:9）: `PLXVgReDnqtlg`（AI・開発ツール解説（本編））
-     - Shorts（9:16）: `PLN_9hnY8ZxHs`（AI・開発ツール解説 Shorts）
+   - 公開済み動画を対応する再生リストへ追加する（`node scripts/upload-youtube.mjs --add-to-playlist <videoId>` / Shorts は `--shorts`、番外編は `--extra`）。
+     - 通常解説 本編（16:9）: `PLXVgReDnqtlg` / Shorts（9:16）: `PLN_9hnY8ZxHs`
+     - 番外編 本編（16:9）: `PLAWZTDZzHDqI` / Shorts（9:16）: `PLFgx22sR4nBs`
    - `aegisfleet/tool-survey-report` の `_reports/<slug>.md` のフロントマター（`videos.youtube` / `videos.youtube_shorts`）へ URL を反映して PR マージする（マージ時の Pages ビルドで上記再生リスト RSS が再取得され、ホーム画面の「新着解説動画」へ即時反映される）。
 
 ## 5. チャンネルブランディング運用
