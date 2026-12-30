@@ -1,0 +1,341 @@
+{
+  "audio": {
+    "bgm": "media/bgm-theme.mp3",
+    "sectionSe": "media/se/whoosh.mp3"
+  },
+  "characters": {
+    "junior": {
+      "accentColor": "#38BDF8",
+      "avatar": "characters/trebo-normal.png",
+      "avatars": {
+        "caution": "characters/trebo-caution.png",
+        "explain": "characters/trebo-explain.png",
+        "normal": "characters/trebo-normal.png",
+        "playful": "characters/trebo-playful.png"
+      },
+      "name": "トレボ",
+      "reading": "とれぼ",
+      "roleLabel": "トレンドロボ",
+      "ttsVoice": "avocado_v2:vd5022_ja_jp_a7f2764e"
+    },
+    "lead": {
+      "accentColor": "#FF6B4A",
+      "avatar": "characters/meguru-normal.png",
+      "avatars": {
+        "caution": "characters/meguru-caution.png",
+        "explain": "characters/meguru-explain.png",
+        "normal": "characters/meguru-normal.png",
+        "playful": "characters/meguru-playful.png"
+      },
+      "name": "潮見 巡",
+      "reading": "しおみ めぐる",
+      "roleLabel": "進行・解説",
+      "ttsVoice": "avocado_v2:vd3850_ja_jp_8ecf5fe9"
+    }
+  },
+  "date": "2026-12-30",
+  "dateLabel": "12月30日",
+  "reportUrl": "https://aegisfleet.github.io/tool-survey-report/trending/2026-12-30/",
+  "sections": [
+    {
+      "dialogue": [
+        {
+          "emotion": "playful",
+          "speaker": "lead",
+          "text": "こんばんは、潮見巡です。12月30日のAI開発トレンド、今日も拾ってきました。",
+          "topicIndex": 0,
+          "ttsText": "こんばんは、しおみめぐるです。じゅうにがつさんじゅうにちの、エーアイかいはつトレンド、きょうもひろってきました。",
+          "audioFile": "staged/trending-2026-12-30/line-001.mp3",
+          "durationSec": 5.979
+        },
+        {
+          "emotion": "normal",
+          "speaker": "junior",
+          "text": "トレンドロボのトレボです。今日は年末らしい、守りと攻めが両方そろった一日でしたね。",
+          "topicIndex": 0,
+          "ttsText": "トレンドロボのトレボです。きょうはねんまつらしい、まもりとせめがりょうほうそろったいちにちでしたね。",
+          "audioFile": "staged/trending-2026-12-30/line-002.mp3",
+          "durationSec": 5.907
+        },
+        {
+          "emotion": "explain",
+          "speaker": "lead",
+          "text": "まず緊急のセキュリティが複数件。次に、映像と音を同時に作る大型AIの公開。そして、AIを安全に操作させる基盤ツールです。",
+          "topicIndex": 1,
+          "ttsText": "まずきんきゅうのセキュリティがふくすうけん。つぎに、えいぞうとおとをどうじにつくるおおがたエーアイのこうかい。そして、エーアイをあんぜんにそうささせるきばんツールです。",
+          "audioFile": "staged/trending-2026-12-30/line-003.mp3",
+          "durationSec": 9.871
+        },
+        {
+          "emotion": "explain",
+          "speaker": "junior",
+          "text": "関係ある人だけでも先に確認できるよう、該当者と対策から順にいきましょう。",
+          "topicIndex": 2,
+          "ttsText": "かんけいあるひとだけでもさきにかくにんできるよう、がいとうしゃとたいさくからじゅんにいきましょう。",
+          "audioFile": "staged/trending-2026-12-30/line-004.mp3",
+          "durationSec": 5.3
+        }
+      ],
+      "heading": "年末に、守りと攻めが同時に来た一日",
+      "id": "summary",
+      "label": "30秒サマリー",
+      "topics": [
+        {
+          "name": "緊急セキュリティ",
+          "summary": "Googleの試験環境侵入の公表と、VPN・CMSの緊急修正呼びかけ",
+          "tag": "まず確認"
+        },
+        {
+          "name": "大型オープンモデル",
+          "summary": "映像＋音声を同時生成するMAGI-2と、100万トークン対応のLing-3.3-flash",
+          "tag": "無料公開"
+        },
+        {
+          "name": "AIの安全な操作基盤",
+          "summary": "隔離環境でAIにPCを操作させるNOCAなど、接続層のツールが注目",
+          "tag": "注目"
+        }
+      ]
+    },
+    {
+      "dialogue": [
+        {
+          "emotion": "caution",
+          "speaker": "lead",
+          "text": "1件目はGoogleです。休暇期間に試験環境へ侵入され、Gemini 4関連のコードが複製されたと公表されました。",
+          "topicIndex": 0,
+          "ttsText": "いっけんめはグーグルです。きゅうかきかんにしけんかんきょうへしんにゅうされ、ジェミニフォーかんれんのコードがふくせいされたとこうひょうされました。",
+          "audioFile": "staged/trending-2026-12-30/line-005.mp3",
+          "durationSec": 7.657
+        },
+        {
+          "emotion": "caution",
+          "speaker": "junior",
+          "text": "利用者のデータやモデルの本体は無事と確認されているそうです。ただ、テスト環境も攻撃対象になる、という教訓ですね。",
+          "topicIndex": 0,
+          "ttsText": "りようしゃのデータやモデルのほんたいはぶじとかくにんされているそうです。ただ、テストかんきょうもこうげきたいしょうになる、というきょうくんですね。",
+          "audioFile": "staged/trending-2026-12-30/line-006.mp3",
+          "durationSec": 8.229
+        },
+        {
+          "emotion": "caution",
+          "speaker": "lead",
+          "text": "2件目、SonicWallのSMA 1000。ログインなしで管理設定を読み書きできる欠陥で、悪用が確認されています。",
+          "topicIndex": 1,
+          "ttsText": "にけんめ、ソニックウォールのエスエムエーせん。ログインなしでかんりせっていをよみかきできるけっかんで、あくようがかくにんされています。",
+          "audioFile": "staged/trending-2026-12-30/line-007.mp3",
+          "durationSec": 7.657
+        },
+        {
+          "emotion": "explain",
+          "speaker": "junior",
+          "text": "運用している企業は、管理画面の外部公開を止めて、公式パッチの適用を優先してください。",
+          "topicIndex": 1,
+          "ttsText": "うんようしているきぎょうは、かんりがめんのがいぶこうかいをとめて、こうしきパッチのてきようをゆうせんしてください。",
+          "audioFile": "staged/trending-2026-12-30/line-008.mp3",
+          "durationSec": 5.979
+        },
+        {
+          "emotion": "caution",
+          "speaker": "lead",
+          "text": "3件目はMovable Type。外部から任意のプログラムを実行される欠陥で、実際の攻撃が確認されています。",
+          "topicIndex": 2,
+          "ttsText": "さんけんめはムーバブルタイプ。がいぶからにんいのプログラムをじっこうされるけっかんで、じっさいのこうげきがかくにんされています。",
+          "audioFile": "staged/trending-2026-12-30/line-009.mp3",
+          "durationSec": 7.193
+        },
+        {
+          "emotion": "explain",
+          "speaker": "junior",
+          "text": "セルフホストで運用している人は、9.3.3や9.0.13など、修正版への更新が対策です。",
+          "topicIndex": 2,
+          "ttsText": "セルフホストでうんようしているひとは、きゅうてんさんてんさんや、きゅうてんゼロてんいちさんなど、しゅうせいばんへのこうしんがたいさくです。",
+          "audioFile": "staged/trending-2026-12-30/line-010.mp3",
+          "durationSec": 7.514
+        }
+      ],
+      "heading": "該当する人は、年内に確認を",
+      "id": "security",
+      "label": "緊急セキュリティ",
+      "topics": [
+        {
+          "name": "Google Gemini 4",
+          "summary": "試験環境へ侵入され関連コードが複製されたと公表。利用者データやモデル本体は無事と確認",
+          "tag": "教訓: テスト環境も標的"
+        },
+        {
+          "name": "SonicWall SMA 1000",
+          "summary": "認証なしで管理設定を読み書きできる欠陥。悪用確認済みで緊急一覧に追加",
+          "tag": "対策: 管理画面を遮断＋パッチ"
+        },
+        {
+          "name": "Movable Type",
+          "summary": "外部から任意のプログラムを実行される欠陥。実際の攻撃を確認",
+          "tag": "対策: 9.3.3 / 9.0.13 / 8.8.9等へ更新"
+        }
+      ]
+    },
+    {
+      "dialogue": [
+        {
+          "emotion": "playful",
+          "speaker": "lead",
+          "text": "ここからは攻めの話題です。Sand AIのMAGI-2は、映像とセリフや効果音を、1回でまとめて作る大型AIです。",
+          "topicIndex": 0,
+          "ttsText": "ここからはせめのわだいです。サンドエーアイのマギツーは、えいぞうとセリフやこうかおんを、いっかいでまとめてつくるおおがたエーアイです。",
+          "audioFile": "staged/trending-2026-12-30/line-011.mp3",
+          "durationSec": 7.657
+        },
+        {
+          "emotion": "explain",
+          "speaker": "junior",
+          "text": "これまでは映像のあとに音を後付けしていましたが、同じ時間軸で同時生成できるのがポイントですね。",
+          "topicIndex": 0,
+          "ttsText": "これまではえいぞうのあとにおとをあとづけしていましたが、おなじじかんじくでどうじせいせいできるのがポイントですね。",
+          "audioFile": "staged/trending-2026-12-30/line-012.mp3",
+          "durationSec": 6.622
+        },
+        {
+          "emotion": "explain",
+          "speaker": "lead",
+          "text": "ただし規模は桁違いで、公式は複数GPU構成が前提です。個人・研究利用は無料、商用は別途契約が要ります。",
+          "topicIndex": 0,
+          "ttsText": "ただしきぼはけたちがいで、こうしきはふくすうジーピーユーこうせいがぜんていです。こじん、けんきゅうりようはむりょう、しょうようはべっとけいやくがいります。",
+          "audioFile": "staged/trending-2026-12-30/line-013.mp3",
+          "durationSec": 8.121
+        },
+        {
+          "emotion": "playful",
+          "speaker": "junior",
+          "text": "もう1件、Ling-3.3-flashは約100万トークン、つまり本を何冊分も一度に読めるモデルです。",
+          "topicIndex": 1,
+          "ttsText": "もういっけん、リングさんてんさんフラッシュはやくひゃくまんトークン、つまりほんをなんさつぶんもいちどによめるモデルです。",
+          "audioFile": "staged/trending-2026-12-30/line-014.mp3",
+          "durationSec": 6.622
+        },
+        {
+          "emotion": "explain",
+          "speaker": "lead",
+          "text": "画像や動画も読めて、MITライセンスで商用利用も自由。自社基盤でAIを動かしたいチームには選択肢が増えました。",
+          "topicIndex": 1,
+          "ttsText": "がぞうやどうがもよめて、エムアイティーライセンスでしょうようりようもじゆう。じしゃきばんでエーアイをうごかしたいチームにはせんたくしがふえました。",
+          "audioFile": "staged/trending-2026-12-30/line-015.mp3",
+          "durationSec": 8.157
+        }
+      ],
+      "heading": "大型モデルが、相次いで無料公開",
+      "id": "release",
+      "label": "メジャーリリース",
+      "topics": [
+        {
+          "name": "Sand AI MAGI-2",
+          "summary": "720p映像とステレオ音声を1回で同時生成する超大型モデルをオープンウェイト公開",
+          "tag": "個人・研究利用は無料"
+        },
+        {
+          "name": "Ling-3.3-flash",
+          "summary": "約100万トークン対応、画像・動画も読めるモデルをMITライセンスで公開",
+          "tag": "商用利用も自由"
+        }
+      ]
+    },
+    {
+      "dialogue": [
+        {
+          "emotion": "explain",
+          "speaker": "lead",
+          "text": "注目ツールは、AIの操作を安全にする基盤です。NVIDIAのNOCAは、AIを隔離した実験室の中で動かします。",
+          "topicIndex": 0,
+          "ttsText": "ちゅうもくツールは、エーアイのそうさをあんぜんにするきばんです。エヌビディアのノカは、エーアイをかくりしたじっけんしつのなかでうごかします。",
+          "audioFile": "staged/trending-2026-12-30/line-016.mp3",
+          "durationSec": 8.264
+        },
+        {
+          "emotion": "normal",
+          "speaker": "junior",
+          "text": "APIキーをAIの箱に入れず、操作や通信の制限を外側でかける設計だそうです。暴走しても手元が守られますね。",
+          "topicIndex": 0,
+          "ttsText": "エーピーアイキーをエーアイのはこにいれず、そうさやつうしんのせいげんをそとがわでかけるせっけいだそうです。ぼうそうしてもてもとがまもられますね。",
+          "audioFile": "staged/trending-2026-12-30/line-017.mp3",
+          "durationSec": 7.8
+        },
+        {
+          "emotion": "playful",
+          "speaker": "lead",
+          "text": "もう1件はreverse-api-engineer。Webサイトの裏側の通信を記録して、プログラムから呼べるAPIに作り変えてくれます。",
+          "topicIndex": 1,
+          "ttsText": "もういっけんはリバースエーピーアイエンジニア。ウェブサイトのうらがわのつうしんをきろくして、プログラムからよべるエーピーアイにつくりかえてくれます。",
+          "audioFile": "staged/trending-2026-12-30/line-018.mp3",
+          "durationSec": 8.193
+        },
+        {
+          "emotion": "caution",
+          "speaker": "junior",
+          "text": "便利ですが、対象サイトの利用規約とアクセス頻度、認証情報の扱いには注意が必要です。",
+          "topicIndex": 1,
+          "ttsText": "べんりですが、たいしょうサイトのりようきやくとアクセスひんど、にんしょうじょうほうのあつかいにはちゅういがひつようです。",
+          "audioFile": "staged/trending-2026-12-30/line-019.mp3",
+          "durationSec": 6.479
+        }
+      ],
+      "heading": "AIに、安全に外の世界を触らせる",
+      "id": "tools",
+      "label": "注目ツール",
+      "topics": [
+        {
+          "name": "NVIDIA NOCA",
+          "summary": "AIにPCやブラウザを操作させるとき、隔離した実験室の中で動かすための基盤",
+          "tag": "Apache 2.0"
+        },
+        {
+          "name": "reverse-api-engineer",
+          "summary": "Webサイトの通信を記録し、型付きのAPIクライアントコードをAIが自動生成",
+          "tag": "規約・頻度に注意"
+        }
+      ]
+    },
+    {
+      "dialogue": [
+        {
+          "emotion": "explain",
+          "speaker": "lead",
+          "text": "まとめると、AIができることは広がり続ける一方で、守る側の境界の見直しも迫られた一日でした。",
+          "topicIndex": 0,
+          "ttsText": "まとめると、エーアイができることはひろがりつづけるいっぽうで、まもるがわのきょうかいのみなおしもせまられたいちにちでした。",
+          "audioFile": "staged/trending-2026-12-30/line-020.mp3",
+          "durationSec": 7.086
+        },
+        {
+          "emotion": "normal",
+          "speaker": "junior",
+          "text": "該当する機器やサイトがある人は、まず対策の確認から。詳しい内容とリンクは概要欄の記事にあります。",
+          "topicIndex": 0,
+          "ttsText": "がいとうするききやサイトがあるひとは、まずたいさくのかくにんから。くわしいないようとリンクはがいようらんのきじにあります。",
+          "audioFile": "staged/trending-2026-12-30/line-021.mp3",
+          "durationSec": 6.836
+        },
+        {
+          "emotion": "playful",
+          "speaker": "lead",
+          "text": "それでは、また明日。潮見巡とトレボでした。",
+          "topicIndex": 0,
+          "ttsText": "それでは、またあした。しおみめぐるとトレボでした。",
+          "audioFile": "staged/trending-2026-12-30/line-022.mp3",
+          "durationSec": 3.193
+        }
+      ],
+      "heading": "境界を広げるAIと、境界を守る人間",
+      "id": "closing",
+      "label": "総評",
+      "topics": [
+        {
+          "name": "今日のまとめ",
+          "summary": "AIの能力拡張と、検証環境・周辺機器の認証不備を狙う攻撃が同時に進んだ一日",
+          "tag": "詳細は記事へ"
+        }
+      ]
+    }
+  ],
+  "subtitle": "Google流出公表と緊急修正3件、映像＋音声AI MAGI-2公開",
+  "title": "今日のAI開発トレンド"
+}

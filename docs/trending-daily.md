@@ -1,0 +1,30 @@
+# trending日次ダイジェスト動画（TrendingDailyVideo）
+
+`tool-survey-report` の `_trending/YYYY-MM-DD.md`（日次トレンド記事）を、潮見巡（しおみめぐる）×トレボの掛け合いで解説する日次シリーズ。単体ツールの深掘り動画（白石美咲×高橋翔太）とは別シリーズとして、同じチャンネル内で再生リストとタイトル形式を分けて運用する。
+
+## 構成
+
+- 1920×1080 / 30fps、4分前後。30秒サマリー→緊急セキュリティ（該当者と対策中心）→メジャーリリース→注目ツール→総評。
+- 全トピックは読まず、各セクション2〜3件に絞る。台本は記事の範囲内に留め、断定を強めない。概要欄に記事リンクを置く。
+- キャラクター: 潮見巡（`public/characters/meguru-*.png`）×トレボ（`public/characters/trebo-*.png`）。表情は normal / explain / playful / caution。
+- 声はMuse TTS（速度112）。潮見巡 `avocado_v2:vd3850_ja_jp_8ecf5fe9`、トレボ `avocado_v2:vd5022_ja_jp_a7f2764e`（クールな低音の男性声。ロボット音声は使わない）。
+
+## props
+
+`public/trending-YYYY-MM-DD-props.json` に日付・タイトル・characters・sections（話題カード＋対話行）を持つ。対話行は字幕 `text` とTTS原稿 `ttsText`（かな読み表記）を分ける。`topicIndex` で発話中に強調する話題カードを指定する。
+
+## 音声生成とレンダリング
+
+音声ファイルは `public/staged/` 配下（gitignore対象）に生成し、コミットしない。再生成は次で行う（Muse環境のTTS CLIを使う）。
+
+```bash
+node scripts/generate-trending-voice.mjs --props public/trending-2026-12-30-props.json
+npx remotion render src/index.ts TrendingDailyVideo out/trending-2026-12-30.mp4 \
+  --props=public/trending-2026-12-30-props.json
+```
+
+生成スクリプトはセリフ単位でTTSを生成し、`ffprobe` の実尺を props の `durationSec` へ書き戻す。字幕・話者ハイライト・セクション尺はこの実尺で同期する。
+
+## 日次シリーズの例外
+
+日次ダイジェストには、単体深掘り向けの「1動画1つの3D表現追加」「4エージェント分業」「実演シーン必須」を適用しない。台本生成以外は決定的な処理に寄せ、音声検品（無音・誤読チェック）と代表フレーム目視を品質ゲートとする。

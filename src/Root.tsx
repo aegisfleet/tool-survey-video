@@ -1,11 +1,17 @@
 import type React from 'react';
 import {Composition, Still} from 'remotion';
+import trendingSampleProps from '../public/trending-2026-12-30-props.json';
 import {ChannelBanner} from './ChannelBanner';
 import {SafeZoneShorts} from './SafeZoneShorts';
 import {ToolOverviewVideo} from './ToolOverviewVideo';
 import {ToolShortsThumbnail} from './ToolShortsThumbnail';
 import {ToolShortsVideo} from './ToolShortsVideo';
 import {ToolThumbnail} from './ToolThumbnail';
+import {
+  type TrendingDailyProps,
+  TrendingDailyVideo,
+  trendingDurationFrames,
+} from './TrendingDailyVideo';
 import {
   computeChapterTimings,
   computeShortsChapterTimings,
@@ -276,6 +282,20 @@ export const RemotionRoot: React.FC = () => {
         width={SHORTS_WIDTH}
         height={SHORTS_HEIGHT}
         defaultProps={DEFAULT_PROPS}
+      />
+      <Composition
+        id="TrendingDailyVideo"
+        component={TrendingDailyVideo}
+        width={WIDTH}
+        height={HEIGHT}
+        fps={FPS}
+        durationInFrames={trendingDurationFrames(
+          trendingSampleProps as unknown as TrendingDailyProps,
+        )}
+        defaultProps={trendingSampleProps as unknown as TrendingDailyProps}
+        calculateMetadata={({props}) => ({
+          durationInFrames: trendingDurationFrames(props),
+        })}
       />
       <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} />
     </>
