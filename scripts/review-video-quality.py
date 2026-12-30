@@ -218,6 +218,9 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
             g12 = float(np.abs(f1.astype(np.int16) - f2.astype(np.int16)).mean())
             if g02 < 2.5 and abs(g01 - g02) < 2.5 and abs(g12 - g02) < 2.5:
                 for k, (x0, y0, x1, y1) in rois.items():
+                    # In 16:9 Opener (first ~7s), the left half is the NG/OK text card, not an avatar.
+                    if not is_portrait and k == "intro_l" and frame_idx < 220:
+                        continue
                     r0 = f0[y0:y1, x0:x1].astype(np.int16)
                     r1 = f1[y0:y1, x0:x1].astype(np.int16)
                     r2 = f2[y0:y1, x0:x1].astype(np.int16)

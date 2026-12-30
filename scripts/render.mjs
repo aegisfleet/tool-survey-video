@@ -475,6 +475,7 @@ if (!isStill || isSafeZoneStill) {
         }
         delete line.shortsText;
         delete line.shortsAudioFile;
+        delete line.shortsDurationSec;
         kept.push(line);
         keptIndices.push(i);
       }

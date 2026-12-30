@@ -273,8 +273,10 @@ function preflight(opts) {
     if (!opts.shortsTitle.includes('#Shorts')) {
       errors.push("--shorts-title must include exact '#Shorts' tag (capital S).");
     }
-    if (opts.shortsTitle.includes('|') && !opts.shortsTitle.includes('｜')) {
-      errors.push("--shorts-title must use full-width pipe '｜' instead of half-width '|'.");
+    if (!opts.shortsTitle.includes('｜')) {
+      errors.push(
+        "--shorts-title must use full-width pipe '｜' (format: '<一言フック>｜<ツール名> #Shorts').",
+      );
     }
   }
 
