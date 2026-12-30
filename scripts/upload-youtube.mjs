@@ -20,7 +20,8 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
-import {URL, URLSearchParams} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import {URL, URLSearchParams, fileURLToPath} from 'node:url';
 import {reviewRenderedVideo} from './review-audio.mjs';
 
 const DEFAULT_CONFIG_DIR = path.join(os.homedir(), '.config', 'tool-survey-video');
@@ -735,7 +736,9 @@ function runThumbnailReview(thumbPath) {
     'review-thumbnail.py',
   );
   if (!fs.existsSync(scriptPath)) return;
-  const res = spawnSync('python3', [scriptPath, '--image', thumbPath], {encoding: 'utf8'});
+  const args = [scriptPath, '--image', thumbPath];
+  if (/9x16|shorts/i.test(path.basename(thumbPath))) args.push('--shorts');
+  const res = spawnSync('python3', args, {encoding: 'utf8'});
   if (res.stdout?.trim()) console.log(res.stdout.trim());
   if (res.status !== 0) {
     throw new Error(
