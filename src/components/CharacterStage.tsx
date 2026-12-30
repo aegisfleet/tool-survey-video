@@ -12,7 +12,17 @@ export const CharacterStage: React.FC<{
   narrationOffset: number;
   narrationFrames: number;
   hideAvatars?: boolean;
-}> = ({lead, junior, dialogue = [], narrationOffset, narrationFrames, hideAvatars = false}) => {
+  /** Speaker accent colors; defaults to the 白石美咲/高橋翔太 pairing. */
+  speakerAccents?: {lead: string; junior: string};
+}> = ({
+  lead,
+  junior,
+  dialogue = [],
+  narrationOffset,
+  narrationFrames,
+  hideAvatars = false,
+  speakerAccents,
+}) => {
   const frame = useCurrentFrame();
   const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames);
 
@@ -40,12 +50,19 @@ export const CharacterStage: React.FC<{
   const isRightSpeaker = speaking === 'junior';
   const activeProfile = speaking === 'lead' ? lead : junior;
   // Pattern 2 matched speaker colors: Golden Yellow for 白石美咲, Sky Blue for 高橋翔太
-  const speakerAccent = speaking === 'lead' ? '#FFD60A' : '#38BDF8';
-  const speakerGradient =
-    speaking === 'lead'
+  const leadAccent = speakerAccents?.lead ?? '#FFD60A';
+  const juniorAccent = speakerAccents?.junior ?? '#38BDF8';
+  const speakerAccent = speaking === 'lead' ? leadAccent : juniorAccent;
+  const speakerGradient = speakerAccents
+    ? `linear-gradient(180deg, ${speakerAccent} 0%, ${speakerAccent} 100%)`
+    : speaking === 'lead'
       ? 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 60%, #D97706 100%)'
       : 'linear-gradient(180deg, #7DD3FC 0%, #38BDF8 60%, #0284C7 100%)';
-  const speakerRoleColor = speaking === 'lead' ? '#FDE047' : '#7DD3FC';
+  const speakerRoleColor = speakerAccents
+    ? speakerAccent
+    : speaking === 'lead'
+      ? '#FDE047'
+      : '#7DD3FC';
   const speakerBadgeText = '#080C16';
 
   const leadAvatar = resolveCharacterAvatar(

@@ -131,3 +131,10 @@
   - Blocker が 0 件（`PASS`）になった時点でループ終了。3 ラウンド目で残った判断事項のみユーザーへ確認する。
 - **実制作の実行（親エージェント集約）**: ④ Reviewer が `PASS` を出した後、TTS 生成・音声正規化・サムネイル作成・Colab レンダリング・品質 QA・非公開アップロード・公開後同期・振り返り PR は親エージェントが一気通貫で実行する。
 - **振り返りルールの反映先**: 公開後の振り返りで得た新ルールは、該当ロールの `docs/agents/0X-*.md` と `docs/agents/04-reviewer.md` へ直接反映し、ドキュメントの肥大化を防ぐ。
+
+## 8. trending日次ダイジェストシリーズ（潮見巡×トレボ）
+
+- `tool-survey-report` の `_trending/YYYY-MM-DD.md` を解説する日次シリーズは、単体深掘り（白石美咲×高橋翔太）と別シリーズとして扱う。コンポジションは `TrendingDailyVideo`、キャラクターは潮見巡（しおみめぐる）×トレボ（切り抜きは白いステッカーフチ付きで統一）、声はMuse TTS（速度112、潮見巡は「おちゃめなグミ」、トレボは「温厚な掛け軸」。ロボット音声は使わない）。BGMは専用の `public/media/bgm-future-pulse.mp3`。
+- 日次シリーズには第5章の3D表現の毎回追加、第7章の4エージェント分業、第2章の実演シーン必須を適用しない。構成・props・再生成手順の正本は [`docs/trending-daily.md`](./docs/trending-daily.md)。
+- 台本は記事の範囲内に留めて断定を強めず、緊急セキュリティは該当者と対策を中心に伝える。概要欄には対象記事へのリンクを置く。
+- 日次シリーズの投稿は第4章の「非公開アップロード→Studioで確認して公開」の例外とし、14時ごろ制作開始→当日19:00 JST予約公開（`--publish-at`）→専用再生リスト「今日のAI開発トレンド」（`PLR_TfgrjbF1M`）への追加（`--add-to-playlist <videoId> --trending --allow-non-public`）まで自動化する。手順の正本は [`docs/trending-daily.md`](./docs/trending-daily.md)。
