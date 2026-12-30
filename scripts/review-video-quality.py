@@ -152,8 +152,41 @@ def detect_visual_lulls(video_path: Path, width: int, height: int, min_lull_sec:
             }
         )
 
+    # Detect true dead-freeze spans (near-zero frame change for >= 2.0s)
+    # distinct from normal micro-motion during dialogue.
+    dead_freezes = []
+    min_freeze_samples = max(2, int(round(2.0 * sample_fps)))
+    f_start = None
+    for i, a in enumerate(areas):
+        if a < 0.001 and f_start is None:
+            f_start = i
+        elif a >= 0.001 and f_start is not None:
+            if i - f_start >= min_freeze_samples:
+                dead_freezes.append(
+                    {
+                        "startSec": round(f_start / sample_fps, 1),
+                        "endSec": round(i / sample_fps, 1),
+                        "durationSec": round((i - f_start) / sample_fps, 1),
+                    }
+                )
+            f_start = None
+    if f_start is not None and len(areas) - f_start >= min_freeze_samples:
+        dead_freezes.append(
+            {
+                "startSec": round(f_start / sample_fps, 1),
+                "endSec": round(len(areas) / sample_fps, 1),
+                "durationSec": round((len(areas) - f_start) / sample_fps, 1),
+            }
+        )
+
     mean_motion = round(float(np.mean(areas)) * 100, 2) if areas else 0.0
-    return {"meanMotionPct": mean_motion, "lullCount": len(lulls), "lulls": lulls[:10]}
+    return {
+        "meanMotionPct": mean_motion,
+        "lullCount": len(lulls),
+        "lulls": lulls[:10],
+        "deadFreezeCount": len(dead_freezes),
+        "deadFreezes": dead_freezes[:10],
+    }
 
 
 
@@ -356,6 +389,13 @@ def main():
         fspans = ", ".join(f"{l['startSec']}-{l['endSec']}s ({l['durationSec']}s)" for l in frozen_lulls[:4])
         errors.append(
             f"Detected {len(frozen_lulls)} frozen/empty static span(s) >= {max_frozen_sec:.0f}s: {fspans}"
+        )
+    if tempo.get("deadFreezeCount", 0) > 0:
+        dspans = ", ".join(
+            f"{l['startSec']}-{l['endSec']}s ({l['durationSec']}s)" for l in tempo["deadFreezes"][:4]
+        )
+        errors.append(
+            f"Detected {tempo['deadFreezeCount']} dead-freeze span(s) >= 2.0s (near-zero frame change): {dspans}"
         )
 
     report = {
