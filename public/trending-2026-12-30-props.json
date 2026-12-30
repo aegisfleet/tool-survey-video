@@ -1,6 +1,8 @@
 {
   "audio": {
-    "bgm": "media/bgm-theme.mp3",
+    "bgm": "media/bgm-future-pulse.mp3",
+    "bgmLoopDurationSec": 168,
+    "bgmLoopStartOffsetSec": 0,
     "sectionSe": "media/se/whoosh.mp3"
   },
   "characters": {
@@ -16,7 +18,7 @@
       "name": "トレボ",
       "reading": "とれぼ",
       "roleLabel": "トレンドロボ",
-      "ttsVoice": "avocado_v2:vd5022_ja_jp_a7f2764e"
+      "ttsVoice": "avocado_v2:vd9341_ja_jp_05e99074"
     },
     "lead": {
       "accentColor": "#FF6B4A",
@@ -30,7 +32,7 @@
       "name": "潮見 巡",
       "reading": "しおみ めぐる",
       "roleLabel": "進行・解説",
-      "ttsVoice": "avocado_v2:vd3850_ja_jp_8ecf5fe9"
+      "ttsVoice": "avocado_v2:vd5007_ja_jp_34cb081f"
     }
   },
   "date": "2026-12-30",
@@ -46,7 +48,7 @@
           "topicIndex": 0,
           "ttsText": "こんばんは、しおみめぐるです。じゅうにがつさんじゅうにちの、エーアイかいはつトレンド、きょうもひろってきました。",
           "audioFile": "staged/trending-2026-12-30/line-001.mp3",
-          "durationSec": 5.979
+          "durationSec": 5.836
         },
         {
           "emotion": "normal",
@@ -55,7 +57,7 @@
           "topicIndex": 0,
           "ttsText": "トレンドロボのトレボです。きょうはねんまつらしい、まもりとせめがりょうほうそろったいちにちでしたね。",
           "audioFile": "staged/trending-2026-12-30/line-002.mp3",
-          "durationSec": 5.907
+          "durationSec": 6.514
         },
         {
           "emotion": "explain",
@@ -64,7 +66,7 @@
           "topicIndex": 1,
           "ttsText": "まずきんきゅうのセキュリティがふくすうけん。つぎに、えいぞうとおとをどうじにつくるおおがたエーアイのこうかい。そして、エーアイをあんぜんにそうささせるきばんツールです。",
           "audioFile": "staged/trending-2026-12-30/line-003.mp3",
-          "durationSec": 9.871
+          "durationSec": 9.514
         },
         {
           "emotion": "explain",
@@ -73,7 +75,7 @@
           "topicIndex": 2,
           "ttsText": "かんけいあるひとだけでもさきにかくにんできるよう、がいとうしゃとたいさくからじゅんにいきましょう。",
           "audioFile": "staged/trending-2026-12-30/line-004.mp3",
-          "durationSec": 5.3
+          "durationSec": 5.514
         }
       ],
       "heading": "年末に、守りと攻めが同時に来た一日",
@@ -106,7 +108,7 @@
           "topicIndex": 0,
           "ttsText": "いっけんめはグーグルです。きゅうかきかんにしけんかんきょうへしんにゅうされ、ジェミニフォーかんれんのコードがふくせいされたとこうひょうされました。",
           "audioFile": "staged/trending-2026-12-30/line-005.mp3",
-          "durationSec": 7.657
+          "durationSec": 7.514
         },
         {
           "emotion": "caution",
@@ -115,7 +117,7 @@
           "topicIndex": 0,
           "ttsText": "りようしゃのデータやモデルのほんたいはぶじとかくにんされているそうです。ただ、テストかんきょうもこうげきたいしょうになる、というきょうくんですね。",
           "audioFile": "staged/trending-2026-12-30/line-006.mp3",
-          "durationSec": 8.229
+          "durationSec": 9.264
         },
         {
           "emotion": "caution",
@@ -124,7 +126,7 @@
           "topicIndex": 1,
           "ttsText": "にけんめ、ソニックウォールのエスエムエーせん。ログインなしでかんりせっていをよみかきできるけっかんで、あくようがかくにんされています。",
           "audioFile": "staged/trending-2026-12-30/line-007.mp3",
-          "durationSec": 7.657
+          "durationSec": 7.586
         },
         {
           "emotion": "explain",
@@ -133,7 +135,7 @@
           "topicIndex": 1,
           "ttsText": "うんようしているきぎょうは、かんりがめんのがいぶこうかいをとめて、こうしきパッチのてきようをゆうせんしてください。",
           "audioFile": "staged/trending-2026-12-30/line-008.mp3",
-          "durationSec": 5.979
+          "durationSec": 6.443
         },
         {
           "emotion": "caution",
@@ -142,7 +144,7 @@
           "topicIndex": 2,
           "ttsText": "さんけんめはムーバブルタイプ。がいぶからにんいのプログラムをじっこうされるけっかんで、じっさいのこうげきがかくにんされています。",
           "audioFile": "staged/trending-2026-12-30/line-009.mp3",
-          "durationSec": 7.193
+          "durationSec": 6.872
         },
         {
           "emotion": "explain",
@@ -151,7 +153,7 @@
           "topicIndex": 2,
           "ttsText": "セルフホストでうんようしているひとは、きゅうてんさんてんさんや、きゅうてんゼロてんいちさんなど、しゅうせいばんへのこうしんがたいさくです。",
           "audioFile": "staged/trending-2026-12-30/line-010.mp3",
-          "durationSec": 7.514
+          "durationSec": 8.229
         }
       ],
       "heading": "該当する人は、年内に確認を",
@@ -184,7 +186,7 @@
           "topicIndex": 0,
           "ttsText": "ここからはせめのわだいです。サンドエーアイのマギツーは、えいぞうとセリフやこうかおんを、いっかいでまとめてつくるおおがたエーアイです。",
           "audioFile": "staged/trending-2026-12-30/line-011.mp3",
-          "durationSec": 7.657
+          "durationSec": 8.05
         },
         {
           "emotion": "explain",
@@ -193,7 +195,7 @@
           "topicIndex": 0,
           "ttsText": "これまではえいぞうのあとにおとをあとづけしていましたが、おなじじかんじくでどうじせいせいできるのがポイントですね。",
           "audioFile": "staged/trending-2026-12-30/line-012.mp3",
-          "durationSec": 6.622
+          "durationSec": 7.8
         },
         {
           "emotion": "explain",
@@ -202,7 +204,7 @@
           "topicIndex": 0,
           "ttsText": "ただしきぼはけたちがいで、こうしきはふくすうジーピーユーこうせいがぜんていです。こじん、けんきゅうりようはむりょう、しょうようはべっとけいやくがいります。",
           "audioFile": "staged/trending-2026-12-30/line-013.mp3",
-          "durationSec": 8.121
+          "durationSec": 8.086
         },
         {
           "emotion": "playful",
@@ -211,7 +213,7 @@
           "topicIndex": 1,
           "ttsText": "もういっけん、リングさんてんさんフラッシュはやくひゃくまんトークン、つまりほんをなんさつぶんもいちどによめるモデルです。",
           "audioFile": "staged/trending-2026-12-30/line-014.mp3",
-          "durationSec": 6.622
+          "durationSec": 7.979
         },
         {
           "emotion": "explain",
@@ -220,7 +222,7 @@
           "topicIndex": 1,
           "ttsText": "がぞうやどうがもよめて、エムアイティーライセンスでしょうようりようもじゆう。じしゃきばんでエーアイをうごかしたいチームにはせんたくしがふえました。",
           "audioFile": "staged/trending-2026-12-30/line-015.mp3",
-          "durationSec": 8.157
+          "durationSec": 7.764
         }
       ],
       "heading": "大型モデルが、相次いで無料公開",
@@ -248,7 +250,7 @@
           "topicIndex": 0,
           "ttsText": "ちゅうもくツールは、エーアイのそうさをあんぜんにするきばんです。エヌビディアのノカは、エーアイをかくりしたじっけんしつのなかでうごかします。",
           "audioFile": "staged/trending-2026-12-30/line-016.mp3",
-          "durationSec": 8.264
+          "durationSec": 8.407
         },
         {
           "emotion": "normal",
@@ -257,7 +259,7 @@
           "topicIndex": 0,
           "ttsText": "エーピーアイキーをエーアイのはこにいれず、そうさやつうしんのせいげんをそとがわでかけるせっけいだそうです。ぼうそうしてもてもとがまもられますね。",
           "audioFile": "staged/trending-2026-12-30/line-017.mp3",
-          "durationSec": 7.8
+          "durationSec": 9.479
         },
         {
           "emotion": "playful",
@@ -266,7 +268,7 @@
           "topicIndex": 1,
           "ttsText": "もういっけんはリバースエーピーアイエンジニア。ウェブサイトのうらがわのつうしんをきろくして、プログラムからよべるエーピーアイにつくりかえてくれます。",
           "audioFile": "staged/trending-2026-12-30/line-018.mp3",
-          "durationSec": 8.193
+          "durationSec": 7.872
         },
         {
           "emotion": "caution",
@@ -275,7 +277,7 @@
           "topicIndex": 1,
           "ttsText": "べんりですが、たいしょうサイトのりようきやくとアクセスひんど、にんしょうじょうほうのあつかいにはちゅういがひつようです。",
           "audioFile": "staged/trending-2026-12-30/line-019.mp3",
-          "durationSec": 6.479
+          "durationSec": 7.55
         }
       ],
       "heading": "AIに、安全に外の世界を触らせる",
@@ -303,7 +305,7 @@
           "topicIndex": 0,
           "ttsText": "まとめると、エーアイができることはひろがりつづけるいっぽうで、まもるがわのきょうかいのみなおしもせまられたいちにちでした。",
           "audioFile": "staged/trending-2026-12-30/line-020.mp3",
-          "durationSec": 7.086
+          "durationSec": 7.193
         },
         {
           "emotion": "normal",
@@ -312,7 +314,7 @@
           "topicIndex": 0,
           "ttsText": "がいとうするききやサイトがあるひとは、まずたいさくのかくにんから。くわしいないようとリンクはがいようらんのきじにあります。",
           "audioFile": "staged/trending-2026-12-30/line-021.mp3",
-          "durationSec": 6.836
+          "durationSec": 8.086
         },
         {
           "emotion": "playful",
@@ -321,7 +323,7 @@
           "topicIndex": 0,
           "ttsText": "それでは、またあした。しおみめぐるとトレボでした。",
           "audioFile": "staged/trending-2026-12-30/line-022.mp3",
-          "durationSec": 3.193
+          "durationSec": 3.514
         }
       ],
       "heading": "境界を広げるAIと、境界を守る人間",

@@ -40,6 +40,9 @@ export type TrendingDailyProps = {
   };
   audio?: {
     bgm?: string;
+    /** Seconds before the BGM loops; set near the track length for a dedicated full-length BGM. */
+    bgmLoopDurationSec?: number;
+    bgmLoopStartOffsetSec?: number;
     sectionSe?: string;
   };
   sections: TrendingSection[];
@@ -275,7 +278,12 @@ export const TrendingDailyVideo: React.FC<TrendingDailyProps> = (props) => {
         background: `radial-gradient(1200px 700px at 18% 0%, rgba(255, 107, 74, 0.20), transparent 60%), radial-gradient(1100px 650px at 88% 12%, rgba(56, 189, 248, 0.16), transparent 60%), linear-gradient(180deg, ${THEME.bgDark} 0%, ${THEME.bgDeep} 100%)`,
       }}
     >
-      <Bgm src={props.audio?.bgm} volume={0.1} />
+      <Bgm
+        src={props.audio?.bgm}
+        volume={0.1}
+        loopDurationSec={props.audio?.bgmLoopDurationSec}
+        loopStartOffsetSec={props.audio?.bgmLoopStartOffsetSec}
+      />
       {sequences}
     </AbsoluteFill>
   );
