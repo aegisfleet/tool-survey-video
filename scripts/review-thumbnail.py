@@ -115,6 +115,41 @@ def analyze_thumbnail(img_path: str, is_shorts: bool | None = None) -> dict:
     is_graphic_accent = (chroma >= 55) & (~is_card_yellow) & (c_max >= 70)
     graphic_accent_ratio = float(is_graphic_accent.mean())
 
+    # 4. Mobile-first legibility check: detect cramped multi-column (>=3) side-by-side cards in 9:16 Shorts
+    # Separate cards leave >=2 interior vertical yellow-background gutters through the middle band (x=15%..85%).
+    if is_shorts and is_yellow_theme:
+        mid_bg = bg[int(ah * 0.34) : int(ah * 0.54), int(aw * 0.15) : int(aw * 0.85)]
+        gutter_cols = mid_bg.mean(axis=0) > 0.55
+        gutters, prev = 0, False
+        for flag in gutter_cols:
+            if flag and not prev:
+                gutters += 1
+            prev = bool(flag)
+        if gutters >= 2:
+            errors.append(
+                f"Cramped {gutters + 1}-column horizontal cards detected in 9:16 Shorts (unreadable at smartphone shelf width ~120px). Use 1 single wide visual metaphor diagram card instead."
+            )
+    elif not is_shorts and is_yellow_theme:
+        # Check interior of left content zone (x=8%..46%, y=46%..90%) for >=2 yellow gutters splitting into >=3 cramped cards
+        l_bg = bg[int(ah * 0.46) : int(ah * 0.90), int(aw * 0.08) : int(aw * 0.46)]
+        def count_gutters(mask_1d):
+            g, prev = 0, False
+            for flag in mask_1d:
+                if flag and not prev:
+                    g += 1
+                prev = bool(flag)
+            return g
+        v_gutters = count_gutters(l_bg.mean(axis=0) > 0.55)
+        h_gutters = count_gutters(l_bg.mean(axis=1) > 0.55)
+        if v_gutters >= 2:
+            errors.append(
+                f"Cramped {v_gutters + 1}-column vertical cards detected in 16:9 left zone (unreadable at smartphone width). Use 1 single hero visual metaphor diagram card instead."
+            )
+        elif h_gutters >= 2:
+            errors.append(
+                f"Cramped {h_gutters + 1}-row stacked cards detected in 16:9 left zone (too text-dense for smartphone width). Use 1 single hero visual metaphor diagram card instead."
+            )
+
     if is_yellow_theme:
         if is_shorts:
             if char_bg_ratio > 0.54 or head_bg_ratio > 0.78:
