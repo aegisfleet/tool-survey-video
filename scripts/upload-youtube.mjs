@@ -104,6 +104,7 @@ function parseArgs(argv) {
     playlistId: '',
     waitProcessingSec: 180,
     skipAudioReview: false,
+    skipThumbnailReview: false,
     shorts: false,
     skipTitleCheck: false,
     noThumbnail: false,
@@ -213,6 +214,9 @@ function parseArgs(argv) {
         break;
       case '--skip-audio-review':
         args.skipAudioReview = true;
+        break;
+      case '--skip-thumbnail-review':
+        args.skipThumbnailReview = true;
         break;
       case '--wait-processing-sec':
         args.waitProcessingSec = Number(next()) || 180;
@@ -725,7 +729,25 @@ async function uploadThumbnailWithRetry(
   }
 }
 
+function runThumbnailReview(thumbPath) {
+  const scriptPath = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    'review-thumbnail.py',
+  );
+  if (!fs.existsSync(scriptPath)) return;
+  const res = spawnSync('python3', [scriptPath, '--image', thumbPath], {encoding: 'utf8'});
+  if (res.stdout?.trim()) console.log(res.stdout.trim());
+  if (res.status !== 0) {
+    throw new Error(
+      `Thumbnail QA failed for ${thumbPath} (pass --skip-thumbnail-review to bypass only if intentional).`,
+    );
+  }
+}
+
 async function uploadThumbnail(accessToken, videoId, thumbPath) {
+  if (!process.argv.includes('--skip-thumbnail-review')) {
+    runThumbnailReview(thumbPath);
+  }
   const ext = path.extname(thumbPath).toLowerCase();
   const mime = ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/png';
   const buf = fs.readFileSync(thumbPath);
