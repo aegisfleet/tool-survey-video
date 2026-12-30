@@ -647,6 +647,11 @@ export function validateProps(props) {
         `scenes.opener.ngQuestion is ${opener.ngQuestion.length} chars (recommended <= 34 chars so it fits cleanly in 2 lines and reads briskly).`,
       );
     }
+    if (typeof opener.okSubtext === 'string' && opener.okSubtext.length > 20) {
+      warnings.push(
+        `scenes.opener.okSubtext is ${opener.okSubtext.length} chars (recommended <= 20 chars so it fits cleanly on 1 line without a 1-char orphan wrap).`,
+      );
+    }
     if (typeof opener.ngQuestion === 'string' && /[、，]/.test(opener.ngQuestion)) {
       warnings.push(
         `scenes.opener.ngQuestion contains an internal comma ("${opener.ngQuestion}"). Use comma-free phrasing so Takahashi's opener stays crisp (<= 5.5s) and normalize-voice.mjs does not snap audioSwitchRatio to a mid-sentence pause.`,

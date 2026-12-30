@@ -364,8 +364,9 @@ if (isMain) {
       if (!result) {
         prepareIdempotentRawSource(t.path);
         result = normalizeVoiceFile(t.path, {targetLufs, trimSilence: !noTrim});
+        // Avoid applying opener tempo twice when --auto-fit-opener handles it below.
         const clipTempo =
-          t.label === 'opener' && openerTempo > 1.005
+          t.label === 'opener' && !autoFitOpener && openerTempo > 1.005
             ? openerTempo
             : t.isBody && t.speaker === 'lead' && leadTempo > 1.005
               ? leadTempo
