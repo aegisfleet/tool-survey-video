@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 /**
  * YouTube Data API v3 uploader for tool-survey-video (zero external dependencies).
  *
@@ -15,13 +16,13 @@
  *   node scripts/upload-youtube.mjs --video out/<slug>.mp4 --props public/<slug>-props.json --channel-id <YOUR_CHANNEL_ID> --privacy private
  */
 
+import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
-import {spawnSync} from 'node:child_process';
-import {URL, URLSearchParams, fileURLToPath} from 'node:url';
+import {fileURLToPath, URL, URLSearchParams} from 'node:url';
 import {reviewRenderedVideo} from './review-audio.mjs';
 
 const DEFAULT_CONFIG_DIR = path.join(os.homedir(), '.config', 'tool-survey-video');
