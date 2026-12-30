@@ -277,6 +277,10 @@ function buildVideoStatus(args, existingStatus = null) {
   const publishAt = normalizePublishAt(args.publishAt);
   const status = {
     privacyStatus: publishAt ? 'private' : args.privacy,
+    // Channel upload defaults can disable embedding; the site plays videos
+    // inline, so always allow embedding.
+    embeddable: true,
+    publicStatsViewable: true,
     selfDeclaredMadeForKids: existingStatus?.selfDeclaredMadeForKids ?? false,
   };
   if (publishAt) {
