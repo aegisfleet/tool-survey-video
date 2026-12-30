@@ -27,6 +27,17 @@ npx remotion render src/index.ts TrendingDailyVideo out/trending-YYYY-MM-DD.mp4 
 
 生成スクリプトはセリフ単位でTTSを生成し、`ffprobe` の実尺を props の `durationSec` へ書き戻す。字幕・話者ハイライト・セクション尺はこの実尺で同期する。
 
+## サムネイル
+
+`TrendingThumbnail`（1280×720 Still）が日次シリーズ専用のサムネイル型。動画と同じ配色・フォントで、propsの `date`（「12/30」表示）・`title`・`thumbnailKeywords`（2〜3個の短いキーワード。省略時は30秒サマリーのトピック名）を受け取る。巡（playful）×トレボ（normal）を右側に配置し、右下の再生時間バッジと重ならない位置に置く。
+
+```bash
+npx remotion still src/index.ts TrendingThumbnail out/trending-YYYY-MM-DD-thumbnail.jpg \
+  --props=public/trending-YYYY-MM-DD-props.json
+```
+
+生成後は目視確認（文字の切れ・重なり）と `python3 scripts/review-thumbnail.py --image <jpg>` のQAを通す。アップロード時は `scripts/upload-youtube.mjs --thumbnail <jpg>` で設定する。
+
 ## 日次シリーズの例外
 
 日次ダイジェストには、単体深掘り向けの「1動画1つの3D表現追加」「4エージェント分業」「実演シーン必須」を適用しない。台本生成以外は決定的な処理に寄せ、音声検品（無音・誤読チェック）と代表フレーム目視を品質ゲートとする。

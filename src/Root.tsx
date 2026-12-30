@@ -12,6 +12,7 @@ import {
   TrendingDailyVideo,
   trendingDurationFrames,
 } from './TrendingDailyVideo';
+import {TrendingThumbnail, type TrendingThumbnailProps} from './TrendingThumbnail';
 import {
   computeChapterTimings,
   computeShortsChapterTimings,
@@ -296,6 +297,13 @@ export const RemotionRoot: React.FC = () => {
         calculateMetadata={({props}) => ({
           durationInFrames: trendingDurationFrames(props),
         })}
+      />
+      <Still
+        id="TrendingThumbnail"
+        component={TrendingThumbnail}
+        width={1280}
+        height={720}
+        defaultProps={trendingSampleProps as unknown as TrendingThumbnailProps}
       />
       <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} />
     </>
