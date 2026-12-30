@@ -11,7 +11,7 @@ export type TrendingThumbnailProps = TrendingDailyProps & {
    * Falls back to the series title when omitted.
    */
   thumbnailHeadline?: string;
-  /** One-line supplement under the headline. e.g. "MAGI-2登場／注目ツール2件". */
+  /** One-line supplement under the headline. e.g. "MAGI-2登場／NOCAとreverse-api-engineer". */
   thumbnailSub?: string;
   /**
    * Metaphor illustration for the day's top news, as a path under public/
