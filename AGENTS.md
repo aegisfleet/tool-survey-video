@@ -136,5 +136,6 @@
 
 - `tool-survey-report` の `_trending/YYYY-MM-DD.md` を解説する日次シリーズは、単体深掘り（白石美咲×高橋翔太）と別シリーズとして扱う。コンポジションは `TrendingDailyVideo`、キャラクターは潮見巡（しおみめぐる）×トレボ（切り抜きは白いステッカーフチ付きで統一）、声はMuse TTS（速度112、潮見巡は「おちゃめなグミ」、トレボは「温厚な掛け軸」。ロボット音声は使わない）。BGMは専用の `public/media/bgm-future-pulse.mp3`。
 - 日次シリーズには第5章の3D表現の毎回追加、第7章の4エージェント分業、第2章の実演シーン必須を適用しない。構成・props・再生成手順の正本は [`docs/trending-daily.md`](./docs/trending-daily.md)。
-- 台本は記事の範囲内に留めて断定を強めず、緊急セキュリティは該当者と対策を中心に伝える。概要欄には対象記事へのリンクを置く。
-- 日次シリーズの投稿は第4章の「非公開アップロード→Studioで確認して公開」の例外とし、14時ごろ制作開始→当日19:00 JST予約公開（`--publish-at`）→専用再生リスト「今日のAI開発トレンド」（`PLR_TfgrjbF1M`）への追加（`--add-to-playlist <videoId> --trending --allow-non-public`）まで自動化する。手順の正本は [`docs/trending-daily.md`](./docs/trending-daily.md)。
+- 台本は記事の範囲内に留めて断定を強めず、緊急セキュリティは該当者と対策を中心に伝える。概要欄には対象記事へのリンクを置く。「○件」のような件数は台本・カード・サムネイル・タイトルで強調せず、具体名・内容で伝える（詳細は [`docs/trending-daily.md`](./docs/trending-daily.md)）。
+- 日次シリーズの投稿は第4章の「非公開アップロード→Studioで確認して公開」の例外とし、14時ごろ制作開始→アップロード後すぐ公開（`--privacy public`）→専用再生リスト「今日のAI開発トレンド」（`PLR_TfgrjbF1M`）への追加（`--add-to-playlist <videoId> --trending`）まで自動化する。手順の正本は [`docs/trending-daily.md`](./docs/trending-daily.md)。
+- 第6章の振り返り・継続的改善は、日次版の軽量版として毎回公開後に実施する（代表フレーム目視、台本、音声、制作工程の観点。改善は1回1〜2点までを docs・共通コンポーネント・チェックへ還元しPR→CI→マージ、大きな変更はユーザーへ相談、日付別ログは残さず確定ルールのみ統合、完了報告に結果を含める）。詳細は [`docs/trending-daily.md`](./docs/trending-daily.md) の「投稿後のふりかえり・改善（日次版）」。
