@@ -2519,7 +2519,7 @@ const ShortsChapterView: React.FC<{
   );
 };
 
-const SHORTS_WIPE_FRAMES = 20; // 0.60s diagonal sweep to give a clear breathing beat before body
+const SHORTS_WIPE_FRAMES = 12; // 0.40s brisk diagonal sweep for tight Shorts pacing
 
 // Top-left to bottom-right 3-layer diagonal shape transition (Amber -> Emerald -> Slate)
 const ShortsWipeIn: React.FC<{enabled: boolean; children: React.ReactNode}> = ({
@@ -2648,7 +2648,7 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
                   stepNum={stepNum}
                   stepLabel={ch.label}
                   dialogue={dialogue}
-                  narrationOffset={ch.narrationOffset + (isFirstAfterOpener ? 10 : 0)}
+                  narrationOffset={ch.narrationOffset + (isFirstAfterOpener ? 2 : 0)}
                   narrationFrames={ch.narrationFrames}
                   omniVideo={omniVideo}
                 />
