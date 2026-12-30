@@ -64,15 +64,15 @@ npx remotion still src/index.ts TrendingThumbnail out/trending-YYYY-MM-DD-thumbn
 
 再生リストは「今日のAI開発トレンド」（`PLR_TfgrjbF1M`、https://www.youtube.com/playlist?list=PLR_TfgrjbF1M）。スクリプト定数 `DEFAULT_PLAYLIST_IDS.trending` にも記録済みで、`--trending` で指定できる。
 
-日次運用は14時ごろ制作開始（記事取得→台本→TTS→レンダリング→検品→サムネイル）、当日19:00 JST公開の予約投稿としてアップロードし、再生リストへ追加するところまで自動化する。予約公開は `--publish-at`（ISO 8601、例 `2026-12-31T19:00:00+09:00`）で指定し、スクリプトが `privacyStatus=private` + `status.publishAt` を送る。予約公開待ち（非公開）の動画を再生リストへ入れるため、追加時は `--allow-non-public` を明示する（自分のチャンネルの動画のみ許可される）。
+日次運用は14時ごろ制作開始（記事取得→台本→TTS→レンダリング→検品→サムネイル）、アップロードしてそのまま公開し、再生リストへ追加するところまで自動化する（予約公開はしない。`--publish-at` による予約公開機能自体はスクリプトに残っている）。
 
 ```bash
 node scripts/upload-youtube.mjs --video out/trending-YYYY-MM-DD.mp4 \
   --thumbnail out/trending-YYYY-MM-DD-thumbnail.jpg \
   --title "【M/D】今日のAI開発トレンド｜<主要トピック>ほか" \
   --description "<説明文>" --tags "AI開発,トレンド,セキュリティ,開発ツール" \
-  --publish-at "YYYY-MM-DDT19:00:00+09:00" --channel-id <channel-id>
-node scripts/upload-youtube.mjs --add-to-playlist <videoId> --trending --allow-non-public \
+  --privacy public --channel-id <channel-id>
+node scripts/upload-youtube.mjs --add-to-playlist <videoId> --trending \
   --channel-id <channel-id>
 ```
 
@@ -80,7 +80,7 @@ node scripts/upload-youtube.mjs --add-to-playlist <videoId> --trending --allow-n
 - 説明文型: 冒頭に当日の要点を1〜2行、元記事URL（propsの `reportUrl`）、AI生成コンテンツである旨、訂正は記事側で行う旨、再生リストへのリンクを含める。
 - タグ型: `AI開発,トレンド,セキュリティ,開発ツール` を基本とし、当日の主要トピックに応じて1〜2個足してよい。
 - 既存動画の公開状態変更は `--update <videoId> --privacy public|unlisted|private`、予約公開の設定・変更は `--update <videoId> --publish-at <ISO8601>` で行う（タイトル等を指定しなければ既存メタデータは保持される）。
-- 記事が制作開始時点で無い日は一度だけ再確認し、無ければその日は見送って報告する。失敗時は19時に間に合う範囲で再試行し、二重アップロードを避けるため再試行前に既存動画の有無を確認する。
+- 記事が制作開始時点で無い日は一度だけ再確認し、無ければその日は見送って報告する。失敗時は17時ごろまでに再試行し、二重アップロードを避けるため再試行前に既存動画の有無を確認する。
 
 ## 日次シリーズの例外
 
