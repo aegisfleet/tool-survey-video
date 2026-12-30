@@ -17,6 +17,7 @@
     "render:colab": "python3 scripts/render-colab.py",
     "render:resilient": "python3 scripts/render-resilient.py",
     "review:audio": "node scripts/review-audio.mjs",
+    "review:thumbnail": "python3 scripts/review-thumbnail.py",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",

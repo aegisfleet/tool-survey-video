@@ -250,12 +250,24 @@ function preflight(opts) {
     }
   }
 
-  if (opts.overviewThumb && !fs.existsSync(path.resolve(REPO_ROOT, opts.overviewThumb))) {
-    errors.push(`16:9 thumbnail file not found: ${opts.overviewThumb}`);
-  }
-  if (opts.shortsThumb && !fs.existsSync(path.resolve(REPO_ROOT, opts.shortsThumb))) {
-    errors.push(`9:16 thumbnail file not found: ${opts.shortsThumb}`);
-  }
+  const checkThumbQa = (thumbPath, isShorts) => {
+    const absPath = path.resolve(REPO_ROOT, thumbPath);
+    if (!fs.existsSync(absPath)) {
+      errors.push(`${isShorts ? '9:16' : '16:9'} thumbnail file not found: ${thumbPath}`);
+      return;
+    }
+    const qaArgs = ['scripts/review-thumbnail.py', '--image', absPath];
+    if (isShorts) qaArgs.push('--shorts');
+    const qaRes = spawnSync('python3', qaArgs, {cwd: REPO_ROOT, encoding: 'utf8'});
+    if (qaRes.stdout?.trim()) console.log(qaRes.stdout.trim());
+    if (qaRes.status !== 0) {
+      errors.push(
+        `${isShorts ? '9:16' : '16:9'} thumbnail QA failed: ${(qaRes.stdout || qaRes.stderr || '').trim()}`,
+      );
+    }
+  };
+  if (opts.overviewThumb) checkThumbQa(opts.overviewThumb, false);
+  if (opts.shortsThumb) checkThumbQa(opts.shortsThumb, true);
   if (opts.title) {
     if (opts.title.length > 60) {
       errors.push(`--title is ${opts.title.length} chars (max 60 chars).`);

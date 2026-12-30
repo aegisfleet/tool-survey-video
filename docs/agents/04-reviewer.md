@@ -40,6 +40,7 @@
 - [ ] 16:9 タイトルが全角 `｜` かつ 60 文字以内、9:16 タイトルが全角 `｜` かつ 50 文字以内かつ厳密な `#Shorts` を含むか
 - [ ] 番外編（記事解説・比較企画）でツール解説用の固定チャプター名が残っておらず、`meta.chapterLabels` が適切に設定されているか
 - [ ] `node scripts/validate-props.mjs` がエラー 0 件で PASS しているか
+- [ ] **（サムネイル生成後・アップロード前ゲート）** `npm run review:thumbnail -- --image <thumb.jpg>`（9:16 は `--shorts`）が PASS し、実画像目視で「キャラが十分な大きさで重なりがないか」「文字だけでなく内容を直感的に伝える視覚メタファー（アイコン・図解）があるか」を確認したか
 
 ## 判定ルール
 - **Blocker（致命的指摘）が 1 件以上**: `REVISE` を返し、各 Blocker に **差し戻し先（`01-researcher` / `02-scriptwriter` / `03-props-builder`）** を明記する。
