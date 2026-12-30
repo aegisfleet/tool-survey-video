@@ -141,6 +141,8 @@ const TTS_MISREAD_NUMERAL_RE =
 const TTS_UNEXPANDED_LATIN_RE = /\b[A-Za-z]{2,}\b/g;
 // Hiragana native counters fused directly with kango nouns can slur leading morae in neural TTS (e.g. "ふたり対談" -> "うと、対談")
 const TTS_HIRAGANA_KANGO_SLUR_RE = /(ふたり|ひとり)(対談|会話|開発|運用|作業|体制|暮らし|旅)/g;
+// Compound kanji frequently misread by neural TTS (e.g. "同型番" -> "どうけいばん" instead of "おなじかたばん")
+const TTS_MISREAD_COMPOUND_RE = /(同型番)/g;
 // Phone-call style non-sequitur answer to a Yes/No question (e.g. Q: "...できるんですか？" A: "はい、OpenShortsです。")
 const QA_NAME_ONLY_REPLY_RE = /^はい[。、！!]\s*[A-Za-z0-9ぁ-んァ-ヶ一-龥ー]{2,20}です[。！!]/;
 
@@ -570,6 +572,12 @@ export function validateProps(props) {
           );
           warnings.push(
             `${p}.${ttsField} contains hiragana+kango compound (${[...new Set(slurMatches)].join(', ')}) that can slur in neural TTS — insert "の" (e.g. ${suggestions.join(', ')}) and verify by listening.`,
+          );
+        }
+        const compoundMatches = [...ttsTxt.matchAll(TTS_MISREAD_COMPOUND_RE)].map((m) => m[1]);
+        if (compoundMatches.length > 0) {
+          warnings.push(
+            `${p}.${ttsField} contains kanji compound(s) prone to TTS misreading (${[...new Set(compoundMatches)].join(', ')}; e.g. "同型番" -> "どうけいばん"). Rewrite in plain Japanese (e.g. "同じ型番") in TTS text.`,
           );
         }
       }
