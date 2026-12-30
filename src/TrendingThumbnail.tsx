@@ -19,6 +19,12 @@ export type TrendingThumbnailProps = TrendingDailyProps & {
    * When omitted, the characters take the right side instead (fallback layout).
    */
   thumbnailArt?: string;
+  /**
+   * Short record of the metaphor motif used for thumbnailArt
+   * (e.g. "ひび割れた盾と絆創膏"). Not rendered; daily production checks
+   * recent days' props to avoid repeating the same motif.
+   */
+  thumbnailMotif?: string;
   /** Short keywords shown as chips (2-3) when no headline/sub is given. */
   thumbnailKeywords?: string[];
 };
@@ -172,15 +178,16 @@ export const TrendingThumbnail: React.FC<TrendingThumbnailProps> = (props) => {
                 'linear-gradient(90deg, rgba(9,14,24,0.88) 0%, rgba(9,14,24,0.72) 42%, rgba(9,14,24,0.18) 68%, rgba(9,14,24,0) 82%)',
             }}
           />
-          {/* Characters, small in the bottom-right corner above the duration badge */}
+          {/* Characters stand large in front of the art, bottom-right,
+              clear of the duration badge */}
           <Img
             src={staticFile(juniorAvatar)}
             style={{
               position: 'absolute',
-              right: 196,
-              bottom: 72,
-              width: 150,
-              height: 150,
+              right: 322,
+              bottom: 58,
+              width: 252,
+              height: 252,
               objectFit: 'contain',
             }}
           />
@@ -188,10 +195,10 @@ export const TrendingThumbnail: React.FC<TrendingThumbnailProps> = (props) => {
             src={staticFile(leadAvatar)}
             style={{
               position: 'absolute',
-              right: 20,
-              bottom: 64,
-              width: 216,
-              height: 216,
+              right: 12,
+              bottom: 66,
+              width: 362,
+              height: 362,
               objectFit: 'contain',
             }}
           />
@@ -203,10 +210,10 @@ export const TrendingThumbnail: React.FC<TrendingThumbnailProps> = (props) => {
             src={staticFile(leadAvatar)}
             style={{
               position: 'absolute',
-              right: 36,
-              bottom: 64,
-              width: 470,
-              height: 470,
+              right: 24,
+              bottom: 60,
+              width: 520,
+              height: 520,
               objectFit: 'contain',
             }}
           />
@@ -214,10 +221,10 @@ export const TrendingThumbnail: React.FC<TrendingThumbnailProps> = (props) => {
             src={staticFile(juniorAvatar)}
             style={{
               position: 'absolute',
-              right: 392,
-              bottom: 40,
-              width: 300,
-              height: 300,
+              right: 428,
+              bottom: 36,
+              width: 340,
+              height: 340,
               objectFit: 'contain',
             }}
           />
