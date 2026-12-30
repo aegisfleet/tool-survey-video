@@ -42,10 +42,17 @@ const DEFAULT_PLAYLIST_IDS = {
   shorts: 'PLN_9hnY8ZxHs',
   extraLandscape: 'PLAWZTDZzHDqI',
   extraShorts: 'PLFgx22sR4nBs',
+  trending: 'PLR_TfgrjbF1M',
 };
 
 function resolveTargetPlaylistId(args) {
   if (args.playlistId) return args.playlistId;
+  if (args.trending) {
+    if (!DEFAULT_PLAYLIST_IDS.trending) {
+      throw new Error('Trending playlist ID is not configured in DEFAULT_PLAYLIST_IDS.');
+    }
+    return DEFAULT_PLAYLIST_IDS.trending;
+  }
   if (args.extra) {
     const id = args.shorts ? DEFAULT_PLAYLIST_IDS.extraShorts : DEFAULT_PLAYLIST_IDS.extraLandscape;
     if (!id) {
@@ -59,6 +66,9 @@ function resolveTargetPlaylistId(args) {
 function getAllPlaylistTargets(args) {
   if (args.playlistId) {
     return [{label: 'Specified playlist', id: args.playlistId}];
+  }
+  if (args.trending) {
+    return [{label: 'Trending daily', id: resolveTargetPlaylistId(args)}];
   }
   if (args.extra) {
     return [
@@ -99,6 +109,11 @@ function parseArgs(argv) {
     removeFromPlaylist: '',
     createPlaylist: '',
     extra: false,
+    trending: false,
+    publishAt: '',
+    privacyExplicit: false,
+    allowNonPublic: false,
+    listPlaylists: false,
     prunePlaylists: false,
     sortPlaylists: false,
     movePlaylistItem: '',
@@ -162,6 +177,16 @@ function parseArgs(argv) {
         break;
       case '--privacy':
         args.privacy = next();
+        args.privacyExplicit = true;
+        break;
+      case '--publish-at':
+        args.publishAt = next();
+        break;
+      case '--allow-non-public':
+        args.allowNonPublic = true;
+        break;
+      case '--list-playlists':
+        args.listPlaylists = true;
         break;
       case '--category-id':
         args.categoryId = next();
@@ -189,6 +214,9 @@ function parseArgs(argv) {
         break;
       case '--extra':
         args.extra = true;
+        break;
+      case '--trending':
+        args.trending = true;
         break;
       case '--prune-playlists':
         args.prunePlaylists = true;
@@ -235,14 +263,39 @@ function parseArgs(argv) {
   return args;
 }
 
+function normalizePublishAt(value) {
+  if (!value) return '';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error(`Invalid --publish-at "${value}". Use an ISO 8601 datetime.`);
+  }
+  return parsed.toISOString();
+}
+
+// Scheduled publishing requires privacyStatus=private plus status.publishAt.
+function buildVideoStatus(args, existingStatus = null) {
+  const publishAt = normalizePublishAt(args.publishAt);
+  const status = {
+    privacyStatus: publishAt ? 'private' : args.privacy,
+    selfDeclaredMadeForKids: existingStatus?.selfDeclaredMadeForKids ?? false,
+  };
+  if (publishAt) {
+    status.publishAt = publishAt;
+  }
+  return status;
+}
+
 function printHelp() {
   console.log(`Usage:
   node scripts/upload-youtube.mjs --auth [--manual] [--client-secret <file>] [--channel-id <id>] [--code <auth_code_or_url>]
   node scripts/upload-youtube.mjs --video <file.mp4> [--props <props.json>] [--chapters <file.chapters.txt>]
                                   [--thumbnail <img.png|jpg> | --no-thumbnail] [--shorts] [--title <str>] [--description <str>] [--tags <a,b,c>]
-                                  [--privacy private|unlisted|public] [--channel-id <id>] [--dry-run]
+                                  [--privacy private|unlisted|public] [--publish-at <ISO8601>] [--channel-id <id>] [--dry-run]
+  node scripts/upload-youtube.mjs --update <videoId> [--props <props.json>] [--title <str>] [--description <str>] [--tags <a,b,c>]
+                                  [--privacy private|unlisted|public] [--publish-at <ISO8601>] [--channel-id <id>] [--dry-run]
   node scripts/upload-youtube.mjs --create-playlist <title> [--description <text>] [--privacy public|unlisted|private]
-  node scripts/upload-youtube.mjs --add-to-playlist <videoId> [--shorts] [--extra] [--playlist-id <id>] [--channel-id <id>]  # inserts at position 0 (newest-first) by default
+  node scripts/upload-youtube.mjs --list-playlists [--channel-id <id>]
+  node scripts/upload-youtube.mjs --add-to-playlist <videoId> [--shorts] [--extra] [--trending] [--playlist-id <id>] [--allow-non-public] [--channel-id <id>]  # inserts at position 0 (newest-first) by default
   node scripts/upload-youtube.mjs --remove-from-playlist <videoId> [--shorts] [--extra] [--playlist-id <id>] [--channel-id <id>]
   node scripts/upload-youtube.mjs --sort-playlists [--playlist-id <id>] [--dry-run] [--channel-id <id>]           # sorts playlists newest-first by videoPublishedAt
   node scripts/upload-youtube.mjs --prune-playlists [--playlist-id <id>] [--dry-run] [--channel-id <id>]
@@ -825,6 +878,7 @@ async function runUpload(args) {
   if (!['private', 'unlisted', 'public'].includes(args.privacy)) {
     throw new Error(`Invalid --privacy "${args.privacy}". Must be private, unlisted, or public.`);
   }
+  normalizePublishAt(args.publishAt);
   if (!args.skipAudioReview) {
     const audioReview = reviewRenderedVideo(args.video);
     if (!audioReview.ok) {
@@ -856,7 +910,10 @@ async function runUpload(args) {
     console.log('=== YouTube Upload Dry Run ===');
     console.log(`Video:       ${args.video} (${sizeMb} MB)`);
     console.log(`ChannelGuard:${args.channelId || '(none)'}`);
-    console.log(`Privacy:     ${args.privacy}`);
+    console.log(`Privacy:     ${args.publishAt ? 'private (scheduled)' : args.privacy}`);
+    if (args.publishAt) {
+      console.log(`PublishAt:   ${normalizePublishAt(args.publishAt)}`);
+    }
     console.log(`Category ID: ${args.categoryId}`);
     console.log(`Language:    ${args.language}`);
     console.log(`Chapters:    ${meta.chaptersLoaded ? 'loaded' : 'none'}`);
@@ -887,12 +944,13 @@ async function runUpload(args) {
     defaultLanguage: args.language,
     defaultAudioLanguage: args.language,
   };
-  const status = {
-    privacyStatus: args.privacy,
-    selfDeclaredMadeForKids: false,
-  };
+  const status = buildVideoStatus(args);
 
-  console.log(`Uploading ${args.video} (${sizeMb} MB) as "${args.privacy}"...`);
+  console.log(
+    `Uploading ${args.video} (${sizeMb} MB) as "${status.privacyStatus}"${
+      status.publishAt ? ` scheduled for ${status.publishAt}` : ''
+    }...`,
+  );
   const uploaded = await uploadVideoResumable(token.access_token, args.video, snippet, status);
   const videoId = uploaded.id;
   console.log(`\nUpload complete!`);
@@ -919,8 +977,13 @@ async function runUpload(args) {
 }
 
 async function runUpdate(args) {
+  if (!['private', 'unlisted', 'public'].includes(args.privacy)) {
+    throw new Error(`Invalid --privacy "${args.privacy}". Must be private, unlisted, or public.`);
+  }
+  normalizePublishAt(args.publishAt);
   const meta = buildMetadataFromProps(args);
-  if (!args.skipTitleCheck) {
+  const metadataProvided = Boolean(args.title || args.props);
+  if (!args.skipTitleCheck && metadataProvided) {
     const titleErrors = validateTitleGuideline(meta.title, args.shorts);
     if (titleErrors.length > 0) {
       throw new Error(
@@ -934,6 +997,12 @@ async function runUpdate(args) {
   if (args.dryRun) {
     console.log('=== YouTube Update Dry Run ===');
     console.log(`Video ID:    ${args.update}`);
+    if (args.privacyExplicit || args.publishAt) {
+      console.log(`Privacy:     ${args.publishAt ? 'private (scheduled)' : args.privacy}`);
+      if (args.publishAt) {
+        console.log(`PublishAt:   ${normalizePublishAt(args.publishAt)}`);
+      }
+    }
     console.log(`Title:       ${meta.title}`);
     console.log(`Tags:        ${meta.tags.join(', ')}`);
     console.log('--- Description ---');
@@ -948,44 +1017,65 @@ async function runUpdate(args) {
       `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
     );
   }
+  const updateStatus = args.privacyExplicit || Boolean(args.publishAt);
   let existingSnippet = null;
-  if (!args.description || !args.tags) {
+  let existingStatus = null;
+  if (!args.description || !args.tags || updateStatus || !metadataProvided) {
     const getRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(args.update)}`,
+      `https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id=${encodeURIComponent(args.update)}`,
       {headers: {Authorization: `Bearer ${token.access_token}`}},
     );
     const getData = await getRes.json();
-    if (getRes.ok && getData.items?.[0]?.snippet) {
-      existingSnippet = getData.items[0].snippet;
+    if (!getRes.ok) {
+      throw new Error(`Failed to inspect video (${getRes.status}): ${JSON.stringify(getData)}`);
+    }
+    existingSnippet = getData.items?.[0]?.snippet ?? null;
+    existingStatus = getData.items?.[0]?.status ?? null;
+    if (!existingSnippet) {
+      throw new Error(`Video not found: ${args.update}`);
     }
   }
   const finalTitle = meta.title || existingSnippet?.title || '';
   const finalDescription =
     args.description || (args.props ? meta.description : existingSnippet?.description || '');
   const finalTags = args.tags || args.props ? meta.tags : existingSnippet?.tags || meta.tags || [];
-  const res = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet', {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token.access_token}`,
-      'Content-Type': 'application/json',
+  const updateBody = {
+    id: args.update,
+    snippet: {
+      title: finalTitle,
+      description: finalDescription,
+      tags: finalTags,
+      categoryId: existingSnippet?.categoryId || args.categoryId,
+      defaultLanguage: existingSnippet?.defaultLanguage || args.language,
+      defaultAudioLanguage: existingSnippet?.defaultAudioLanguage || args.language,
     },
-    body: JSON.stringify({
-      id: args.update,
-      snippet: {
-        title: finalTitle,
-        description: finalDescription,
-        tags: finalTags,
-        categoryId: existingSnippet?.categoryId || args.categoryId,
-        defaultLanguage: existingSnippet?.defaultLanguage || args.language,
-        defaultAudioLanguage: existingSnippet?.defaultAudioLanguage || args.language,
+  };
+  if (updateStatus) {
+    updateBody.status = buildVideoStatus(args, existingStatus);
+  }
+  const res = await fetch(
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet${updateStatus ? ',status' : ''}`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token.access_token}`,
+        'Content-Type': 'application/json',
       },
-    }),
-  });
+      body: JSON.stringify(updateBody),
+    },
+  );
   const data = await res.json();
   if (!res.ok) {
     throw new Error(`Video update failed (${res.status}): ${JSON.stringify(data)}`);
   }
   console.log(`Updated video ${args.update} successfully!`);
+  if (updateStatus) {
+    console.log(
+      `  Privacy:    ${data.status?.privacyStatus ?? updateBody.status.privacyStatus}${
+        data.status?.publishAt ? ` (publishAt: ${data.status.publishAt})` : ''
+      }`,
+    );
+  }
   console.log(`  Studio URL: https://studio.youtube.com/video/${args.update}/edit`);
   if (args.thumbnail && !args.noThumbnail) {
     if (!fs.existsSync(args.thumbnail)) {
@@ -1059,8 +1149,18 @@ async function runAddToPlaylist(args) {
   }
   const privacy = video.status?.privacyStatus;
   if (privacy !== 'public') {
-    throw new Error(
-      `Refusing to add non-public video (${videoId}, privacy="${privacy}") to playlist. Publish it first in YouTube Studio.`,
+    if (!args.allowNonPublic) {
+      throw new Error(
+        `Refusing to add non-public video (${videoId}, privacy="${privacy}") to playlist. Publish it first in YouTube Studio, or pass --allow-non-public for scheduled/private videos on your own channel.`,
+      );
+    }
+    if (video.snippet?.channelId !== channel.id) {
+      throw new Error(
+        `Refusing to add non-public video (${videoId}) that does not belong to the authenticated channel.`,
+      );
+    }
+    console.log(
+      `Adding non-public video (${videoId}, privacy="${privacy}") to playlist (--allow-non-public).`,
     );
   }
 
@@ -1396,6 +1496,37 @@ async function runCreatePlaylist(args) {
   console.log(`  Playlist URL: https://www.youtube.com/playlist?list=${data.id}`);
 }
 
+async function runListPlaylists(args) {
+  const client = loadClientConfig(args.clientSecret);
+  const token = await getValidToken(client, args.tokenPath);
+  const channel = await fetchMyChannel(token.access_token);
+  console.log(`Authenticated channel: ${channel.title} (${channel.id})`);
+  if (args.channelId && channel.id !== args.channelId) {
+    throw new Error(
+      `Channel ID mismatch! Authenticated=${channel.id}, Expected=${args.channelId}.`,
+    );
+  }
+  let pageToken = '';
+  do {
+    const url = new URL('https://www.googleapis.com/youtube/v3/playlists');
+    url.searchParams.set('part', 'snippet,status,contentDetails');
+    url.searchParams.set('mine', 'true');
+    url.searchParams.set('maxResults', '50');
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+    const res = await fetch(url, {headers: {Authorization: `Bearer ${token.access_token}`}});
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(`Failed to list playlists (${res.status}): ${JSON.stringify(data)}`);
+    }
+    for (const item of data.items || []) {
+      console.log(
+        `${item.id}\t${item.status?.privacyStatus ?? ''}\t${item.contentDetails?.itemCount ?? ''}\t${item.snippet?.title ?? ''}`,
+      );
+    }
+    pageToken = data.nextPageToken || '';
+  } while (pageToken);
+}
+
 async function runRemoveFromPlaylist(args) {
   const videoId = args.removeFromPlaylist.trim();
   if (!videoId) {
@@ -1447,6 +1578,8 @@ async function main() {
   const args = parseArgs(process.argv);
   if (args.auth) {
     await runAuth(args);
+  } else if (args.listPlaylists) {
+    await runListPlaylists(args);
   } else if (args.createPlaylist) {
     await runCreatePlaylist(args);
   } else if (args.addToPlaylist) {
