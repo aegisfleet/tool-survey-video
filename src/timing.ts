@@ -369,10 +369,10 @@ export const computeShortsChapterTimings = (
       let durationInFrames: number;
       if (usePerLine && dialogue) {
         narrationFrames = computeDialogueFrames(dialogue, DEFAULT_SHORTS_LINE_PAUSE_SEC);
-        durationInFrames = Math.max(
-          Math.round(def.minSeconds * FPS),
-          def.narrationOffsetFrames + narrationFrames + Math.round(def.tailPadSeconds * FPS),
-        );
+        // Fit chapter tightly to actual per-line Shorts audio so short chapters
+        // (e.g. a 1-line 5.5s problem scene) do not freeze in silence up to minSeconds.
+        durationInFrames =
+          def.narrationOffsetFrames + narrationFrames + Math.round(def.tailPadSeconds * FPS);
       } else {
         narrationFrames =
           Math.round((def.defaultSeconds - def.tailPadSeconds) * FPS) - def.narrationOffsetFrames;
