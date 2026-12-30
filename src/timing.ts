@@ -8,7 +8,7 @@ import {
 } from './types';
 
 export const DEFAULT_LINE_PAUSE_SEC = 0.28;
-export const DEFAULT_SHORTS_LINE_PAUSE_SEC = 0.16;
+export const DEFAULT_SHORTS_LINE_PAUSE_SEC = 0.12;
 export const DEFAULT_OPENER_SEC = 2.8;
 export const DEFAULT_ENDING_SEC = 4.5;
 
@@ -269,48 +269,48 @@ const SHORTS_CHAPTER_DEFS: {
     label: '概要・結論',
     defaultSeconds: 15,
     minSeconds: 6,
-    narrationOffsetFrames: 4,
-    tailPadSeconds: 0.35,
+    narrationOffsetFrames: 2,
+    tailPadSeconds: 0.12,
   },
   {
     id: 'problem',
     label: '課題と解決',
     defaultSeconds: 18,
     minSeconds: 8,
-    narrationOffsetFrames: 4,
-    tailPadSeconds: 0.35,
+    narrationOffsetFrames: 2,
+    tailPadSeconds: 0.12,
   },
   {
     id: 'features',
     label: '主要機能',
     defaultSeconds: 22,
     minSeconds: 8,
-    narrationOffsetFrames: 4,
-    tailPadSeconds: 0.35,
+    narrationOffsetFrames: 2,
+    tailPadSeconds: 0.12,
   },
   {
     id: 'quickstart',
     label: 'クイックスタート',
     defaultSeconds: 16,
     minSeconds: 6,
-    narrationOffsetFrames: 4,
-    tailPadSeconds: 0.35,
+    narrationOffsetFrames: 2,
+    tailPadSeconds: 0.12,
   },
   {
     id: 'evaluation',
     label: '強みと注意点',
     defaultSeconds: 20,
     minSeconds: 8,
-    narrationOffsetFrames: 4,
-    tailPadSeconds: 0.35,
+    narrationOffsetFrames: 2,
+    tailPadSeconds: 0.12,
   },
   {
     id: 'closing',
     label: 'まとめ・本編案内',
     defaultSeconds: 12,
     minSeconds: 6,
-    narrationOffsetFrames: 4,
-    tailPadSeconds: 0.75,
+    narrationOffsetFrames: 2,
+    tailPadSeconds: 0.45,
   },
 ];
 

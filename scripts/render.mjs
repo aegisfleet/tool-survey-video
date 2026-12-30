@@ -445,6 +445,12 @@ if (!isStill || isSafeZoneStill) {
   if (hasShorts) {
     shortsProps = structuredClone(props);
     delete shortsProps.durationInFrames;
+    if (shortsProps.scenes?.opener?.audioFile) {
+      const openerProbed = probeSeconds(shortsProps.scenes.opener.audioFile);
+      if (openerProbed != null) {
+        shortsProps.scenes.opener.durationSec = Number((openerProbed + 0.08).toFixed(2));
+      }
+    }
     const useTempo = Math.abs(shortsTempo - 1.0) >= 0.005;
     if (useTempo) {
       console.log(
