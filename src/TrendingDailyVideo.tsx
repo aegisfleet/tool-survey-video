@@ -75,7 +75,7 @@ export const trendingDurationFrames = (props: TrendingDailyProps): number =>
 
 const CORAL = '#FF6B4A';
 const CORAL_SOFT = 'rgba(255, 107, 74, 0.16)';
-const SKY = '#38BDF8';
+const TEAL = '#14B8A6';
 
 const SectionSlide: React.FC<{
   props: TrendingDailyProps;
@@ -205,7 +205,7 @@ const SectionSlide: React.FC<{
               >
                 <div
                   style={{
-                    color: active ? CORAL : SKY,
+                    color: active ? CORAL : TEAL,
                     fontWeight: 800,
                     fontSize: 44,
                     lineHeight: 1.3,
@@ -252,7 +252,7 @@ const SectionSlide: React.FC<{
         dialogue={section.dialogue}
         narrationOffset={headFrames}
         narrationFrames={dialogueFrames}
-        speakerAccents={{lead: CORAL, junior: SKY}}
+        speakerAccents={{lead: CORAL, junior: TEAL}}
       />
     </AbsoluteFill>
   );
@@ -275,7 +275,7 @@ export const TrendingDailyVideo: React.FC<TrendingDailyProps> = (props) => {
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(1200px 700px at 18% 0%, rgba(255, 107, 74, 0.20), transparent 60%), radial-gradient(1100px 650px at 88% 12%, rgba(56, 189, 248, 0.16), transparent 60%), linear-gradient(180deg, ${THEME.bgDark} 0%, ${THEME.bgDeep} 100%)`,
+        background: `radial-gradient(1200px 700px at 18% 0%, rgba(255, 107, 74, 0.20), transparent 60%), radial-gradient(1100px 650px at 88% 12%, rgba(20, 184, 166, 0.16), transparent 60%), linear-gradient(180deg, ${THEME.bgDark} 0%, ${THEME.bgDeep} 100%)`,
       }}
     >
       <Bgm

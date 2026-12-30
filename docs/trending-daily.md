@@ -6,22 +6,23 @@
 
 - 1920×1080 / 30fps、3分弱。30秒サマリー→緊急セキュリティ（該当者と対策中心）→メジャーリリース→注目ツール→総評。
 - 全トピックは読まず、各セクション2〜3件に絞る。台本は記事の範囲内に留め、断定を強めない。概要欄に記事リンクを置く。
-- キャラクター: 潮見巡（`public/characters/meguru-*.png`）×トレボ（`public/characters/trebo-*.png`）。表情は normal / explain / playful / caution。切り抜きは白いステッカーフチ付きで統一する。
+- キャラクター: 潮見巡（`public/characters/meguru-*.png`）×トレボ（`public/characters/trebo-*.png`）。表情は normal / explain / playful / caution。切り抜きは統一幅の白いステッカーフチ付き（元画像のフチは削って付け直す）。
+- 配色は巡のコーラル（`#FF6B4A`）×トレボのティール（`#14B8A6`、補色方向）。トレボのデザイン色と吹き出し（話者アクセント）色はティールで揃える。
 - 声はMuse TTS（速度112）。潮見巡は「おちゃめなグミ」`avocado_v2:vd5007_ja_jp_34cb081f`、トレボは「温厚な掛け軸」`avocado_v2:vd9341_ja_jp_05e99074`（ロボット音声は使わない）。
 - BGMは日次シリーズ専用の `public/media/bgm-future-pulse.mp3`（約170秒）。props の `audio.bgmLoopDurationSec` を168に設定し、動画尺内ではループさせず頭から再生する。
 
 ## props
 
-`public/trending-YYYY-MM-DD-props.json` に日付・タイトル・characters・sections（話題カード＋対話行）を持つ。対話行は字幕 `text` とTTS原稿 `ttsText`（かな読み表記）を分ける。`topicIndex` で発話中に強調する話題カードを指定する。
+日次生成propsは `public/trending-YYYY-MM-DD-props.json` に生成する（gitignore対象、コミットしない）。日付・タイトル・characters・sections（話題カード＋対話行）を持ち、対話行は字幕 `text` とTTS原稿 `ttsText`（かな読み表記）を分ける。`topicIndex` で発話中に強調する話題カードを指定する。サンプルは `prototypes/trending-daily/trending-2026-12-30-props.json`（`src/Root.tsx` のdefaultPropsもこれを参照する）。
 
 ## 音声生成とレンダリング
 
 音声ファイルは `public/staged/` 配下（gitignore対象）に生成し、コミットしない。再生成は次で行う（Muse環境のTTS CLIを使う）。
 
 ```bash
-node scripts/generate-trending-voice.mjs --props public/trending-2026-12-30-props.json
-npx remotion render src/index.ts TrendingDailyVideo out/trending-2026-12-30.mp4 \
-  --props=public/trending-2026-12-30-props.json
+node scripts/generate-trending-voice.mjs --props public/trending-YYYY-MM-DD-props.json
+npx remotion render src/index.ts TrendingDailyVideo out/trending-YYYY-MM-DD.mp4 \
+  --props=public/trending-YYYY-MM-DD-props.json
 ```
 
 生成スクリプトはセリフ単位でTTSを生成し、`ffprobe` の実尺を props の `durationSec` へ書き戻す。字幕・話者ハイライト・セクション尺はこの実尺で同期する。

@@ -3,7 +3,7 @@
  * Generate per-line TTS audio for a TrendingDailyVideo props file (Muse side).
  *
  * Usage:
- *   node scripts/generate-trending-voice.mjs --props public/trending-2026-12-30-props.json [--speed 112]
+ *   node scripts/generate-trending-voice.mjs --props public/trending-YYYY-MM-DD-props.json [--speed 112]
  *
  * Reads each dialogue line's ttsText (kana readings; falls back to text),
  * synthesizes it with the Muse TTS CLI using the character's ttsVoice,
@@ -23,7 +23,10 @@ const opt = (name, fallback) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 
-const propsPath = path.resolve(repoRoot, opt('--props', 'public/trending-2026-12-30-props.json'));
+const propsPath = path.resolve(
+  repoRoot,
+  opt('--props', 'prototypes/trending-daily/trending-2026-12-30-props.json'),
+);
 const speed = opt('--speed', '112');
 const ttsBin = opt('--tts', '/opt/hatch/bin/tts');
 

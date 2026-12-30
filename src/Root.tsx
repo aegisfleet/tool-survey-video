@@ -1,6 +1,6 @@
 import type React from 'react';
 import {Composition, Still} from 'remotion';
-import trendingSampleProps from '../public/trending-2026-12-30-props.json';
+import trendingSampleProps from '../prototypes/trending-daily/trending-2026-12-30-props.json';
 import {ChannelBanner} from './ChannelBanner';
 import {SafeZoneShorts} from './SafeZoneShorts';
 import {ToolOverviewVideo} from './ToolOverviewVideo';
