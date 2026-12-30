@@ -29,14 +29,36 @@ npx remotion render src/index.ts TrendingDailyVideo out/trending-YYYY-MM-DD.mp4 
 
 ## サムネイル
 
-`TrendingThumbnail`（1280×720 Still）が日次シリーズ専用のサムネイル型。動画と同じ配色・フォントで、propsの `date`（「12/30」表示）・`title`・`thumbnailKeywords`（2〜3個の短いキーワード。省略時は30秒サマリーのトピック名）を受け取る。巡（playful）×トレボ（normal）を右側に配置し、右下の再生時間バッジと重ならない位置に置く。
+`TrendingThumbnail`（1280×720 Still）が日次シリーズ専用のサムネイル型。毎日代わり映えするよう、その日の一番のニュースを主役にする。
+
+- `thumbnailHeadline`: 具体的なニュース見出し（例「Google・SonicWall・Movable Typeに緊急パッチ」）。サムネイルの主役テキストで、最大3行。`\n` で改行位置を指定でき、指定が無ければ英単語を割らない自動改行＋フォントサイズ自動調整が入る。省略時はシリーズタイトルを表示する。
+- `thumbnailSub`: 補足1行（例「MAGI-2登場／注目ツール2件」）。省略時は `thumbnailKeywords`（2〜3個の短いキーワード、省略時は30秒サマリーのトピック名）のチップ表示になる。
+- `thumbnailArt`: その日のニュースを象徴するメタファー絵のパス（`public/staged/thumbnail-art-YYYY-MM-DD.png`、gitignore対象）。背景として全面に敷き、左側は見出し用に暗く落とす。巡×トレボは絵の手前・右下に大きく立たせる（再生時間バッジと重ならない位置）。省略時はフォールバックとして巡×トレボが右側に大きく入るレイアウトになる。
+- `thumbnailMotif`: 使ったメタファーのモチーフの短い記録（例「ひび割れた盾と絆創膏」）。描画には使わない。単調化を避けるため、日次制作時に直近数日分のpropsを確認する材料にする。
+- 日付バッジ（「12/30」）とシリーズタイトルは小さめに残す。
+
+### メタファー絵の生成（日次）
+
+台本作成時に、その日の一番目を引くニュースからメタファーを1つ決め、Museの画像生成機能でイラストを生成して `public/staged/thumbnail-art-YYYY-MM-DD.png` に置き、propsの `thumbnailArt` に `staged/thumbnail-art-YYYY-MM-DD.png` を入れ、使ったモチーフを `thumbnailMotif` に短く記録する。
+
+題材の選び方（単調化対策）:
+
+- 題材は必ずしもセキュリティでなくてよい。緊急セキュリティはほぼ毎日あるため、そればかり選ぶと似た絵が続く。その日の一番目を引くニュース（メジャーリリースや注目ツールでもよい）から選ぶ。見出し（`thumbnailHeadline`）と題材は同じニュースに揃える。
+- セキュリティ題材でも盾の繰り返しを避け、モチーフを回す。例: 鍵と鍵穴、城門、虫取り網、消防（消火・防火）、ワクチン、鍵屋、見張り台、落とし穴、雨漏り修理、絆創膏、南京錠、監視カメラ、迷路、金庫、橋の点検など。
+- 決める前に直近数日分（目安5日）の `public/trending-*-props.json` の `thumbnailMotif` を確認し、同じ・似たモチーフと構図を避ける。
+
+プロンプトの型:
+
+> YouTubeサムネイル用のメタファーイラスト、16:9横長。題材は「<メタファー>」：<具体的な絵の説明>。フラットイラスト、太い輪郭、シンプルで大きなモチーフ、スマホの小さいサムネイルでも一目で分かる構図。前日までとモチーフ・構図を変える。配色はコーラル（#FF6B4A）とティール（#14B8A6）を主役に、背景は深い紺色（#0F1624）の単色〜弱いグラデーション。主題は画面の右半分〜中央に大きく配置し（右下はキャラクターが立つため主題の中心を少し上寄りにする）、左半分は文字を載せるため暗く余白多めにする。文字・ロゴ・数字は一切入れない。実在企業のロゴや製品画面は描かない。
+
+例（2026-12-30、緊急セキュリティパッチ）: ひび割れた盾にコーラルの絆創膏とティールのパッチ、警告ランプと鍵穴（`thumbnailMotif` は「ひび割れた盾と絆創膏」）。生成に失敗した日は `thumbnailArt` を入れずフォールバックで投稿し、投稿自体は止めない。生成物に文字やロゴが入っていたら使わない。
 
 ```bash
 npx remotion still src/index.ts TrendingThumbnail out/trending-YYYY-MM-DD-thumbnail.jpg \
   --props=public/trending-YYYY-MM-DD-props.json
 ```
 
-生成後は目視確認（文字の切れ・重なり）と `python3 scripts/review-thumbnail.py --image <jpg>` のQAを通す。アップロード時は `scripts/upload-youtube.mjs --thumbnail <jpg>` で設定する。
+生成後は目視確認（文字の切れ・重なり・見出しの可読性）と `python3 scripts/review-thumbnail.py --image <jpg>` のQAを通す。アップロード時は `scripts/upload-youtube.mjs --thumbnail <jpg>` で設定する。
 
 ## 投稿（日次運用）
 
