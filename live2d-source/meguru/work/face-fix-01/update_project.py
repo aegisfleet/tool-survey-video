@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Apply the face fix to ready/project.json (idempotent).
+"""Apply the 2K authentic-artwork face rebuild to ready/project.json (idempotent).
 
 - Face/hair/headset parts come from ready/art/facefix/*.png (files),
   their old cuts are removed.
 - Rectangular Face/White inlays removed.
-- Eye/mouth measurements match the source tilt (screen-left eye ~12px
-  higher), mouth art is fully open (open_at=1, rest=0.55).
+- Eye/mouth measurements match the 2K pixel-aligned base artwork
+  (R iris [635, 245], L iris [733, 260], gentle closed smile at rest=0.0,
+  full cheerful open smile at open_at=1).
 """
 import json
 from pathlib import Path
@@ -25,19 +26,19 @@ p["inlays"] = [i for i in p.get("inlays", []) if i["layer"] not in ("Face", "Whi
 
 f = p["features"]
 f["eyes"]["R"].update(
-    corners=[[600, 242], [656, 239]], iris_center=[632, 247],
-    top=[[600, 236], [630, 222], [656, 233]],
-    bottom=[[604, 254], [630, 265], [652, 252]],
-    seal=[[600, 246], [630, 253], [656, 242]], travel=[6, 3.5])
+    corners=[[606, 243], [662, 244]], iris_center=[635, 245],
+    top=[[606, 236], [635, 224], [662, 236]],
+    bottom=[[615, 259], [634, 265], [653, 259]],
+    seal=[[606, 245], [634, 252], [662, 244]], travel=[6, 3.5])
 f["eyes"]["L"].update(
-    corners=[[700, 252], [760, 254]], iris_center=[727, 259],
-    top=[[700, 246], [730, 234], [760, 245]],
-    bottom=[[706, 266], [730, 277], [754, 264]],
-    seal=[[700, 256], [730, 265], [760, 254]], travel=[6, 3.5])
+    corners=[[717, 258], [762, 258]], iris_center=[735, 260],
+    top=[[717, 250], [738, 239], [762, 250]],
+    bottom=[[718, 272], [735, 278], [754, 272]],
+    seal=[[717, 259], [736, 266], [762, 258]], travel=[6, 3.5])
 f["mouth"].update(
-    corners=[[648, 306], [704, 310]], rest=0.55, open_at=1,
-    bottom=[[656, 326], [676, 331], [696, 326]],
-    seal=[[648, 306], [676, 318], [704, 310]])
+    corners=[[654, 309], [702, 312]], rest=0.0, open_at=1,
+    bottom=[[658, 330], [678, 337], [698, 330]],
+    seal=[[654, 309], [678, 318], [702, 312]])
 p["body"]["portrait"]["source"]["cheeks"] = [602, 756]
 p["body"]["portrait"]["volume"] = True
 p["body"]["portrait"]["occlusion"] = True
