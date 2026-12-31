@@ -1,0 +1,595 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "Meguru.moc3",
+    "Textures": [
+      "atlas0.png"
+    ],
+    "DisplayInfo": "Meguru.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "happy",
+        "File": "expressions/happy.exp3.json"
+      },
+      {
+        "Name": "surprise",
+        "File": "expressions/surprise.exp3.json"
+      },
+      {
+        "Name": "thinking",
+        "File": "expressions/thinking.exp3.json"
+      },
+      {
+        "Name": "sad",
+        "File": "expressions/sad.exp3.json"
+      },
+      {
+        "Name": "angry",
+        "File": "expressions/angry.exp3.json"
+      },
+      {
+        "Name": "excited",
+        "File": "expressions/excited.exp3.json"
+      },
+      {
+        "Name": "custom_eye_shadow",
+        "File": "expressions/custom_eye_shadow.exp3.json"
+      },
+      {
+        "Name": "custom_dull_eyes",
+        "File": "expressions/custom_dull_eyes.exp3.json"
+      },
+      {
+        "Name": "custom_star_eyes",
+        "File": "expressions/custom_star_eyes.exp3.json"
+      },
+      {
+        "Name": "custom_tears",
+        "File": "expressions/custom_tears.exp3.json"
+      },
+      {
+        "Name": "custom_stunned_eyes",
+        "File": "expressions/custom_stunned_eyes.exp3.json"
+      },
+      {
+        "Name": "custom_puffed_cheeks",
+        "File": "expressions/custom_puffed_cheeks.exp3.json"
+      }
+    ],
+    "Motions": {
+      "Idle": [
+        {
+          "Type": "S",
+          "File": "motions/S.motion3.json"
+        },
+        {
+          "Type": "L",
+          "File": "motions/L.motion3.json"
+        }
+      ],
+      "Motion": [
+        {
+          "Type": "wave",
+          "File": "motions/wave_gesture.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "custom_present",
+          "File": "motions/present.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "point",
+          "File": "motions/point.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "custom_finger_heart",
+          "File": "motions/love.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "custom_peace",
+          "File": "motions/excited_gesture.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "custom_think",
+          "File": "motions/think.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "thumbs_up",
+          "File": "motions/thumbs_up.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "fist_pump",
+          "File": "motions/fist_pump.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "custom_thumbs_up_wink",
+          "File": "motions/thumbs_up_wink.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "custom_shadow_smile",
+          "File": "motions/custom_shadow_smile.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_double_take",
+          "File": "motions/custom_double_take.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_blank_stare",
+          "File": "motions/custom_blank_stare.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_star_bounce",
+          "File": "motions/custom_star_bounce.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_tear_up",
+          "File": "motions/custom_tear_up.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_sulk",
+          "File": "motions/custom_sulk.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_head_sway",
+          "File": "motions/custom_head_sway.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_wink",
+          "File": "motions/custom_wink.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_stunned",
+          "File": "motions/custom_stunned.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_laugh_sway",
+          "File": "motions/custom_laugh_sway.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "custom_cheek_puff",
+          "File": "motions/custom_cheek_puff.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "point",
+          "File": "motions/point_left.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "point",
+          "File": "motions/point_right.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        }
+      ]
+    },
+    "Physics": "Meguru.physics3.json"
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    }
+  ],
+  "Pointing": {
+    "Arms": [
+      {
+        "Params": {
+          "ParamArmL": [
+            -80,
+            21
+          ],
+          "ParamElbowL": [
+            -110,
+            140
+          ],
+          "ParamWristL": [
+            -22,
+            22
+          ]
+        },
+        "Finger": {
+          "Mesh": "ArtMeshPointLIndex",
+          "Root": [
+            [
+              92,
+              0.6779335894629122
+            ],
+            [
+              108,
+              0.050054017787715566
+            ],
+            [
+              109,
+              0.2720123927493723
+            ]
+          ],
+          "Tip": [
+            [
+              184,
+              0.18673446577062391
+            ],
+            [
+              201,
+              0.5942525412180939
+            ],
+            [
+              185,
+              0.21901299301128216
+            ]
+          ]
+        },
+        "Hand": {
+          "ParamSignL": 4
+        }
+      },
+      {
+        "Params": {
+          "ParamArmR": [
+            -21,
+            80
+          ],
+          "ParamElbowR": [
+            -140,
+            110
+          ],
+          "ParamWristR": [
+            -22,
+            22
+          ]
+        },
+        "Finger": {
+          "Mesh": "ArtMeshPointRIndex",
+          "Root": [
+            [
+              94,
+              0.7396464757562505
+            ],
+            [
+              111,
+              0.057961771106873984
+            ],
+            [
+              95,
+              0.20239175313687546
+            ]
+          ],
+          "Tip": [
+            [
+              155,
+              0.4235040565053916
+            ],
+            [
+              171,
+              0.26162950074243396
+            ],
+            [
+              172,
+              0.31486644275217435
+            ]
+          ]
+        },
+        "Hand": {
+          "ParamSignR": 1
+        }
+      },
+      {
+        "Params": {
+          "ParamArmL": [
+            -80,
+            21
+          ],
+          "ParamElbowL": [
+            -110,
+            140
+          ],
+          "ParamWristL": [
+            -22,
+            22
+          ]
+        },
+        "Finger": {
+          "Mesh": "ArtMeshPointSideLIndex",
+          "Root": [
+            [
+              127,
+              0.4645430635919183
+            ],
+            [
+              143,
+              0.5337238659150054
+            ],
+            [
+              144,
+              0.0017330704930762497
+            ]
+          ],
+          "Tip": [
+            [
+              253,
+              0.1334836257494446
+            ],
+            [
+              269,
+              0.17979672010164904
+            ],
+            [
+              270,
+              0.6867196541489062
+            ]
+          ]
+        },
+        "Hand": {
+          "ParamSignL": 11
+        }
+      },
+      {
+        "Params": {
+          "ParamArmR": [
+            -21,
+            80
+          ],
+          "ParamElbowR": [
+            -140,
+            110
+          ],
+          "ParamWristR": [
+            -22,
+            22
+          ]
+        },
+        "Finger": {
+          "Mesh": "ArtMeshPointSideRIndex",
+          "Root": [
+            [
+              135,
+              0.21961054607264885
+            ],
+            [
+              153,
+              0.6525641787562496
+            ],
+            [
+              136,
+              0.1278252751711015
+            ]
+          ],
+          "Tip": [
+            [
+              253,
+              0.18981493292876062
+            ],
+            [
+              271,
+              0.5706178774812374
+            ],
+            [
+              254,
+              0.23956718959000198
+            ]
+          ]
+        },
+        "Hand": {
+          "ParamSignR": 3
+        }
+      }
+    ],
+    "Eyes": [
+      "ArtMeshIrisL",
+      "ArtMeshIrisR"
+    ]
+  },
+  "CustomExpressions": {
+    "custom_eye_shadow": {
+      "Label": {
+        "ja": "目元の影",
+        "en": "Shadowed eyes"
+      },
+      "Description": "The eyes narrow under a soft shadow while a faint smile remains. For a pointed remark or quiet disbelief."
+    },
+    "custom_dull_eyes": {
+      "Label": {
+        "ja": "光の消えた瞳",
+        "en": "Dull eyes"
+      },
+      "Description": "The irises shrink and lose their sparkle while a slight smile remains. For quiet disbelief."
+    },
+    "custom_star_eyes": {
+      "Label": {
+        "ja": "星目",
+        "en": "Starry eyes"
+      },
+      "Description": "Stars light up the eyes as the cheeks flush and a gentle smile appears. For excitement or admiration."
+    },
+    "custom_tears": {
+      "Label": {
+        "ja": "涙目",
+        "en": "Tearful eyes"
+      },
+      "Description": "Tears gather along the lower eyelids as the brows lift and the lips tighten. For gratitude or sadness."
+    },
+    "custom_stunned_eyes": {
+      "Label": {
+        "ja": "ガーン",
+        "en": "Stunned eyes"
+      },
+      "Description": "Raises the brows as the irises shrink and a shadow falls across the eyes. For a shocking reveal."
+    },
+    "custom_puffed_cheeks": {
+      "Label": {
+        "ja": "ぷく顔",
+        "en": "Puffed cheeks"
+      },
+      "Description": "Holds both cheeks round and flushed with pursed lips. For playful indignation."
+    }
+  },
+  "CustomMotions": {
+    "custom_present": {
+      "Label": {
+        "en": "Open-palm presentation",
+        "ja": "手のひらで紹介"
+      },
+      "Description": "Holds one hand out to the side, palm up. For presenting a product or a chart, or leading the eyes to the next topic.",
+      "Role": "speaker"
+    },
+    "custom_finger_heart": {
+      "Label": {
+        "en": "Finger heart",
+        "ja": "指ハート"
+      },
+      "Description": "Makes a small heart with the thumb and index finger of one hand. For thanking viewers or a friendly line.",
+      "Role": "speaker"
+    },
+    "custom_peace": {
+      "Label": {
+        "en": "Peace sign",
+        "ja": "ピース"
+      },
+      "Description": "Makes a peace sign with the index and middle fingers beside the face. For celebrating success or a cheerful closing.",
+      "Role": "speaker"
+    },
+    "custom_think": {
+      "Label": {
+        "en": "Thinking pose",
+        "ja": "考える仕草"
+      },
+      "Description": "Brings a fingertip near the chin and thinks. For a pause after a question, or for thinking over what the other person said.",
+      "Role": "any"
+    },
+    "custom_thumbs_up_wink": {
+      "Label": {
+        "en": "Thumbs-up with a wink",
+        "ja": "グッドとウインク"
+      },
+      "Description": "Raises a thumb beside the cheek, pauses and winks. For playful approval, a personal recommendation or a friendly sign-off.",
+      "Role": "any"
+    },
+    "custom_shadow_smile": {
+      "Label": {
+        "ja": "笑顔のまま目元に影",
+        "en": "Shadowed smile"
+      },
+      "Description": "Dips the chin as a shadow crosses the eyes, then closes them and smiles. For deadpan remarks.",
+      "Role": "any"
+    },
+    "custom_double_take": {
+      "Label": {
+        "ja": "二度見",
+        "en": "Double take"
+      },
+      "Description": "Glances sideways, turns back and takes a longer second look. For a surprising detail.",
+      "Role": "any"
+    },
+    "custom_blank_stare": {
+      "Label": {
+        "ja": "光の消えた目で首を傾ける",
+        "en": "Blank stare"
+      },
+      "Description": "The eyes lose their sparkle. The head tilts after a pause, then a blink breaks the stare. For disbelief.",
+      "Role": "any"
+    },
+    "custom_star_bounce": {
+      "Label": {
+        "ja": "星目で弾む",
+        "en": "Starry-eyed bounce"
+      },
+      "Description": "Dips briefly and springs up as the eyes sparkle with stars. For an exciting offer.",
+      "Role": "any"
+    },
+    "custom_tear_up": {
+      "Label": {
+        "ja": "涙をこらえてうつむく",
+        "en": "Holding back tears"
+      },
+      "Description": "Looks up with brimming eyes, closes them and lowers the chin. For gratitude or disappointment.",
+      "Role": "any"
+    },
+    "custom_sulk": {
+      "Label": {
+        "ja": "すねて顔を背ける",
+        "en": "Sulky glance"
+      },
+      "Description": "Purses the lips and turns away, then looks back with just the eyes. For a playful protest.",
+      "Role": "any"
+    },
+    "custom_head_sway": {
+      "Label": {
+        "ja": "左右にこてん",
+        "en": "Playful head sway"
+      },
+      "Description": "Tilts the head one way, then the other as the shoulders catch up. For a playful question.",
+      "Role": "any"
+    },
+    "custom_wink": {
+      "Label": {
+        "ja": "片目でウインク",
+        "en": "Wink"
+      },
+      "Description": "Meets the viewer’s gaze, winks with one eye and tips the head. For a secret or a friendly sign-off.",
+      "Role": "any"
+    },
+    "custom_stunned": {
+      "Label": {
+        "ja": "ガーンと固まる",
+        "en": "Stunned recoil"
+      },
+      "Description": "Recoils with shrunken irises and a shadow over wide eyes, freezes, then shuts the eyes in dismay.",
+      "Role": "any"
+    },
+    "custom_laugh_sway": {
+      "Label": {
+        "ja": "吹き出して大笑い",
+        "en": "Rocking laugh"
+      },
+      "Description": "Breaks into a closed-eye laugh, dips to one side, swings past center and chuckles once more.",
+      "Role": "any"
+    },
+    "custom_cheek_puff": {
+      "Label": {
+        "ja": "ほっぺぷくっ",
+        "en": "Cheek puff"
+      },
+      "Description": "Puffs both cheeks, shifts the air to one side, then blinks and gives a knowing smile.",
+      "Role": "any"
+    }
+  }
+}

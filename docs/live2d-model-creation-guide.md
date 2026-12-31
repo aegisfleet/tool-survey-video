@@ -12,8 +12,8 @@
    - `CubismSdkForWeb-5-r.5.zip`（確認用 HTML ビューアー・Remotion WebGL 描画用）
 3. **ビルド環境**: Python 3.12 venv（Pillow / NumPy）、`g++`（C++17）、Cairo、`ffmpeg`（libx264）
 4. **公開リポジトリのライセンス原則**:
-   - Cubism SDK のプロプライエタリファイル（`live2dcubismcore.min.js`, `framework.js`）および大容量バイナリ（`.moc3` 一式）は **絶対に Git へコミットしない**（`.gitignore` で `public/live2d/sdk/`, `public/live2d/models/`, `public/live2d/manifest.json` を除外）。
-   - ローカル環境または Colab レンダリング前に `scripts/setup-live2d-sdk.mjs` で配置し、未配置環境（CI 等）では `Live2DAvatar` が既存 2D PNG へ自動フォールバックする設計を維持する。
+   - Cubism SDK のプロプライエタリファイル（`live2dcubismcore.min.js`, `framework.js`）は **絶対に Git へコミットしない**（`.gitignore` で `public/live2d/sdk/` と生成物 `public/live2d/manifest.json` を除外）。キャラクターモデル本体（`.moc3` 一式）は `public/live2d/models/<name>/` に展開形でリポジトリ管理する（白石・高橋・潮見巡・トレボ）。
+   - ローカル環境または Colab レンダリング前に `scripts/setup-live2d-sdk.mjs` で SDK を配置し `manifest.json` を生成する。未配置環境（CI 等）では `Live2DAvatar` が既存 2D PNG へ自動フォールバックする設計を維持する。
 
 ---
 
@@ -112,7 +112,7 @@ python produce.py work/equipped/project.json \
 2. **差分生成**: 参照 5 シート + NanoBanana3 の T ポーズ差分を生成。
 3. **モデル生成 & 調整**: `image-to-live2d` で分割 → 4 章の ①〜④ を `work/parts-v1` へ適用 → `produce.py` → ⑥ の目視 QA を通過させて `<CharName>-model.zip` を確定。
 4. **リポジトリへの配置**:
-   - `scripts/setup-live2d-sdk.mjs` に新キャラの引数・`manifest.json` エントリを追加してローカル配置。
+   - モデルを `public/live2d/models/<name>/` へ展開形で置き、`scripts/setup-live2d-sdk.mjs` に新キャラの引数・`manifest.json` エントリを追加する（潮見巡=`meguru`、トレボ=`trebo` キーで追加済み。`Live2DAvatar` の `lead`/`junior` は白石・高橋のまま）。
    - `src/components/Live2DAvatar.tsx` 経由で `CharacterStage.tsx` / `ToolShortsVideo.tsx` 等から呼び出し。
 5. **検証**:
    - `npm run typecheck && npm run lint`（エラー 0 件）

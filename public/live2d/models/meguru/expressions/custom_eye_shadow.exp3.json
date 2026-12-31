@@ -1,0 +1,62 @@
+{
+  "Type": "Live2D Expression",
+  "FadeInTime": 0.22,
+  "FadeOutTime": 0.32,
+  "Parameters": [
+    {
+      "Id": "ParamEyeShadow",
+      "Value": 1,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamBrowY",
+      "Value": -0.33,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamBrowAngle",
+      "Value": 0.43,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamEyeLSmile",
+      "Value": 0.62,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamEyeRSmile",
+      "Value": 0.62,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamMouthForm",
+      "Value": 0.4,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamMouthSize",
+      "Value": 0.23,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamEyeLLower",
+      "Value": 0.92,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamEyeRLower",
+      "Value": 0.92,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamIrisScale",
+      "Value": -0.2,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamPupilSize",
+      "Value": -0.15,
+      "Blend": "Overwrite"
+    }
+  ]
+}

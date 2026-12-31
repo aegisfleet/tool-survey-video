@@ -1,0 +1,532 @@
+{
+  "parameters": [
+    {
+      "id": "ParamBodyAngleX",
+      "minimum": -10,
+      "maximum": 10,
+      "default": 0
+    },
+    {
+      "id": "ParamAngleX",
+      "minimum": -30,
+      "maximum": 30,
+      "default": 0
+    },
+    {
+      "id": "ParamAngleY",
+      "minimum": -30,
+      "maximum": 30,
+      "default": 0
+    },
+    {
+      "id": "ParamBodyLift",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamBreath",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamHip",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamHipY",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamSkirtLag",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamLean",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamTurn",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamShrug",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamAngleZ",
+      "minimum": -30,
+      "maximum": 30,
+      "default": 0
+    },
+    {
+      "id": "ParamForeshortenL",
+      "minimum": 0,
+      "maximum": 50.0,
+      "default": 0
+    },
+    {
+      "id": "ParamDepthL",
+      "minimum": -12.0,
+      "maximum": 12.0,
+      "default": 0
+    },
+    {
+      "id": "ParamArmL",
+      "minimum": -80,
+      "maximum": 80,
+      "default": 0
+    },
+    {
+      "id": "ParamUpperShortenL",
+      "minimum": 0,
+      "maximum": 55.00000000000001,
+      "default": 0
+    },
+    {
+      "id": "ParamUpperInL",
+      "minimum": 0,
+      "maximum": 60.0,
+      "default": 0
+    },
+    {
+      "id": "ParamElbowL",
+      "minimum": -150,
+      "maximum": 150,
+      "default": 0
+    },
+    {
+      "id": "ParamWristL",
+      "minimum": -60,
+      "maximum": 60,
+      "default": 0
+    },
+    {
+      "id": "ParamSignL",
+      "minimum": 0,
+      "maximum": 11,
+      "default": 0
+    },
+    {
+      "id": "ParamGripL",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamHandTurnL",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlThumbL",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanThumbL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlIndexL",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanIndexL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlMiddleL",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanMiddleL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlRingL",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanRingL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlLittleL",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanLittleL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamForeshortenR",
+      "minimum": 0,
+      "maximum": 50.0,
+      "default": 0
+    },
+    {
+      "id": "ParamDepthR",
+      "minimum": -12.0,
+      "maximum": 12.0,
+      "default": 0
+    },
+    {
+      "id": "ParamArmR",
+      "minimum": -80,
+      "maximum": 80,
+      "default": 0
+    },
+    {
+      "id": "ParamUpperShortenR",
+      "minimum": 0,
+      "maximum": 55.00000000000001,
+      "default": 0
+    },
+    {
+      "id": "ParamUpperInR",
+      "minimum": 0,
+      "maximum": 60.0,
+      "default": 0
+    },
+    {
+      "id": "ParamElbowR",
+      "minimum": -150,
+      "maximum": 150,
+      "default": 0
+    },
+    {
+      "id": "ParamWristR",
+      "minimum": -60,
+      "maximum": 60,
+      "default": 0
+    },
+    {
+      "id": "ParamSignR",
+      "minimum": 0,
+      "maximum": 3,
+      "default": 0
+    },
+    {
+      "id": "ParamGripR",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlThumbR",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanThumbR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlIndexR",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanIndexR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlMiddleR",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanMiddleR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlRingR",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanRingR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCurlLittleR",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamFanLittleR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamHairTailR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEndTailR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamHairTailL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEndTailL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamHairSideR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEndSideR",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamHairSideL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEndSideL",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamHairBangs",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEndBangs",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamBrowAngle",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamBrowAsymmetry",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamBrowY",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeBallX",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeBallY",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeLLower",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeLight",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeLook",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeRLower",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamIrisScale",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamPupilSize",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCheek",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeDull",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeStar",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamTears",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamSmileLift",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeROpen",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 1
+    },
+    {
+      "id": "ParamEyeRSmile",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeLOpen",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 1
+    },
+    {
+      "id": "ParamEyeLSmile",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamEyeShadow",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamMouthOpenY",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.55
+    },
+    {
+      "id": "ParamMouthForm",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamMouthSize",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamTongueY",
+      "minimum": -1,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCheekPuffR",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    {
+      "id": "ParamCheekPuffL",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    }
+  ]
+}

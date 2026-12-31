@@ -7,7 +7,14 @@
  *   node scripts/setup-live2d-sdk.mjs \
  *     --sdk-dir /home/spark/.image-to-live2d/web/CubismSdkForWeb-5-r.5 \
  *     --shiraishi /path/to/Shiraishi_v4-model.zip \
- *     --takahashi /path/to/Takahashi-model.zip
+ *     --takahashi /path/to/Takahashi-model.zip \
+ *     --meguru /path/to/Meguru-model.zip \
+ *     --trebo /path/to/Trebo-model.zip
+ *
+ * Models are tracked in the repository (public/live2d/models/); the ZIP
+ * flags are only needed to replace a model. The generated manifest maps
+ * lead/junior (Shiraishi/Takahashi, used by Live2DAvatar) plus
+ * meguru/trebo (trending-daily characters) to their .model3.json paths.
  */
 
 import {execFileSync} from 'node:child_process';
@@ -104,6 +111,12 @@ function main() {
   const takahashiPath = stageModel('takahashi', args.takahashi);
   if (takahashiPath) models.junior = takahashiPath;
 
+  const meguruPath = stageModel('meguru', args.meguru);
+  if (meguruPath) models.meguru = meguruPath;
+
+  const treboPath = stageModel('trebo', args.trebo);
+  if (treboPath) models.trebo = treboPath;
+
   // Auto-discover repository-tracked models when ZIP flags are omitted
   const discoverModel = (name) => {
     const dir = path.join(MODELS_OUT, name);
@@ -119,6 +132,14 @@ function main() {
     const existing = discoverModel('takahashi');
     if (existing) models.junior = existing;
   }
+  if (!models.meguru) {
+    const existing = discoverModel('meguru');
+    if (existing) models.meguru = existing;
+  }
+  if (!models.trebo) {
+    const existing = discoverModel('trebo');
+    if (existing) models.trebo = existing;
+  }
 
   // Keep any previously staged models if only one was passed
   const manifestPath = path.join(LIVE2D_DIR, 'manifest.json');
@@ -127,6 +148,8 @@ function main() {
       const prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
       if (!models.lead && prev.models?.lead) models.lead = prev.models.lead;
       if (!models.junior && prev.models?.junior) models.junior = prev.models.junior;
+      if (!models.meguru && prev.models?.meguru) models.meguru = prev.models.meguru;
+      if (!models.trebo && prev.models?.trebo) models.trebo = prev.models.trebo;
     } catch {
       // Ignore malformed previous manifest
     }
@@ -140,6 +163,8 @@ function main() {
   };
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 
+  // Motion generation / atlas polish below only target shiraishi/takahashi
+  // (hardcoded in those scripts); replacing meguru/trebo must not rewrite them.
   const shouldReprocess = Boolean(args.shiraishi || args.takahashi || args['reprocess-models']);
   if (shouldReprocess) {
     const motionGenScript = path.join(SCRIPT_DIR, 'generate-live2d-motions.py');

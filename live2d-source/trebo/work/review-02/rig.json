@@ -1,0 +1,94 @@
+{
+  "parameters": [
+    {
+      "id": "ParamAngleX",
+      "minimum": -30.0,
+      "maximum": 30.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamAngleY",
+      "minimum": -30.0,
+      "maximum": 30.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamAngleZ",
+      "minimum": -15.0,
+      "maximum": 15.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamEyeLOpen",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 1.0
+    },
+    {
+      "id": "ParamEyeROpen",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 1.0
+    },
+    {
+      "id": "ParamEyeBallX",
+      "minimum": -1.0,
+      "maximum": 1.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamEyeBallY",
+      "minimum": -1.0,
+      "maximum": 1.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamEyeStyle",
+      "minimum": 0.0,
+      "maximum": 2.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamMouthOpenY",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamMouthForm",
+      "minimum": -1.0,
+      "maximum": 1.0,
+      "default": 1.0
+    },
+    {
+      "id": "ParamArmL",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamArmR",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamAntenna",
+      "minimum": -1.0,
+      "maximum": 1.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamBodyAngleZ",
+      "minimum": -10.0,
+      "maximum": 10.0,
+      "default": 0.0
+    },
+    {
+      "id": "ParamBreath",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 0.0
+    }
+  ]
+}
