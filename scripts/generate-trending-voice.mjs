@@ -29,6 +29,8 @@ const propsPath = path.resolve(
 );
 const speed = opt('--speed', '112');
 const ttsBin = opt('--tts', '/opt/hatch/bin/tts');
+const normalize = !args.includes('--no-normalize');
+const targetLufs = opt('--target-lufs', '-14');
 
 const props = JSON.parse(fs.readFileSync(propsPath, 'utf8'));
 const stagedRel = `staged/trending-${props.date}`;
@@ -76,6 +78,29 @@ for (const section of props.sections) {
     );
     if (res.status !== 0) {
       throw new Error(`TTS failed at line ${index}: ${res.stderr || res.stdout}`);
+    }
+    if (normalize) {
+      const normTmp = `${outFile}.norm.mp3`;
+      const af = [
+        'silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB',
+        'areverse',
+        'silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB',
+        'areverse',
+        `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11`,
+      ].join(',');
+      const normRes = spawnSync(
+        'ffmpeg',
+        ['-y', '-v', 'error', '-i', outFile, '-af', af, '-ar', '44100', '-b:a', '192k', normTmp],
+        {encoding: 'utf8'},
+      );
+      if (normRes.status === 0 && fs.existsSync(normTmp)) {
+        fs.renameSync(normTmp, outFile);
+      } else {
+        if (fs.existsSync(normTmp)) fs.unlinkSync(normTmp);
+        console.warn(
+          `[warn] ffmpeg loudnorm skipped for ${name}: ${normRes.stderr || 'unknown error'}`,
+        );
+      }
     }
     line.audioFile = `${stagedRel}/${name}`;
     line.durationSec = probeSeconds(outFile);

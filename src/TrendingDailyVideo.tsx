@@ -187,18 +187,20 @@ const SectionSlide: React.FC<{
         >
           {section.heading}
         </div>
-        <div style={{display: 'flex', gap: 24, marginTop: 36}}>
+        <div style={{display: 'flex', gap: section.topics.length >= 3 ? 20 : 24, marginTop: 30}}>
           {section.topics.map((topic, i) => {
             const active = i === activeTopic;
+            const dense = section.topics.length >= 3;
             return (
               <div
                 key={`${section.id}-topic-${topic.name}`}
                 style={{
                   flex: 1,
+                  minWidth: 0,
                   background: active ? CORAL_SOFT : 'rgba(23, 33, 51, 0.82)',
                   border: `3px solid ${active ? CORAL : THEME.border}`,
                   borderRadius: 24,
-                  padding: '34px 34px',
+                  padding: dense ? '24px 26px' : '32px 34px',
                   opacity: active ? 1 : 0.62,
                   transform: active ? 'translateY(-6px)' : 'translateY(0)',
                 }}
@@ -207,8 +209,12 @@ const SectionSlide: React.FC<{
                   style={{
                     color: active ? CORAL : TEAL,
                     fontWeight: 800,
-                    fontSize: 44,
-                    lineHeight: 1.3,
+                    fontSize: dense ? 38 : 44,
+                    lineHeight: 1.28,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
                   }}
                 >
                   {topic.name}
@@ -217,9 +223,13 @@ const SectionSlide: React.FC<{
                   style={{
                     color: THEME.textSecondary,
                     fontWeight: 700,
-                    fontSize: 34,
-                    lineHeight: 1.55,
-                    marginTop: 14,
+                    fontSize: dense ? 28 : 32,
+                    lineHeight: 1.48,
+                    marginTop: 12,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 4,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
                   }}
                 >
                   {topic.summary}
@@ -228,11 +238,11 @@ const SectionSlide: React.FC<{
                   <div
                     style={{
                       display: 'inline-block',
-                      marginTop: 18,
+                      marginTop: 16,
                       background: active ? CORAL : THEME.bgCardElevated,
                       color: active ? '#FFFFFF' : THEME.textSecondary,
                       fontWeight: 800,
-                      fontSize: 25,
+                      fontSize: dense ? 23 : 25,
                       padding: '5px 18px',
                       borderRadius: 999,
                     }}
@@ -244,6 +254,28 @@ const SectionSlide: React.FC<{
             );
           })}
         </div>
+        {(section.id === 'closing' || sectionIndex === props.sections.length - 1) &&
+        props.reportUrl ? (
+          <div
+            style={{
+              marginTop: 22,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 16,
+              background: 'rgba(20, 184, 166, 0.14)',
+              border: `2px solid ${TEAL}`,
+              borderRadius: 999,
+              padding: '10px 26px',
+            }}
+          >
+            <span style={{color: TEAL, fontWeight: 800, fontSize: 24}}>
+              詳細・出典は概要欄の元記事へ
+            </span>
+            <span style={{color: THEME.textPrimary, fontWeight: 700, fontSize: 24}}>
+              {props.reportUrl.replace(/^https?:\/\//, '')}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <CharacterStage
@@ -283,6 +315,7 @@ export const TrendingDailyVideo: React.FC<TrendingDailyProps> = (props) => {
         volume={0.1}
         loopDurationSec={props.audio?.bgmLoopDurationSec}
         loopStartOffsetSec={props.audio?.bgmLoopStartOffsetSec}
+        loop={!props.audio?.bgmLoopDurationSec}
       />
       {sequences}
     </AbsoluteFill>

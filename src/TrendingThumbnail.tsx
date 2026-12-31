@@ -146,6 +146,15 @@ export const TrendingThumbnail: React.FC<TrendingThumbnailProps> = (props) => {
 
   const textWidth = hasArt ? 720 : 660;
   const {fontSize, lines} = fitHeadline(headline, textWidth);
+  const subFontSize = (() => {
+    if (!sub) return 40;
+    const maxSubWidth = textWidth - 68;
+    const em = textEm(sub);
+    for (const sz of [40, 36, 32, 28, 24]) {
+      if (em * sz <= maxSubWidth) return sz;
+    }
+    return 24;
+  })();
 
   return (
     <AbsoluteFill
@@ -307,7 +316,7 @@ export const TrendingThumbnail: React.FC<TrendingThumbnailProps> = (props) => {
               borderRadius: 999,
               padding: '8px 30px 12px',
               fontWeight: 800,
-              fontSize: 40,
+              fontSize: subFontSize,
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
               maxWidth: textWidth,
