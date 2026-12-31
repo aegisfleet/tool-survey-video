@@ -17,9 +17,8 @@ client_secret*.json
 __pycache__/
 *.pyc
 
-# Live2D Cubism SDK (proprietary) & large binary model assets
+# Live2D Cubism SDK (proprietary; stage locally via scripts/setup-live2d-sdk.mjs)
 public/live2d/sdk/
-public/live2d/models/
 public/live2d/manifest.json
 
 # Daily trending props are generated artifacts; sample lives in prototypes/trending-daily/

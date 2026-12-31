@@ -1,0 +1,353 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "Shiraishi.moc3",
+    "Textures": [
+      "atlas0.png"
+    ],
+    "DisplayInfo": "Shiraishi.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "happy",
+        "File": "expressions/happy.exp3.json"
+      },
+      {
+        "Name": "gentle",
+        "File": "expressions/gentle.exp3.json"
+      },
+      {
+        "Name": "surprise",
+        "File": "expressions/surprise.exp3.json"
+      },
+      {
+        "Name": "sad",
+        "File": "expressions/sad.exp3.json"
+      },
+      {
+        "Name": "serious",
+        "File": "expressions/serious.exp3.json"
+      },
+      {
+        "Name": "embarrassed",
+        "File": "expressions/embarrassed.exp3.json"
+      },
+      {
+        "Name": "thinking",
+        "File": "expressions/thinking.exp3.json"
+      },
+      {
+        "Name": "angry",
+        "File": "expressions/angry.exp3.json"
+      }
+    ],
+    "Motions": {
+      "Idle": [
+        {
+          "Type": "S",
+          "File": "motions/S.motion3.json"
+        },
+        {
+          "Type": "L",
+          "File": "motions/L.motion3.json"
+        }
+      ],
+      "Motion": [
+        {
+          "Type": "wave",
+          "File": "motions/wave.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "nod",
+          "File": "motions/nod.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "head_tilt",
+          "File": "motions/head_tilt.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "shake_head",
+          "File": "motions/shake_head.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "emphasize",
+          "File": "motions/emphasize.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "excited",
+          "File": "motions/excited.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "listen_react",
+          "File": "motions/listen_react.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "deep_nod",
+          "File": "motions/deep_nod.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "curious_lean",
+          "File": "motions/curious_lean.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "look_slide",
+          "File": "motions/look_slide.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "slight_shrug",
+          "File": "motions/slight_shrug.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "confident_turn",
+          "File": "motions/confident_turn.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        }
+      ]
+    },
+    "Physics": "Shiraishi.physics3.json"
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    }
+  ],
+  "Pointing": {
+    "Arms": [
+      {
+        "Params": {
+          "ParamArmL": [
+            -80,
+            21
+          ],
+          "ParamElbowL": [
+            -110,
+            140
+          ],
+          "ParamWristL": [
+            -22,
+            22
+          ]
+        },
+        "Finger": {
+          "Mesh": "ArtMeshPointLIndex",
+          "Root": [
+            [
+              90,
+              0.8320214892396959
+            ],
+            [
+              103,
+              0.07146565596871324
+            ],
+            [
+              104,
+              0.096512854791591
+            ]
+          ],
+          "Tip": [
+            [
+              193,
+              0.37291383829481584
+            ],
+            [
+              206,
+              0.4455979189355125
+            ],
+            [
+              207,
+              0.1814882427696718
+            ]
+          ]
+        },
+        "Hand": {
+          "ParamSignL": 4
+        }
+      },
+      {
+        "Params": {
+          "ParamArmR": [
+            -21,
+            80
+          ],
+          "ParamElbowR": [
+            -140,
+            110
+          ],
+          "ParamWristR": [
+            -22,
+            22
+          ]
+        },
+        "Finger": {
+          "Mesh": "ArtMeshPointRIndex",
+          "Root": [
+            [
+              91,
+              0.7605558332709903
+            ],
+            [
+              105,
+              0.16797851076030415
+            ],
+            [
+              92,
+              0.07146565596870554
+            ]
+          ],
+          "Tip": [
+            [
+              185,
+              0.37291383829481584
+            ],
+            [
+              198,
+              0.5544020810644875
+            ],
+            [
+              199,
+              0.07268408064069654
+            ]
+          ]
+        },
+        "Hand": {
+          "ParamSignR": 1
+        }
+      },
+      {
+        "Params": {
+          "ParamArmL": [
+            -80,
+            21
+          ],
+          "ParamElbowL": [
+            -110,
+            140
+          ],
+          "ParamWristL": [
+            -22,
+            22
+          ]
+        },
+        "Finger": {
+          "Mesh": "ArtMeshPointSideLIndex",
+          "Root": [
+            [
+              90,
+              0.42524427763293016
+            ],
+            [
+              101,
+              0.2625202592828173
+            ],
+            [
+              102,
+              0.31223546308425254
+            ]
+          ],
+          "Tip": [
+            [
+              213,
+              0.36031571005879326
+            ],
+            [
+              225,
+              0.07818369794817162
+            ],
+            [
+              214,
+              0.5615005919930351
+            ]
+          ]
+        },
+        "Hand": {
+          "ParamSignL": 11
+        }
+      },
+      {
+        "Params": {
+          "ParamArmR": [
+            -21,
+            80
+          ],
+          "ParamElbowR": [
+            -140,
+            110
+          ],
+          "ParamWristR": [
+            -22,
+            22
+          ]
+        },
+        "Finger": {
+          "Mesh": "ArtMeshPointSideRIndex",
+          "Root": [
+            [
+              89,
+              0.16272401835006467
+            ],
+            [
+              101,
+              0.5747557223670698
+            ],
+            [
+              90,
+              0.26252025928286543
+            ]
+          ],
+          "Tip": [
+            [
+              205,
+              0.48331689404487155
+            ],
+            [
+              217,
+              0.07818369794817162
+            ],
+            [
+              206,
+              0.43849940800695686
+            ]
+          ]
+        },
+        "Hand": {
+          "ParamSignR": 3
+        }
+      }
+    ],
+    "Eyes": [
+      "ArtMeshIrisL",
+      "ArtMeshIrisR"
+    ]
+  }
+}
