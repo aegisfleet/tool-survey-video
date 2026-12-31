@@ -10,7 +10,7 @@
 - キャラクター: 潮見巡（`public/characters/meguru-*.png`）×トレボ（`public/characters/trebo-*.png`）。表情は normal / explain / playful / caution。切り抜きは統一幅の白いステッカーフチ付き（元画像のフチは削って付け直す）。
 - 配色は巡のコーラル（`#FF6B4A`）×トレボのティール（`#14B8A6`、補色方向）。トレボのデザイン色と吹き出し（話者アクセント）色はティールで揃える。
 - 声はMuse TTS（速度112）。潮見巡は「おちゃめなグミ」`avocado_v2:vd5007_ja_jp_34cb081f`、トレボは「温厚な掛け軸」`avocado_v2:vd9341_ja_jp_05e99074`（ロボット音声は使わない）。
-- BGMは日次シリーズ専用の `public/media/bgm-future-pulse.mp3`（約170秒）。props の `audio.bgmLoopDurationSec` を168に設定すると `loop={false}` で頭から1回再生し、末尾（またはトラック終端）で自然にフェードアウトする。
+- BGMは日次シリーズ専用の `public/media/bgm-future-pulse.mp3`（約170秒）。props の `audio.bgmLoopDurationSec`（168秒）を超える長尺シナリオではクロスフェードで自動ループ再生し、超過が15秒以内の僅差のみループせず自然にフェードアウトする。
 
 ## props
 

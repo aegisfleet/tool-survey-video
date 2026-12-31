@@ -315,7 +315,8 @@ export const TrendingDailyVideo: React.FC<TrendingDailyProps> = (props) => {
         volume={0.1}
         loopDurationSec={props.audio?.bgmLoopDurationSec}
         loopStartOffsetSec={props.audio?.bgmLoopStartOffsetSec}
-        loop={!props.audio?.bgmLoopDurationSec}
+        loop={true}
+        minLoopTailSec={15}
       />
       {sequences}
     </AbsoluteFill>
