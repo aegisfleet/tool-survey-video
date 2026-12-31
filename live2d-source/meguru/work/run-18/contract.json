@@ -1,0 +1,1114 @@
+{
+  "schema": 2,
+  "joints": {
+    "shake_head": {
+      "jaw_pct": 11.379,
+      "throat_pct": 1.9723,
+      "collar_pct": 1.1326,
+      "gap_pct": 0.0035
+    }
+  },
+  "performance": {
+    "nod": {
+      "frames": 46,
+      "torso_base_px": 234.3758,
+      "torso_range_px": 0.6812,
+      "stretch_pct": 0.2906,
+      "shoulder_deg": 0.3747,
+      "shared_pct": 1.2307,
+      "arms": {
+        "L": {
+          "elbow_deg": 0.8775,
+          "wrist_pct": 0.7043,
+          "held_deg": 0
+        },
+        "R": {
+          "elbow_deg": 0.844,
+          "wrist_pct": 1.2066,
+          "held_deg": 0
+        }
+      }
+    },
+    "head_tilt": {
+      "frames": 73,
+      "torso_base_px": 234.3758,
+      "torso_range_px": 0.6087,
+      "stretch_pct": 0.2597,
+      "shoulder_deg": 1.8906,
+      "shared_pct": 1.1795,
+      "arms": {
+        "L": {
+          "elbow_deg": 0.5478,
+          "wrist_pct": 1.3204,
+          "held_deg": 0
+        },
+        "R": {
+          "elbow_deg": 0.4114,
+          "wrist_pct": 0.4452,
+          "held_deg": 0
+        }
+      }
+    },
+    "shake_head": {
+      "frames": 56,
+      "torso_base_px": 234.3758,
+      "torso_range_px": 0.5179,
+      "stretch_pct": 0.221,
+      "shoulder_deg": 1.2981,
+      "shared_pct": 0.5922,
+      "arms": {
+        "L": {
+          "elbow_deg": 1.0487,
+          "wrist_pct": 1.7095,
+          "held_deg": 0
+        },
+        "R": {
+          "elbow_deg": 0.6641,
+          "wrist_pct": 0.9221,
+          "held_deg": 0
+        }
+      }
+    },
+    "emphasize": {
+      "frames": 59,
+      "torso_base_px": 234.3758,
+      "torso_range_px": 0.6442,
+      "stretch_pct": 0.2748,
+      "shoulder_deg": 0.6948,
+      "shared_pct": 1.6177,
+      "arms": {
+        "L": {
+          "elbow_deg": 100.6925,
+          "wrist_pct": 66.7526,
+          "held_deg": 97.3909
+        },
+        "R": {
+          "elbow_deg": 0.5528,
+          "wrist_pct": 0.5785,
+          "held_deg": 0
+        }
+      }
+    },
+    "excited": {
+      "frames": 84,
+      "torso_base_px": 234.3758,
+      "torso_range_px": 0.8245,
+      "stretch_pct": 0.3518,
+      "shoulder_deg": 1.0672,
+      "shared_pct": 1.7164,
+      "arms": {
+        "L": {
+          "elbow_deg": 123.4201,
+          "wrist_pct": 101.1514,
+          "held_deg": 120.332
+        },
+        "R": {
+          "elbow_deg": 0.633,
+          "wrist_pct": 0.5309,
+          "held_deg": 0
+        }
+      }
+    }
+  },
+  "visibility": {
+    "frames": {
+      "HandL": 651,
+      "HandR": 802,
+      "SideL": 10,
+      "PalmL": 54,
+      "PointL": 31,
+      "PeaceL": 56
+    },
+    "margin_px": 140.8461
+  },
+  "numeric": true,
+  "visual": "pending",
+  "features": {
+    "slots": [
+      "L/1/Offer",
+      "L/10/Relax",
+      "L/11/PointSide",
+      "L/2/Peace",
+      "L/3/Palm",
+      "L/4/Point",
+      "L/5/Good",
+      "L/6/Chin",
+      "L/7/Fist",
+      "L/8/Side",
+      "L/9/Mini",
+      "R/1/Point",
+      "R/2/Relax",
+      "R/3/PointSide"
+    ],
+    "gestures": [
+      "emphasize/L/Point",
+      "excited/L/Peace",
+      "wave/L/Palm",
+      "wave/L/Side",
+      "wave/L/Side"
+    ],
+    "body": [
+      "Body",
+      "Dress",
+      "HandL",
+      "HandLIndex",
+      "HandLLittle",
+      "HandLMiddle",
+      "HandLRing",
+      "HandLThumb",
+      "HandR",
+      "HandRIndex",
+      "HandRLittle",
+      "HandRMiddle",
+      "HandRRing",
+      "HandRThumb",
+      "LegL",
+      "LegR",
+      "Neck",
+      "ShoulderL",
+      "ShoulderR",
+      "SleeveL",
+      "SleeveR"
+    ],
+    "controls": [
+      "ParamArmL",
+      "ParamArmR",
+      "ParamCurlIndexL",
+      "ParamCurlIndexR",
+      "ParamCurlLittleL",
+      "ParamCurlLittleR",
+      "ParamCurlMiddleL",
+      "ParamCurlMiddleR",
+      "ParamCurlRingL",
+      "ParamCurlRingR",
+      "ParamCurlThumbL",
+      "ParamCurlThumbR",
+      "ParamDepthL",
+      "ParamDepthR",
+      "ParamElbowL",
+      "ParamElbowR",
+      "ParamFanIndexL",
+      "ParamFanIndexR",
+      "ParamFanLittleL",
+      "ParamFanLittleR",
+      "ParamFanMiddleL",
+      "ParamFanMiddleR",
+      "ParamFanRingL",
+      "ParamFanRingR",
+      "ParamFanThumbL",
+      "ParamFanThumbR",
+      "ParamHip",
+      "ParamHipY",
+      "ParamLean",
+      "ParamShrug",
+      "ParamSkirtLag",
+      "ParamTurn",
+      "ParamWristL",
+      "ParamWristR"
+    ],
+    "options": [
+      "L/Chin/ChinL",
+      "L/Fist/FistL",
+      "L/Good/GoodL",
+      "L/Mini/MiniL",
+      "L/Offer/OfferL",
+      "L/Palm/PalmL",
+      "L/Peace/PeaceL",
+      "L/Point/PointL",
+      "L/PointSide/PointSideL",
+      "L/Relax/RelaxL",
+      "L/Side/SideL",
+      "L/armhole",
+      "R/Point/PointR",
+      "R/PointSide/PointSideR",
+      "R/Relax/RelaxR",
+      "R/armhole",
+      "throat"
+    ],
+    "explicit": [],
+    "strands": [
+      "Bangs/HairFront",
+      "SideL/HairSideL",
+      "SideR/HairSideR",
+      "TailL/HairBackL",
+      "TailR/HairBackR"
+    ],
+    "motions": [
+      "L",
+      "S",
+      "emphasize",
+      "excited",
+      "head_tilt",
+      "nod",
+      "shake_head",
+      "wave"
+    ],
+    "expressions": [
+      "angry",
+      "embarrassed",
+      "gentle",
+      "happy",
+      "sad",
+      "serious",
+      "surprise",
+      "thinking"
+    ],
+    "layers": [
+      "Blush",
+      "Body",
+      "BrowL",
+      "BrowR",
+      "ChinL",
+      "ChinLIndex",
+      "ChinLLittle",
+      "ChinLMiddle",
+      "ChinLRing",
+      "ChinLThumb",
+      "Dress",
+      "DullIrisL",
+      "DullIrisR",
+      "DullPupilL",
+      "DullPupilR",
+      "EyeShadow",
+      "EyeStarL",
+      "EyeStarR",
+      "Face",
+      "FistL",
+      "FistLIndex",
+      "FistLLittle",
+      "FistLMiddle",
+      "FistLRing",
+      "FistLThumb",
+      "GlintL",
+      "GlintR",
+      "GoodL",
+      "GoodLIndex",
+      "GoodLLittle",
+      "GoodLMiddle",
+      "GoodLRing",
+      "GoodLThumb",
+      "HairBackL",
+      "HairBackR",
+      "HairFront",
+      "HairSideL",
+      "HairSideR",
+      "HandL",
+      "HandLIndex",
+      "HandLLittle",
+      "HandLMiddle",
+      "HandLRing",
+      "HandLThumb",
+      "HandR",
+      "HandRIndex",
+      "HandRLittle",
+      "HandRMiddle",
+      "HandRRing",
+      "HandRThumb",
+      "HeadsetL",
+      "HeadsetR",
+      "IrisL",
+      "IrisR",
+      "LashL",
+      "LashR",
+      "LegL",
+      "LegR",
+      "LowerL",
+      "LowerR",
+      "MiniL",
+      "MiniLIndex",
+      "MiniLLittle",
+      "MiniLMiddle",
+      "MiniLRing",
+      "MiniLThumb",
+      "MouthClosed",
+      "MouthOpen",
+      "MouthRim",
+      "Neck",
+      "OfferL",
+      "OfferLIndex",
+      "OfferLLittle",
+      "OfferLMiddle",
+      "OfferLRing",
+      "OfferLThumb",
+      "PalmL",
+      "PalmLIndex",
+      "PalmLLittle",
+      "PalmLMiddle",
+      "PalmLRing",
+      "PalmLThumb",
+      "PeaceL",
+      "PeaceLIndex",
+      "PeaceLLittle",
+      "PeaceLMiddle",
+      "PeaceLRing",
+      "PeaceLThumb",
+      "PointL",
+      "PointLIndex",
+      "PointLLittle",
+      "PointLMiddle",
+      "PointLRing",
+      "PointLThumb",
+      "PointR",
+      "PointRIndex",
+      "PointRLittle",
+      "PointRMiddle",
+      "PointRRing",
+      "PointRThumb",
+      "PointSideL",
+      "PointSideLIndex",
+      "PointSideLLittle",
+      "PointSideLMiddle",
+      "PointSideLRing",
+      "PointSideLThumb",
+      "PointSideR",
+      "PointSideRIndex",
+      "PointSideRLittle",
+      "PointSideRMiddle",
+      "PointSideRRing",
+      "PointSideRThumb",
+      "PupilL",
+      "PupilR",
+      "RelaxL",
+      "RelaxLIndex",
+      "RelaxLLittle",
+      "RelaxLMiddle",
+      "RelaxLRing",
+      "RelaxLThumb",
+      "RelaxR",
+      "RelaxRIndex",
+      "RelaxRLittle",
+      "RelaxRMiddle",
+      "RelaxRRing",
+      "RelaxRThumb",
+      "ShoulderL",
+      "ShoulderR",
+      "SideL",
+      "SideLIndex",
+      "SideLLittle",
+      "SideLMiddle",
+      "SideLRing",
+      "SideLThumb",
+      "SleeveL",
+      "SleeveR",
+      "SmileL",
+      "SmileR",
+      "TearsL",
+      "TearsR",
+      "Tongue",
+      "WhiteL",
+      "WhiteR"
+    ],
+    "active": [
+      "ParamAngleX",
+      "ParamAngleY",
+      "ParamAngleZ",
+      "ParamArmL",
+      "ParamArmR",
+      "ParamBodyAngleX",
+      "ParamBodyLift",
+      "ParamBreath",
+      "ParamCurlIndexL",
+      "ParamCurlIndexR",
+      "ParamCurlLittleL",
+      "ParamCurlLittleR",
+      "ParamCurlMiddleL",
+      "ParamCurlMiddleR",
+      "ParamCurlRingL",
+      "ParamCurlRingR",
+      "ParamCurlThumbL",
+      "ParamCurlThumbR",
+      "ParamDepthL",
+      "ParamDepthR",
+      "ParamElbowL",
+      "ParamElbowR",
+      "ParamEndBangs",
+      "ParamEndSideL",
+      "ParamEndSideR",
+      "ParamEndTailL",
+      "ParamEndTailR",
+      "ParamEyeBallX",
+      "ParamEyeBallY",
+      "ParamEyeLOpen",
+      "ParamEyeROpen",
+      "ParamFanIndexL",
+      "ParamFanIndexR",
+      "ParamFanLittleL",
+      "ParamFanLittleR",
+      "ParamFanMiddleL",
+      "ParamFanMiddleR",
+      "ParamFanRingL",
+      "ParamFanRingR",
+      "ParamFanThumbL",
+      "ParamFanThumbR",
+      "ParamGripL",
+      "ParamHairBangs",
+      "ParamHairSideL",
+      "ParamHairSideR",
+      "ParamHairTailL",
+      "ParamHairTailR",
+      "ParamHandTurnL",
+      "ParamHip",
+      "ParamHipY",
+      "ParamLean",
+      "ParamShrug",
+      "ParamSignL",
+      "ParamSkirtLag",
+      "ParamTurn",
+      "ParamWristL",
+      "ParamWristR"
+    ],
+    "targets": [
+      "wave/L",
+      "wave/L",
+      "wave/L",
+      "wave/L",
+      "wave/L"
+    ],
+    "points": [
+      "elbowL",
+      "elbowR",
+      "eyeL0",
+      "eyeL1",
+      "eyeR0",
+      "eyeR1",
+      "hem",
+      "inkLHandLIndex",
+      "inkLHandLLittle",
+      "inkLHandLMiddle",
+      "inkLHandLRing",
+      "inkLHandLThumb",
+      "inkLPalmLIndex",
+      "inkLPalmLLittle",
+      "inkLPalmLMiddle",
+      "inkLPalmLRing",
+      "inkLPalmLThumb",
+      "inkLPeaceLIndex",
+      "inkLPeaceLLittle",
+      "inkLPeaceLMiddle",
+      "inkLPeaceLRing",
+      "inkLPeaceLThumb",
+      "inkLPointLIndex",
+      "inkLPointLLittle",
+      "inkLPointLMiddle",
+      "inkLPointLRing",
+      "inkLPointLThumb",
+      "inkLRelaxLIndex",
+      "inkLRelaxLLittle",
+      "inkLRelaxLMiddle",
+      "inkLRelaxLRing",
+      "inkLRelaxLThumb",
+      "inkLSideLIndex",
+      "inkLSideLLittle",
+      "inkLSideLMiddle",
+      "inkLSideLRing",
+      "inkLSideLThumb",
+      "inkRHandRIndex",
+      "inkRHandRLittle",
+      "inkRHandRMiddle",
+      "inkRHandRRing",
+      "inkRHandRThumb",
+      "jaw",
+      "lapelA",
+      "lapelB",
+      "lapelV",
+      "seamA",
+      "seamB",
+      "shoulderL",
+      "shoulderR",
+      "thigh",
+      "throat",
+      "tipL",
+      "tipR",
+      "waist",
+      "wristL",
+      "wristR"
+    ],
+    "physics": [
+      "ParamEndBangs",
+      "ParamEndSideL",
+      "ParamEndSideR",
+      "ParamEndTailL",
+      "ParamEndTailR",
+      "ParamHairBangs",
+      "ParamHairSideL",
+      "ParamHairSideR",
+      "ParamHairTailL",
+      "ParamHairTailR"
+    ],
+    "parts": [
+      "PartArmL",
+      "PartArmR",
+      "PartDress",
+      "PartEyes",
+      "PartFace",
+      "PartHair",
+      "PartHandL",
+      "PartHandR",
+      "PartLegL",
+      "PartLegR",
+      "PartModel",
+      "PartMouth",
+      "PartNeck"
+    ]
+  },
+  "ranges": {
+    "ParamBodyAngleX": [
+      -10.0,
+      10.0
+    ],
+    "ParamAngleX": [
+      -30.0,
+      30.0
+    ],
+    "ParamAngleY": [
+      -30.0,
+      30.0
+    ],
+    "ParamBodyLift": [
+      -1.0,
+      1.0
+    ],
+    "ParamBreath": [
+      -1.0,
+      1.0
+    ],
+    "ParamHip": [
+      -1.0,
+      1.0
+    ],
+    "ParamHipY": [
+      -1.0,
+      1.0
+    ],
+    "ParamSkirtLag": [
+      -1.0,
+      1.0
+    ],
+    "ParamLean": [
+      -1.0,
+      1.0
+    ],
+    "ParamTurn": [
+      -1.0,
+      1.0
+    ],
+    "ParamShrug": [
+      -1.0,
+      1.0
+    ],
+    "ParamAngleZ": [
+      -30.0,
+      30.0
+    ],
+    "ParamForeshortenL": [
+      0.0,
+      50.0
+    ],
+    "ParamDepthL": [
+      -12.0,
+      12.0
+    ],
+    "ParamArmL": [
+      -80.0,
+      80.0
+    ],
+    "ParamUpperShortenL": [
+      0.0,
+      55.0
+    ],
+    "ParamUpperInL": [
+      0.0,
+      60.0
+    ],
+    "ParamElbowL": [
+      -150.0,
+      150.0
+    ],
+    "ParamWristL": [
+      -60.0,
+      60.0
+    ],
+    "ParamSignL": [
+      0.0,
+      11.0
+    ],
+    "ParamGripL": [
+      0.0,
+      1.0
+    ],
+    "ParamHandTurnL": [
+      0.0,
+      1.0
+    ],
+    "ParamCurlThumbL": [
+      0.0,
+      1.0
+    ],
+    "ParamFanThumbL": [
+      -1.0,
+      1.0
+    ],
+    "ParamCurlIndexL": [
+      0.0,
+      1.0
+    ],
+    "ParamFanIndexL": [
+      -1.0,
+      1.0
+    ],
+    "ParamCurlMiddleL": [
+      0.0,
+      1.0
+    ],
+    "ParamFanMiddleL": [
+      -1.0,
+      1.0
+    ],
+    "ParamCurlRingL": [
+      0.0,
+      1.0
+    ],
+    "ParamFanRingL": [
+      -1.0,
+      1.0
+    ],
+    "ParamCurlLittleL": [
+      0.0,
+      1.0
+    ],
+    "ParamFanLittleL": [
+      -1.0,
+      1.0
+    ],
+    "ParamForeshortenR": [
+      0.0,
+      50.0
+    ],
+    "ParamDepthR": [
+      -12.0,
+      12.0
+    ],
+    "ParamArmR": [
+      -80.0,
+      80.0
+    ],
+    "ParamUpperShortenR": [
+      0.0,
+      55.0
+    ],
+    "ParamUpperInR": [
+      0.0,
+      60.0
+    ],
+    "ParamElbowR": [
+      -150.0,
+      150.0
+    ],
+    "ParamWristR": [
+      -60.0,
+      60.0
+    ],
+    "ParamSignR": [
+      0.0,
+      3.0
+    ],
+    "ParamGripR": [
+      0.0,
+      1.0
+    ],
+    "ParamCurlThumbR": [
+      0.0,
+      1.0
+    ],
+    "ParamFanThumbR": [
+      -1.0,
+      1.0
+    ],
+    "ParamCurlIndexR": [
+      0.0,
+      1.0
+    ],
+    "ParamFanIndexR": [
+      -1.0,
+      1.0
+    ],
+    "ParamCurlMiddleR": [
+      0.0,
+      1.0
+    ],
+    "ParamFanMiddleR": [
+      -1.0,
+      1.0
+    ],
+    "ParamCurlRingR": [
+      0.0,
+      1.0
+    ],
+    "ParamFanRingR": [
+      -1.0,
+      1.0
+    ],
+    "ParamCurlLittleR": [
+      0.0,
+      1.0
+    ],
+    "ParamFanLittleR": [
+      -1.0,
+      1.0
+    ],
+    "ParamHairTailR": [
+      -1.0,
+      1.0
+    ],
+    "ParamEndTailR": [
+      -1.0,
+      1.0
+    ],
+    "ParamHairTailL": [
+      -1.0,
+      1.0
+    ],
+    "ParamEndTailL": [
+      -1.0,
+      1.0
+    ],
+    "ParamHairSideR": [
+      -1.0,
+      1.0
+    ],
+    "ParamEndSideR": [
+      -1.0,
+      1.0
+    ],
+    "ParamHairSideL": [
+      -1.0,
+      1.0
+    ],
+    "ParamEndSideL": [
+      -1.0,
+      1.0
+    ],
+    "ParamHairBangs": [
+      -1.0,
+      1.0
+    ],
+    "ParamEndBangs": [
+      -1.0,
+      1.0
+    ],
+    "ParamBrowAngle": [
+      -1.0,
+      1.0
+    ],
+    "ParamBrowAsymmetry": [
+      -1.0,
+      1.0
+    ],
+    "ParamBrowY": [
+      -1.0,
+      1.0
+    ],
+    "ParamEyeBallX": [
+      -1.0,
+      1.0
+    ],
+    "ParamEyeBallY": [
+      -1.0,
+      1.0
+    ],
+    "ParamEyeLLower": [
+      -1.0,
+      1.0
+    ],
+    "ParamEyeLight": [
+      -1.0,
+      1.0
+    ],
+    "ParamEyeLook": [
+      -1.0,
+      1.0
+    ],
+    "ParamEyeRLower": [
+      -1.0,
+      1.0
+    ],
+    "ParamIrisScale": [
+      -1.0,
+      1.0
+    ],
+    "ParamPupilSize": [
+      -1.0,
+      1.0
+    ],
+    "ParamCheek": [
+      0.0,
+      1.0
+    ],
+    "ParamEyeDull": [
+      0.0,
+      1.0
+    ],
+    "ParamEyeStar": [
+      0.0,
+      1.0
+    ],
+    "ParamTears": [
+      0.0,
+      1.0
+    ],
+    "ParamSmileLift": [
+      0.0,
+      1.0
+    ],
+    "ParamEyeROpen": [
+      0.0,
+      1.0
+    ],
+    "ParamEyeRSmile": [
+      -1.0,
+      1.0
+    ],
+    "ParamEyeLOpen": [
+      0.0,
+      1.0
+    ],
+    "ParamEyeLSmile": [
+      -1.0,
+      1.0
+    ],
+    "ParamEyeShadow": [
+      0.0,
+      1.0
+    ],
+    "ParamMouthOpenY": [
+      0.0,
+      1.0
+    ],
+    "ParamMouthForm": [
+      -1.0,
+      1.0
+    ],
+    "ParamMouthSize": [
+      -1.0,
+      1.0
+    ],
+    "ParamTongueY": [
+      -1.0,
+      1.0
+    ],
+    "ParamCheekPuffR": [
+      0.0,
+      1.0
+    ],
+    "ParamCheekPuffL": [
+      0.0,
+      1.0
+    ]
+  },
+  "sha256": {
+    "build/project.json": "149b202c719e88f916aefc41d325288e904161a61c7467dba149ae32d46331ea",
+    "build/source.png": "3fa6f1017c359c39662ef297708d5e5a4dd8d54d3a30a899a1109b2cd199bbcf",
+    "build/layers.psd": "7c5a8b47b681657593330c7a751bfa6b6a4f2258e7f2536106030b19784990ea",
+    "build/Meguru-model.zip": "13d937e5a548d16329f8d5aef775ef19456ffb708aca9efabcd45ff6551a9c83",
+    "review/reel.mp4": "22dee432fe4e06da964dd497c76bbd41dcf419b21d62abffa4f076edf383a966",
+    "review/expressions.png": "8fcc4a53420afa5482b401217e6414094b0ab83d53faa3ab93273aa9842f898a",
+    "review/probe.log": "542f8b4321f796926a345573dcf5dbcd506293fd155c6b19f64c9c155c1aefb3",
+    "review/events.json": "aa594c0806953a2437e1594bd6524e75fcfe9de517cf11eada15ed68f22ff39f",
+    "review/movement.json": "0b78e029dc523946a0abf01a0143ad97be45182ee4f9f4f9e2344dacd2e0733a",
+    "review/clips/001.mp4": "cd5c27708680f05267343d68a768e7526550e3b5eed78e306f02c7604bf38a84",
+    "review/clips/002.mp4": "366d0d4696b95578696bf53b99d601a30754060f3e2c1101646314f9603d5896",
+    "review/clips/003.mp4": "ba7606b1ff11b97d73864079167e6ef23e94483508d66524d3fcdfe931da8e61",
+    "review/clips/004.mp4": "b7e871b8c5cc1ae5b6004cd20a6c96802a84c380f063148326eb4d219b785245",
+    "review/clips/005.mp4": "ba86a639a7f74f19cc7bf50a14ec263491fe7cec4b7a521f2b707c87c8e230bf",
+    "review/clips/006.mp4": "dc00357d5e9033ce498787da5f4b63c69565ceb29ec434bab5c53c417f270fd4",
+    "review/clips/007.mp4": "9e04595c127f93e527d62ef9de33a70343bae1f8b50c1da251fae69191055598",
+    "review/clips/008.mp4": "e3c74048852566b7003116a21f32e24f2e090e6276371362be372aa6a1fa0af0",
+    "review/faces/001.png": "dd8f7346cf2e4d6807f05d92bd728295ad0610b0d184f764ea428cd81f69776d",
+    "review/faces/002.png": "01b59aaf07b2ee67b1e20ee8919bf50e93efd532c929ab466d5810061f4c0a89",
+    "review/faces/003.png": "91074d90c3b56cd15bf4a8e35cd89c911944a1cdd923094f524ec6c5f2b3c3c6",
+    "review/faces/004.png": "6181f1890d948d5f8a7b11380e80c74a73aada1e7d7741b598853cd9cbf13e2e",
+    "review/faces/005.png": "61404445326e7b5ced931e3b35446ff99120b362ed3b0e3ad355aa9da8e4cc8e",
+    "review/faces/006.png": "ab5c0515668aa5b6f672023be2c6688cba1cac98aa3c711015ad55b0031f04d0",
+    "review/faces/007.png": "0947834d039f477c4ed1c34ef8327fab1474cff8b18454b521b6579b7dece420",
+    "review/faces/008.png": "4ad382d3385ba7db0459f0050dc7cdf338ddc60bbeba823e707ab27b35573986",
+    "strands/report.json": "3416cc6c6365f829ebd5299a689559ed257a947108b6fa792bcd6fabcc5aa1e4",
+    "strands/full.mp4": "366d0d4696b95578696bf53b99d601a30754060f3e2c1101646314f9603d5896",
+    "strands/hair.mp4": "5e55fdb68a46b2741ec9f8cd45c15dcaa0c9e82151f3da8418201b7163f4202b",
+    "strands/compare.mp4": "1d95d67abeeac6a1104bad0aa73265ebbd491f711b0396b024891942fa3c3c93",
+    "hands.json": "8559c6cab7f2c58d7b4fd09cc63bbaee0fa935a229d4df6ad6e2acd87158c2ae",
+    "hands/check.png": "0b1d78756638a7605bb0112571adeed9c25781054b52e20918bf68f418bf920e",
+    "build/composite.png": "2fa6118e8e5c7c63e7bae6571bb10b6557f916a9357509fd73405d62bf13bdb3",
+    "build/layout.json": "d2fda904e5a7543909140173aaf08a9588804950a25b51efdc7598ba2148fa22",
+    "build/markers.json": "25f3aa9c7de1a51293364ae6239b23d68071467a47767569d2948cba7c223485",
+    "build/goals.json": "8e9df106b5b98c837517eee5085693991b00896cb5f11ef0b5c5e6eea7765dba",
+    "build/ink.txt": "6ceb595f277cd7a8e4c82d09fc9e9a1d438ac68662c77336c50b93e2177f74e0",
+    "review/default.png": "52b1cfcbc8e5f3090f595c9ffc68630186a31ecc4841e2cf1f2774cf0fadfa60",
+    "review/first/compare.png": "6a57ec2482bfdef596a77b1ffb43d39c5628443005cc47f5d8229284afeaa06b",
+    "review/markers.json": "4ef069d5c96c4122059353edaba406fb17b2fb5cd18ab4be40291ab3d7e1c2fa",
+    "review/timeline.tsv": "f9fa0330f4c28f00749e13b237ff056dc2b2ec79ebbe89b723a758b77aa91fcc",
+    "review/tracks/001.csv": "1d8c77d176127be265d6ae62302c4b0df54ca5a69aed286ed9b4b7ab4a0c6c61",
+    "review/tracks/002.csv": "b20256745be26a1b22bedb8c13e066e502a0ced40ea084a9ddc6f4efdab777ec",
+    "review/tracks/003.csv": "b2777c33c44f01781b8fe75b03e39579df5738af3eecf52c22661021e235c273",
+    "review/tracks/004.csv": "1554d2be34de494666a4720042f3e2c74a1f8f0e35a3201882cb58d16ac43318",
+    "review/tracks/005.csv": "1e735bded92d6511e129e055612ef44fb01ea68941ac26aec7adc7582ef2fe48",
+    "review/tracks/006.csv": "bcea02859551c22acad8f289c1b90d329dcc16ae8b80789296792b263e5011b8",
+    "review/tracks/007.csv": "8ed90944b852008c164726e14f6135879e9470c3686a2a6f010ed29dc7f8129c",
+    "review/tracks/008.csv": "28e67fc95bf4e5f619790645acb425b729636574ce6464d6c93f36e3279551b7",
+    "build/parts/Blush.png": "90743cb4c0f01d59dec905da3a0b90016f45ec42fea2a3ca9733704a7a1aec1f",
+    "build/parts/Body.png": "958a01f831dded6e28b702e0e39a5d882dbfaaa2e37e5ab6d9f68e4483058f88",
+    "build/parts/BrowL.png": "fd78bda0918eee658058eeea6338020a6383d2218c8129976d65c6fd49b6222e",
+    "build/parts/BrowR.png": "d3322c40205be152613db8c6f14572041fb441c4e8da3520a397c19fc25f4b3b",
+    "build/parts/ChinL.png": "6e56705059cf62780c60ed666ceb746acba49249671e3e28bc71907d32fb9b07",
+    "build/parts/ChinLIndex.png": "b235a6cf10a8667312ceb41fb09431bd80df2d2c0c670e51b9044866481a8cdc",
+    "build/parts/ChinLLittle.png": "e2d214b41166ee92ecff4acdc46af193c1bb79978d7f10d738a7adbed64ba2dd",
+    "build/parts/ChinLMiddle.png": "cac56e8843b0eee6b4fa423b745e02a1cf49bf47080b6da83e821571c888c3aa",
+    "build/parts/ChinLRing.png": "f86091bf9386ea56e982f19c182ef3d4d168de9aa765d5505a23a74564473118",
+    "build/parts/ChinLThumb.png": "03333df4cfbf1bbea8a5e8ff55807882f224948ba8e26d3f0afa67c43d1bbb93",
+    "build/parts/Dress.png": "0b733a3a4cb859c1e8409b6cd1ead63d438c9c418b6b785291bcb8243031b96c",
+    "build/parts/DullIrisL.png": "4ef17253f6551b125e4947204c2df233dce0299983ff60db603931c54902d84d",
+    "build/parts/DullIrisR.png": "f0ee9380e2e45d49bcb0f3ec25bbea0b5183df94d8704deb762578f78b684554",
+    "build/parts/DullPupilL.png": "ba08f62ad0ba73cda8bf968fb4417056b90c9f30e5c4376d6749a4d289f5534f",
+    "build/parts/DullPupilR.png": "0f5cd5f13bfad27678fa61b881ff0efa629a6fe84efce0c98b8820367bad357a",
+    "build/parts/EyeShadow.png": "4978efaaefe1758a6a8ffc789585a12de3cdfb57ad9725f0b422acf0417a9b27",
+    "build/parts/EyeStarL.png": "3462d6afd116599f84a33597aef5879f765045e9d95f91b2af3b4c5945a37a96",
+    "build/parts/EyeStarR.png": "ee7956080c7908a5f7bf032b044d4605520e977f691ac0762692a3b6befdbf33",
+    "build/parts/Face.png": "325b5154b25f9b21bdba027fdc237316b579680b8c0c17b310d5f504df17e380",
+    "build/parts/FistL.png": "962fa27b4925adc9b734577c9031dd73d27bdf6efc01d0346750831e011b8312",
+    "build/parts/FistLIndex.png": "c32282c88157cf4b7e3a4a5184a1bcbba19e99574f3eef40fcd44e34bfe40be7",
+    "build/parts/FistLLittle.png": "a2c7fae453f59aa9bc252fd9fb676a43bf86aa672c18460eee95b1ba95b7bf62",
+    "build/parts/FistLMiddle.png": "02eb52b1d7bd2d6c6c82da33a97fa0ecfdd4aabf8345c18d2ccb8eeabdbc6204",
+    "build/parts/FistLRing.png": "46b88fbc1d2dfa3cd5d1b8cdb24b09d4d1e4c1fddd279ae73b539d4c9c1c6428",
+    "build/parts/FistLThumb.png": "4619de54f0a45c57feac85eb4d6207a994414186b291a5ca33bea4c1eb2e3abd",
+    "build/parts/GlintL.png": "9a3d3eb579bd24b9a7e78ac92e7f781ecd6b68dc0ffe14a037cae54b7dce8e24",
+    "build/parts/GlintR.png": "24d701a8647282f08282a25168422037c144d892c94a146109e32515dfcb3b8c",
+    "build/parts/GoodL.png": "f4658d3e9cca28ec9f0026d4a8383f63243175c78f816db19d98b62e33146c50",
+    "build/parts/GoodLIndex.png": "34797342b0f0a44896f357b5bd979294466f3839a05f422e6d8abbbc5040a7b6",
+    "build/parts/GoodLLittle.png": "25a8a856a5199843fd03ca2e43b2c4dde99e4815fcd3a6c3327bda686569465c",
+    "build/parts/GoodLMiddle.png": "7a60d078db885e512172535d00dc10aa6c7ca9f8a9003ab1a5d4685783666f42",
+    "build/parts/GoodLRing.png": "aa38f8627fb14c757961eaf621dd0c4ad46fbe0da75cf4a9ef2d543b49a1f8a3",
+    "build/parts/GoodLThumb.png": "04f635d49193ff8ffff361ffa4ce8fa363b12bd8bb0e901bf2faa74faab1c79a",
+    "build/parts/HairBackL.png": "e13c3bd88a2bfba339aabdd7cc222cf0dc2d0d5b5e1888ec2fc1b9f3146e577d",
+    "build/parts/HairBackR.png": "c5edeb3cf1d912b7f119136f989efdfba001a9050e1e01d08398c9068e6ca394",
+    "build/parts/HairFront.png": "011260085c211b2b6a75b93f8b80dff052569e3be8ccb64021260c8a9e8c7e24",
+    "build/parts/HairSideL.png": "0cf1c660e3e47604654040507c2bbd8310c2f9999ee7e9cb776296268dd5fca9",
+    "build/parts/HairSideR.png": "20bcc91c6b4e4b884c86a9759f7a908e6c0dfb17f55111ad5f858c2fd9e6c498",
+    "build/parts/HandL.png": "7d5e7d80bd0a5a3b205e94c69aa20921b7ad428cbaedc715b38bbba0e9c510e7",
+    "build/parts/HandLIndex.png": "48499433b55354a74992c54c618fe86ed47a0f354d0f9dd38de64600b02df39a",
+    "build/parts/HandLLittle.png": "fe22abccaf5908ea253fc167166d6ccf224aeb7c7a38dcc8046374612eae6fea",
+    "build/parts/HandLMiddle.png": "b29ff2351e281dab4a6092feeb7c50b36f6f7c97953a7f2e8790922bc518d1cf",
+    "build/parts/HandLRing.png": "82378af8f5b5fc6594b5239542275c73fa2cd4a94dea99f823275e7ada066478",
+    "build/parts/HandLThumb.png": "0b84d9513d4c208f4d8cc2e33f512bf772853c6ccdca0faf879143b6aa3f01db",
+    "build/parts/HandR.png": "054302dc4f96ddea021d383e41646cb4c1f9e91ad70441bd8bdaf2b02009d126",
+    "build/parts/HandRIndex.png": "a6cb3bc5ff37bedbb11c6bf06c42fe0875ee6a64b53a90bd0d76f3e4a161b590",
+    "build/parts/HandRLittle.png": "8d6078ecf2297a29f5c0ec459ae78c7791d6696c43f069abf0191e87765869bf",
+    "build/parts/HandRMiddle.png": "e61eaba177d93a3fb29e03aa2b1d887b71dfdf854e82c30e6f1932adce44647d",
+    "build/parts/HandRRing.png": "a6de6da6ee2378ab931ad4393fc93e8fedfd061b354871a023bf89644a473a72",
+    "build/parts/HandRThumb.png": "cc1efbf7a415a72c08fc1c79be502b102c644645e3a46eb1c2fe237d15ed03cf",
+    "build/parts/HeadsetL.png": "2eff9d124dd66a54a6e9d54fbed57774d3b6fc1b22cc2827e7cbf1f51caf5a94",
+    "build/parts/HeadsetR.png": "54dee143e509e8ec35fd2869e3402c53868722e8048fc090150a43aa56609b0c",
+    "build/parts/IrisL.png": "44a7b09a10d920bcd523f0399dfe3ea23756474eb7403d06435f1257547f40a8",
+    "build/parts/IrisR.png": "f9cf417b3b767cb6b9ec75cab70d1ee6850fc4c4ff646f5d1cc1f52bd42d1696",
+    "build/parts/LashL.png": "0f5345a71496de1bbdf3050c0f21baad80674e56cc3e94b25cccc4cf250ef5fd",
+    "build/parts/LashR.png": "5989812c3949abf2f210d3dfadfdec9627ee7d03a1b419ab0dffcc5c5f6d49bf",
+    "build/parts/LegL.png": "b6a3f518b7a14f134ed07989ae90fae497580605397c160450ae23ffaf8cfc59",
+    "build/parts/LegR.png": "8e4dfa226eb0b67e1c58a179362bd8db4db2aea59d15ad12980574569968da77",
+    "build/parts/LowerL.png": "65e660f3534c62b076feadd317fc2bbd1ce2eac1b266e6565fca8b8563195c28",
+    "build/parts/LowerR.png": "22ca5aafbe645f7d6e42d24dffa5aa93abf5bbf86656416a62d582d76211b692",
+    "build/parts/MiniL.png": "711cecf707017a2061a2080492573e350cbfb55c3b754b3c219e04b9ac7fba7b",
+    "build/parts/MiniLIndex.png": "3593448ccc3201fa7d78a51f73b8d72f0f31d48bee65c9f24d665033d94ce168",
+    "build/parts/MiniLLittle.png": "92339bfc3455356bef9c81831dc1e309671721eed0d597eab191725adc49e19b",
+    "build/parts/MiniLMiddle.png": "9e9b2ea1b94cdde73cbfc6f084fd0b52fe10f612d5369a5802d55c8c17808fc6",
+    "build/parts/MiniLRing.png": "8d0f3e978965566c9257a194a8644f4563e6ce3a6cafdb3fc9d208603036446a",
+    "build/parts/MiniLThumb.png": "08efaaf7f7262f8982893b87fcc94fda7f0b4037506899afde2e070edfbe0be9",
+    "build/parts/MouthClosed.png": "e3a273606e979dbedcd067b2f0116dfe465af2d92512978057ad9c6ccb7b29e6",
+    "build/parts/MouthOpen.png": "e5140b78740665cea826db5daa4ea1416825afff96049dbc5d060cced206658e",
+    "build/parts/MouthRim.png": "b0451e91680999b4a2d712d38edb627f56f2ed7cfdd2cdae2c66b1f0202e984e",
+    "build/parts/Neck.png": "88894b9e19750c7fb2a378d6ea070fbff23fddc0a5d75f11f22f2872d0502944",
+    "build/parts/OfferL.png": "76cb5e714233bf613304fbac990e308b027365dce7cd504bd012a47e71d57d6c",
+    "build/parts/OfferLIndex.png": "ac5d427c6b6a7d841e6ec85b6e076dbeb825ffc460e22dd1349224838a5ef430",
+    "build/parts/OfferLLittle.png": "02555acdebba7665043e0ca96833d534be5ddaff3eca592b8d7ab467465b83fb",
+    "build/parts/OfferLMiddle.png": "daa4ed4ae1e9c533f7a62436c13b35fec0c874e1a2d046ac64e0e372600f7bd9",
+    "build/parts/OfferLRing.png": "ca54c3c95ae7fcff257919dece02e6e3f7f54913e593456a9d59039312d94e34",
+    "build/parts/OfferLThumb.png": "8d6401afb8d8415287ea75807310c5bf00208c8edba4f3c3cee5da71f1a3817f",
+    "build/parts/PalmL.png": "d18ad1f8309718084f6047813e37252349c5f232b95a51d4b28bc7e7bbaab5d7",
+    "build/parts/PalmLIndex.png": "c5dfe0da5cb9b548d52d6aa82e4093855c12fc847572ac8b16776ae916831299",
+    "build/parts/PalmLLittle.png": "e35520a1188ca4e85a97feeeca31cd2d2e8e80075c1964451ff3e9d0b3507962",
+    "build/parts/PalmLMiddle.png": "73e55fabe19314ee6b0ba34be503b61d5fc3379d49b29cf86462eebc6e4cf54d",
+    "build/parts/PalmLRing.png": "dcc71c8593124a8830700e099b4c734b3af3d48f14c359d30e666b06b7bebe56",
+    "build/parts/PalmLThumb.png": "b0524faf123c301632270a3932d4401d73dbe84b01a19bedf21d5ed214efb870",
+    "build/parts/PeaceL.png": "1bf544e3ea9148be5dc826d0186d937cf5083ba2264b41a19b3e3c2914f0f2ce",
+    "build/parts/PeaceLIndex.png": "1928df1c70545d8b59470c6552f9583dad601cfc95e360da0d975aa03c84af25",
+    "build/parts/PeaceLLittle.png": "545b85e557b9a70c7724b028a009810e52a4dfa030fc5973256725910761f2ff",
+    "build/parts/PeaceLMiddle.png": "3480e99643b5e9410c195aec37b47b2fed4fe49514ebc5e75b5f46da9697bae3",
+    "build/parts/PeaceLRing.png": "f455e7281fc0463223980f36de8625cabafec4b3eac2dfafd62e3fc72a42b323",
+    "build/parts/PeaceLThumb.png": "5b47ee49911b7441ccb218de9f27cbbaba88807140953bffe91c6569fd011ec1",
+    "build/parts/PointL.png": "774e6b1fd1c97e3dc4a0550bf1c93ef65e273e25b36d9c4655353043661dca51",
+    "build/parts/PointLIndex.png": "2dd552aa5563b3578e1821e1e6b1268810362e568ce8522195b22c1b02a56e2c",
+    "build/parts/PointLLittle.png": "735fa4e1cd3421f038a9f0c73ecd81ad6e6af19bb8d7359e41c02101692591e9",
+    "build/parts/PointLMiddle.png": "8298b6c77584bbb6466425fced752792d596218aa4f1befc381f045315013963",
+    "build/parts/PointLRing.png": "f2338bbbce8f9ec80b0664557e01e6bb922310e674b0aa80dd5a910c5e274b1a",
+    "build/parts/PointLThumb.png": "d9fd72b145544c9c98668a2ddb7566d7017bf802a8717e0693e2199b65a02e69",
+    "build/parts/PointR.png": "43d2bfcb9d31f3fa36207893c57c4ea86b075f63ac8a469caf1ecec586fd479e",
+    "build/parts/PointRIndex.png": "beaf6bbbdb69538f196fb55ec3ee36be1e010b5b9541b6ef7bd593e3fef6f352",
+    "build/parts/PointRLittle.png": "eb5ef04951a8a1dfe95c65739e92f6cbd0342c6c20c7425a613ae78f01c3178c",
+    "build/parts/PointRMiddle.png": "379d6dabe7a75c4420a394e20ddcc731e0bf92de1df551d00e73812a665024f4",
+    "build/parts/PointRRing.png": "f206567996cba59e70bac20e6822881ad2205807e48720907c24d63bd6a79971",
+    "build/parts/PointRThumb.png": "e347bf565c2db23366f26ab87c8a6ea7efe795ccb0a73985a64bcd8c96ced2a1",
+    "build/parts/PointSideL.png": "55b12296652adb25147d5d64883026ac0b971f3f920fa48bb434d58ad12dd807",
+    "build/parts/PointSideLIndex.png": "c9d0365d2db5b02e0714c23c56cbec9df8b51fe2a88a2fef521b2cb79814e249",
+    "build/parts/PointSideLLittle.png": "32312c2c85d043e0a37b25ac79864c037d59f75e412e410bea2d2db1f8f84c8d",
+    "build/parts/PointSideLMiddle.png": "a72405041230d8733477c4d771fe1aa11b02a1ba3c9938ead106572077c16df1",
+    "build/parts/PointSideLRing.png": "cb08e12ddae691e43d8f7022ff0bceb1c74ba0d788c2d29c5144e955182c8311",
+    "build/parts/PointSideLThumb.png": "b7176b960b5c50f3401923e11448de04169c7d0abbc5f3f1eb3d03304d5f6c87",
+    "build/parts/PointSideR.png": "8252497b8397bbd87621a21c8e9c550aa67ea9f3a8a92d45a752f72028854888",
+    "build/parts/PointSideRIndex.png": "7b5cf7262010bbebd930ad092d0ffaf48ea30d8865fc9f3434a0929963cb4e87",
+    "build/parts/PointSideRLittle.png": "fbbfa3e4e7466ebc5f6f40546c1b031a2e46d6f274f1b6d392e2398e33f9456e",
+    "build/parts/PointSideRMiddle.png": "1c8e5d30a66c907a266c03d5955fcc6a95d79957398a912cd62f1a2798d56716",
+    "build/parts/PointSideRRing.png": "dfe0024d84a73d56e8675d0512a802b3837cf2bfa0765a10b85150caf265a6db",
+    "build/parts/PointSideRThumb.png": "9bea1aa1ef9ff330de58e2daa3b3b83ba8c95f55e77bbfbf4dd8df73e15b1a4b",
+    "build/parts/PupilL.png": "3c4a321f331bb2cd36526c58b4505e9a43b54ab0c6f917c160b47c1562ea096e",
+    "build/parts/PupilR.png": "b74c4561be418f279b28b27a5b1764a2b314892a63ec92ae9446010e5c03fcd8",
+    "build/parts/RelaxL.png": "46554802ea90e0b467d7bb43901006a0451f9be3a9c988204aaa292d9b074feb",
+    "build/parts/RelaxLIndex.png": "cead82b376e49cc12aaae0abfbe3b621b2a8ebd8a0cac2f8ffaf2733b07b0475",
+    "build/parts/RelaxLLittle.png": "fee085a17da50c49ce6a097e67f30f274ac83d050a5f1c4197c92f6cf77d82ff",
+    "build/parts/RelaxLMiddle.png": "9ddcd5a769731fe3c8992f4c82adca2fac2fb14b45976a8897caf33ab0ce5876",
+    "build/parts/RelaxLRing.png": "dd3f79b453635b01a676a47cffec8b14593cc4a0a547298674b2dc0faf463a53",
+    "build/parts/RelaxLThumb.png": "516dd2fc833386c096869a29122c07734d22405fcabb12bd506241573550c845",
+    "build/parts/RelaxR.png": "03df43fe1ac79f1f3980a1eed9cbc45ed9ee3d30028c00cefbfc68e4ba55723e",
+    "build/parts/RelaxRIndex.png": "454b41312a31633338f12ef5e5c051e692295d70f7bc13d2d1bc2cb854e290d9",
+    "build/parts/RelaxRLittle.png": "5536624e66c6cfe0249c8d1a7aef0a4997bd6e8af2081b73267b086d5ec41d3d",
+    "build/parts/RelaxRMiddle.png": "307e182b7290218bd3643907c223a8dc1a3c52f7967f51aedb0c45fa7557b48d",
+    "build/parts/RelaxRRing.png": "66fe82160258ebf0d3353f33d2c82859dc29b630f7d38e5e8eda647d22df8600",
+    "build/parts/RelaxRThumb.png": "0952745f7261175b4a8f7ee3bb9f047e203cdf5172bc3c6e1c2725ada723ed83",
+    "build/parts/ShoulderL.png": "e4f4944d3fcd865858c498b647d09716f123e3de435b43bfce0c1e6d34f59791",
+    "build/parts/ShoulderR.png": "647f3cb96fb4cb8bc7249f760f1b68ec09e8e9db1c8abf0c866bf4db1c46a9e8",
+    "build/parts/SideL.png": "989e5f298e9765632e5727bf5aba42e21e73ea5a934e2542e86d57060127dad4",
+    "build/parts/SideLIndex.png": "dc2585c4bb7325866f91ac1876ebed3ec3a7ffe72e9d937fd13d88b49d8c61ae",
+    "build/parts/SideLLittle.png": "6dce73d2cb34abe4816cc275eade7f0caaaf9248703d01a706da57558b7fa107",
+    "build/parts/SideLMiddle.png": "f8a60bf59b00c9be6178fa563e656ddc505d8f23fcc98cd21a6e028ccf5c159a",
+    "build/parts/SideLRing.png": "34bae86efc977a158daeb7411406f7d517af7cbafc561d45ab4e84defbdd6d80",
+    "build/parts/SideLThumb.png": "fa7d320f193195ccc5cdbb30f120e65c8959bdeb8bfb9007333f42ff3d44c752",
+    "build/parts/SleeveL.png": "cccf7fd4c4b32a922b77126f96f8c5721ec67527f0807fb1cfff59454a1c3c31",
+    "build/parts/SleeveR.png": "eb56addaa1b1db9e6c7a1fa1348d942372d3aac305fee557c42f19cc2230f2fe",
+    "build/parts/SmileL.png": "e7d2c9711a4252b1c2e6f716c1521c1c447eb57be6eadedfd212be4c9a542971",
+    "build/parts/SmileR.png": "33c0992976babb601556a0d3c74e30a93072cb1afc8ffd21fad5ecf9a9b1dbd7",
+    "build/parts/TearsL.png": "19ec3745dfe612664b738a39920c1187fac99166e128179988933bb049254e49",
+    "build/parts/TearsR.png": "e54435beb4f2e5d6567b604627c9e7cbc823b612305e5b164bede27d141cc625",
+    "build/parts/Tongue.png": "6de9be0783c12ef830a8bb8d66079a18f86eee300a32554afa44f2505c65838e",
+    "build/parts/WhiteL.png": "0649230e55826553e0990d03a9b3ccdbcc20ed3e5c5c0a40608b9362668e075b",
+    "build/parts/WhiteR.png": "86ca8b06801c5f55f94ff81a242149aeebdb7014ad6563ff41013d3b74cbbc56",
+    "build/poses/L.json": "acdb73354d7771db384cc0caa37551f056e1e21e9888d0f7fe60e9bcf50c4fdd",
+    "build/poses/S.json": "cfa350623839b89f86fdf565a15923844d8d49a4956d27e6536daf8ea85646bc",
+    "build/poses/emphasize.json": "40dadc612a89f95670ac3a17dbc1ced858e11f2efce342c7647add5cc229fd36",
+    "build/poses/excited.json": "a80d0ff8780746aa67414192824a32c99c634012bb14e1087b764e15224a5b2a",
+    "build/poses/head_tilt.json": "ad93d00919de1a90e50d5725534547eb5435b569dd30320169c957b6c597793b",
+    "build/poses/nod.json": "ba09ef4fe1c5863cfe95685b51b3bef8064c3b2eef8458be1b261dd1d38989ef",
+    "build/poses/shake_head.json": "47c6c180ba3bfbe8a7e262b8b0a6fd39afb5e09b0b3c761acd900aa0580e3aee",
+    "build/poses/wave.json": "769e9ce755b57213e77fafbe8ba93fa4e9c761dac6bb262e342e407db5de31f7",
+    "build/point-side.png": "4c78d36fada69597c1a3f66abed55a0e513029d5601a52c1568a236d16caac62",
+    "build/signs.png": "d94e127e148f62c3656624d11f06749d662dfeb2fa0335b25c901b03b085ed0c",
+    "build/hands.png": "84ffab86ccb8e9b66c3bdb6c104d9d4e36d6f633c959b70cd112579bcb8c96db",
+    "build/point.json": "dcb33b75f1a072ea6f198cd06cdefe81e310bb27409e44ac44c9715448d132bc",
+    "review/coverage/005.gray.gz": "a7020cb9b6d2ef9fdcb582f58234e0e6298cce2a5ba3858e6a266c95777853dd"
+  }
+}

@@ -1,0 +1,10 @@
+Live2D Cubism SDK Core Version 6.0.1
+CORE 100663297 parameters=15 drawables=14
+PLAY motions/idle_l.motion3.json samples=73 visible=9 moved=9 maxShift=0.048957 faded=3 maxAlphaRange=0.98118 ParamAngleX=[0,3] ParamAngleZ=[0,1.5] ParamEyeLOpen=[0.034294,1] ParamEyeROpen=[0.034294,1] ParamBreath=[0,1]
+PLAY motions/idle_s.motion3.json samples=73 visible=9 moved=9 maxShift=0.08366 faded=3 maxAlphaRange=1 ParamAngleY=[0,3] ParamEyeLOpen=[0,1] ParamEyeROpen=[0,1] ParamArmR=[0,0.18] ParamBreath=[0,1]
+PLAY motions/wave.motion3.json samples=64 visible=8 moved=6 maxShift=0.37646 faded=0 maxAlphaRange=0 ParamAngleZ=[0,3] ParamArmR=[0,0.98]
+PLAY motions/nod.motion3.json samples=46 visible=8 moved=8 maxShift=0.0085206 faded=0 maxAlphaRange=0 ParamAngleY=[-13.944,2] ParamBreath=[0,0.4]
+PLAY motions/shake_head.motion3.json samples=43 visible=8 moved=5 maxShift=0.029171 faded=0 maxAlphaRange=0 ParamAngleX=[-17.881,18] ParamEyeBallX=[-0.59605,0.6]
+PLAY motions/head_tilt.motion3.json samples=59 visible=8 moved=5 maxShift=0.12836 faded=0 maxAlphaRange=1.1921e-07 ParamAngleY=[0,3] ParamAngleZ=[0,11]
+PLAY motions/excited.motion3.json samples=59 visible=8 moved=8 maxShift=0.39432 faded=0 maxAlphaRange=5.9605e-08 ParamArmL=[0,0.97999] ParamArmR=[0,0.97999] ParamBodyAngleZ=[-2.9996,2.9791] ParamBreath=[0,0.99994]
+RESULT expressions=4/4 motions=7/7

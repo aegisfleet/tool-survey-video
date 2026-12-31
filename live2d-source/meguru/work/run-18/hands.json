@@ -1,0 +1,334 @@
+{
+  "drawables": 143,
+  "visible_default": 46,
+  "parts": [
+    "PartModel",
+    "PartArmL",
+    "PartArmR",
+    "PartDress",
+    "PartEyes",
+    "PartFace",
+    "PartHair",
+    "PartHandL",
+    "PartHandR",
+    "PartLegL",
+    "PartLegR",
+    "PartMouth",
+    "PartNeck"
+  ],
+  "combinations": 48,
+  "hands": {
+    "L": [
+      {
+        "sign": 0,
+        "name": "default",
+        "visible": [
+          "ArtMeshHandL",
+          "ArtMeshHandLThumb",
+          "ArtMeshHandLIndex",
+          "ArtMeshHandLMiddle",
+          "ArtMeshHandLRing",
+          "ArtMeshHandLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 7.35251,
+          "Index": 10.82075,
+          "Middle": 9.16671,
+          "Ring": 5.68519,
+          "Little": 4.76573
+        }
+      },
+      {
+        "sign": 1,
+        "name": "Offer",
+        "visible": [
+          "ArtMeshOfferL",
+          "ArtMeshOfferLThumb",
+          "ArtMeshOfferLIndex",
+          "ArtMeshOfferLMiddle",
+          "ArtMeshOfferLRing",
+          "ArtMeshOfferLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 7.85345,
+          "Index": 10.47687,
+          "Middle": 13.67942,
+          "Ring": 10.74684,
+          "Little": 10.16465
+        }
+      },
+      {
+        "sign": 2,
+        "name": "Peace",
+        "visible": [
+          "ArtMeshPeaceL",
+          "ArtMeshPeaceLThumb",
+          "ArtMeshPeaceLIndex",
+          "ArtMeshPeaceLMiddle",
+          "ArtMeshPeaceLRing",
+          "ArtMeshPeaceLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 5.40734,
+          "Index": 8.25819,
+          "Middle": 8.42431,
+          "Ring": 5.18783,
+          "Little": 4.64687
+        }
+      },
+      {
+        "sign": 3,
+        "name": "Palm",
+        "visible": [
+          "ArtMeshPalmL",
+          "ArtMeshPalmLThumb",
+          "ArtMeshPalmLIndex",
+          "ArtMeshPalmLMiddle",
+          "ArtMeshPalmLRing",
+          "ArtMeshPalmLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 7.52658,
+          "Index": 7.06429,
+          "Middle": 7.31823,
+          "Ring": 6.91981,
+          "Little": 6.53866
+        }
+      },
+      {
+        "sign": 4,
+        "name": "Point",
+        "visible": [
+          "ArtMeshPointL",
+          "ArtMeshPointLThumb",
+          "ArtMeshPointLIndex",
+          "ArtMeshPointLMiddle",
+          "ArtMeshPointLRing",
+          "ArtMeshPointLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 7.72339,
+          "Index": 7.56554,
+          "Middle": 2.46371,
+          "Ring": 3.88155,
+          "Little": 0.89618
+        }
+      },
+      {
+        "sign": 5,
+        "name": "Good",
+        "visible": [
+          "ArtMeshGoodL",
+          "ArtMeshGoodLThumb",
+          "ArtMeshGoodLIndex",
+          "ArtMeshGoodLMiddle",
+          "ArtMeshGoodLRing",
+          "ArtMeshGoodLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 6.01635,
+          "Index": 5.66723,
+          "Middle": 5.88783,
+          "Ring": 4.95281,
+          "Little": 4.45918
+        }
+      },
+      {
+        "sign": 6,
+        "name": "Chin",
+        "visible": [
+          "ArtMeshChinL",
+          "ArtMeshChinLThumb",
+          "ArtMeshChinLIndex",
+          "ArtMeshChinLMiddle",
+          "ArtMeshChinLRing",
+          "ArtMeshChinLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 2.40069,
+          "Index": 11.86534,
+          "Middle": 8.12266,
+          "Ring": 6.64299,
+          "Little": 2.43193
+        }
+      },
+      {
+        "sign": 7,
+        "name": "Fist",
+        "visible": [
+          "ArtMeshFistL",
+          "ArtMeshFistLThumb",
+          "ArtMeshFistLIndex",
+          "ArtMeshFistLMiddle",
+          "ArtMeshFistLRing",
+          "ArtMeshFistLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 2.83363,
+          "Index": 1.39059,
+          "Middle": 3.02645,
+          "Ring": 3.74587,
+          "Little": 2.93465
+        }
+      },
+      {
+        "sign": 8,
+        "name": "Side",
+        "visible": [
+          "ArtMeshSideL",
+          "ArtMeshSideLThumb",
+          "ArtMeshSideLIndex",
+          "ArtMeshSideLMiddle",
+          "ArtMeshSideLRing",
+          "ArtMeshSideLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 5.86635,
+          "Index": 8.6012,
+          "Middle": 7.35381,
+          "Ring": 9.71175,
+          "Little": 11.22428
+        }
+      },
+      {
+        "sign": 9,
+        "name": "Mini",
+        "visible": [
+          "ArtMeshMiniL",
+          "ArtMeshMiniLThumb",
+          "ArtMeshMiniLIndex",
+          "ArtMeshMiniLMiddle",
+          "ArtMeshMiniLRing",
+          "ArtMeshMiniLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 8.29589,
+          "Index": 10.5456,
+          "Middle": 3.16694,
+          "Ring": 2.73642,
+          "Little": 1.26972
+        }
+      },
+      {
+        "sign": 10,
+        "name": "Relax",
+        "visible": [
+          "ArtMeshRelaxL",
+          "ArtMeshRelaxLThumb",
+          "ArtMeshRelaxLIndex",
+          "ArtMeshRelaxLMiddle",
+          "ArtMeshRelaxLRing",
+          "ArtMeshRelaxLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 9.62556,
+          "Index": 11.2284,
+          "Middle": 13.62256,
+          "Ring": 11.37847,
+          "Little": 8.28647
+        }
+      },
+      {
+        "sign": 11,
+        "name": "PointSide",
+        "visible": [
+          "ArtMeshPointSideL",
+          "ArtMeshPointSideLThumb",
+          "ArtMeshPointSideLIndex",
+          "ArtMeshPointSideLMiddle",
+          "ArtMeshPointSideLRing",
+          "ArtMeshPointSideLLittle"
+        ],
+        "curl_px": {
+          "Thumb": 6.9809,
+          "Index": 11.98838,
+          "Middle": 1.74568,
+          "Ring": 2.99549,
+          "Little": 2.35449
+        }
+      }
+    ],
+    "R": [
+      {
+        "sign": 0,
+        "name": "default",
+        "visible": [
+          "ArtMeshHandR",
+          "ArtMeshHandRThumb",
+          "ArtMeshHandRIndex",
+          "ArtMeshHandRMiddle",
+          "ArtMeshHandRRing",
+          "ArtMeshHandRLittle"
+        ],
+        "curl_px": {
+          "Thumb": 7.35255,
+          "Index": 9.53138,
+          "Middle": 9.1648,
+          "Ring": 5.68524,
+          "Little": 4.39913
+        }
+      },
+      {
+        "sign": 1,
+        "name": "Point",
+        "visible": [
+          "ArtMeshPointR",
+          "ArtMeshPointRThumb",
+          "ArtMeshPointRIndex",
+          "ArtMeshPointRMiddle",
+          "ArtMeshPointRRing",
+          "ArtMeshPointRLittle"
+        ],
+        "curl_px": {
+          "Thumb": 7.60941,
+          "Index": 7.4538,
+          "Middle": 2.42736,
+          "Ring": 3.82424,
+          "Little": 0.88293
+        }
+      },
+      {
+        "sign": 2,
+        "name": "Relax",
+        "visible": [
+          "ArtMeshRelaxR",
+          "ArtMeshRelaxRThumb",
+          "ArtMeshRelaxRIndex",
+          "ArtMeshRelaxRMiddle",
+          "ArtMeshRelaxRRing",
+          "ArtMeshRelaxRLittle"
+        ],
+        "curl_px": {
+          "Thumb": 9.48339,
+          "Index": 11.06268,
+          "Middle": 13.42135,
+          "Ring": 11.21045,
+          "Little": 8.16403
+        }
+      },
+      {
+        "sign": 3,
+        "name": "PointSide",
+        "visible": [
+          "ArtMeshPointSideR",
+          "ArtMeshPointSideRThumb",
+          "ArtMeshPointSideRIndex",
+          "ArtMeshPointSideRMiddle",
+          "ArtMeshPointSideRRing",
+          "ArtMeshPointSideRLittle"
+        ],
+        "curl_px": {
+          "Thumb": 6.87781,
+          "Index": 11.81142,
+          "Middle": 1.71994,
+          "Ring": 2.95121,
+          "Little": 2.31971
+        }
+      }
+    ]
+  },
+  "package": {
+    "file": "Meguru-model.zip",
+    "sha256": "13d937e5a548d16329f8d5aef775ef19456ffb708aca9efabcd45ff6551a9c83"
+  }
+}

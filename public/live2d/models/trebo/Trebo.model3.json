@@ -1,0 +1,85 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "Trebo.moc3",
+    "Textures": [
+      "atlas0.png"
+    ],
+    "DisplayInfo": "Trebo.cdi3.json",
+    "Physics": "Trebo.physics3.json",
+    "Expressions": [
+      {
+        "Name": "normal",
+        "File": "expressions/normal.exp3.json"
+      },
+      {
+        "Name": "explain",
+        "File": "expressions/explain.exp3.json"
+      },
+      {
+        "Name": "playful",
+        "File": "expressions/playful.exp3.json"
+      },
+      {
+        "Name": "caution",
+        "File": "expressions/caution.exp3.json"
+      }
+    ],
+    "Motions": {
+      "Idle": [
+        {
+          "Type": "L",
+          "File": "motions/idle_l.motion3.json"
+        },
+        {
+          "Type": "S",
+          "File": "motions/idle_s.motion3.json"
+        }
+      ],
+      "Motion": [
+        {
+          "Type": "wave",
+          "File": "motions/wave.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "nod",
+          "File": "motions/nod.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "shake_head",
+          "File": "motions/shake_head.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "head_tilt",
+          "File": "motions/head_tilt.motion3.json",
+          "FadeOutTime": 0.25
+        },
+        {
+          "Type": "excited",
+          "File": "motions/excited.motion3.json",
+          "FadeOutTime": 0.25
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    }
+  ]
+}

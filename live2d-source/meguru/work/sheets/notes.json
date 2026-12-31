@@ -1,0 +1,8 @@
+{
+  "angles": "All 9 frames adopted. Head, twin tails and headset turn together; near lock overlaps cheek on turns, chin/neck visible looking up (top row). Front-center matches source.png face and headset mic side (screen right).",
+  "expressions": "All 9 adopted in order: normal, happy closed-eye smile, gentle, surprise open mouth with tongue, sad, serious, embarrassed blush, thinking, angry. Brow/eye-corner/mouth-corner differences readable; mouth interior visible in surprise.",
+  "wave": "Left hand (screen right). Idle -> hand to hip -> side of hand/forearm turn -> open palm wave beside face -> turn back inward -> idle. Sleeve stays attached at cuff; five fingers in wave frame.",
+  "emphasize": "Left hand (screen right). Idle -> elbow bent -> fingers curling leaving index -> diagonal outward point -> lowering while uncurling -> idle.",
+  "excited": "Left hand (screen right). Idle -> hand lifted -> folding ring/little fingers -> peace sign beside face -> uncurling/turning -> idle.",
+  "source_sha256": "5c5f2380abaff748a60775ce8c2575f357bc1e392fba38a649e476856121d207"
+}
