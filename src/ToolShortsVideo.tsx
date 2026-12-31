@@ -11,6 +11,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {ArchitectureStack3D} from './components/ArchitectureStack3D';
 import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm, type BgmSectionGain} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
@@ -1848,7 +1849,14 @@ const ShortsFeaturesSlide: React.FC<{
         {features.title}
       </div>
 
-      {features.audioWave3D && focus === 'audio3d' ? (
+      {features.architectureStack3D && focus === 'arch3d' ? (
+        <ArchitectureStack3D
+          spec={features.architectureStack3D}
+          activeLineIndex={activeIndex}
+          startFrame={0}
+          compact
+        />
+      ) : features.audioWave3D && focus === 'audio3d' ? (
         <AudioWave3DStage
           spec={features.audioWave3D}
           activeLineIndex={sourceLineIndex}
@@ -1901,7 +1909,8 @@ const ShortsFeaturesSlide: React.FC<{
         />
       ) : null}
 
-      {!(features.audioWave3D && focus === 'audio3d') &&
+      {!(features.architectureStack3D && focus === 'arch3d') &&
+        !(features.audioWave3D && focus === 'audio3d') &&
         !(features.meshPipeline3D && focus === 'mesh3d') &&
         !(features.remoteDesktopDemo && focus === 'remotedesktop') &&
         !(features.diffReview && focus === 'diffreview') &&

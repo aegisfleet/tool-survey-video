@@ -78,6 +78,7 @@ export type SlideFocusTarget =
   | 'remotedesktop'
   | 'mesh3d'
   | 'audio3d'
+  | 'arch3d'
   | 'uispotlight'
   | 'videoshowcase';
 
@@ -387,6 +388,24 @@ export type AudioTranscriptDemoSpec = {
   comparisonNote?: string;
 };
 
+export type ArchitectureStack3DLayer = {
+  id: string;
+  step: string;
+  label: string;
+  sublabel?: string;
+  items?: string[];
+  accent?: string;
+  callout?: string;
+};
+
+export type ArchitectureStack3DSpec = {
+  title: string;
+  footerNote?: string;
+  layers?: ArchitectureStack3DLayer[];
+  /** Active layer index per dialogue line (-1 highlights all layers in overview) */
+  layerByLine?: number[];
+};
+
 export type AudioWave3DSpec = {
   title?: string;
   telemetryBadge?: string;
@@ -625,6 +644,8 @@ export type ToolVideoProps = {
       meshPipeline3D?: MeshPipeline3DSpec;
       /** Interactive Three.js/WebGL 4-stage 3D acoustic/CPU-inference pipeline stage */
       audioWave3D?: AudioWave3DSpec;
+      /** Interactive Three.js/WebGL frosted-glass 3D layered architecture stack */
+      architectureStack3D?: ArchitectureStack3DSpec;
       uiSpotlight?: UiSpotlightSpec;
       videoShowcase?: VideoShowcaseSpec;
       codePreview?: CodePreviewSpec;

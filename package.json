@@ -23,7 +23,9 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "audio:normalize": "node scripts/normalize-voice.mjs",
-    "se:generate": "node scripts/generate-se-earshot.mjs"
+    "se:generate": "node scripts/generate-se-earshot.mjs",
+    "review:package": "node scripts/review-package.mjs",
+    "analyze:retention": "python3 scripts/analyze-retention.py"
   },
   "dependencies": {
     "@remotion/cli": "4.0.551",

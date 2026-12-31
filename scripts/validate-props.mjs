@@ -32,6 +32,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'remotedesktop',
   'mesh3d',
   'audio3d',
+  'arch3d',
   'uispotlight',
   'videoshowcase',
 ]);

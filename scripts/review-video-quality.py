@@ -228,7 +228,22 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         ],
         stdout=subprocess.PIPE,
     )
+    face_rois = (
+        {
+            "op_lead_face": (45, 275, 95, 325),
+            "op_jun_face": (175, 275, 225, 325),
+            "st_lead_face": (30, 275, 75, 320),
+            "st_jun_face": (195, 275, 240, 320),
+        }
+        if is_portrait
+        else {
+            "op_face": (350, 95, 415, 165),
+            "st_lead_face": (22, 195, 62, 235),
+            "st_jun_face": (418, 195, 458, 235),
+        }
+    )
     vals = {k: [] for k in rois}
+    face_vals = {k: [] for k in face_rois}
     global_means = []
     buf3 = []
     partial_dropouts = []
@@ -243,6 +258,8 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         global_means.append(float(curr.mean()))
         for k, (x0, y0, x1, y1) in rois.items():
             vals[k].append(float(curr[y0:y1, x0:x1].mean()))
+        for k, (x0, y0, x1, y1) in face_rois.items():
+            face_vals[k].append(float(curr[y0:y1, x0:x1].mean()))
         buf3.append(curr)
         if len(buf3) == 3:
             f0, f1, f2 = buf3
@@ -333,12 +350,33 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
         if not same_region_neighbor and not peer_region_hit:
             isolated_partials.append(d)
 
+    # Tight face-ROI single-frame darkening check (catches Live2D face-texture blackouts like Shorts opener f142
+    # even when background motion prevents full-frame g02 < 2.5 partial check from firing).
+    face_darkening = []
+    seen_face_frames = set()
+    for k, arr in face_vals.items():
+        for n in range(1, len(arr) - 1):
+            nb = 0.5 * (arr[n - 1] + arr[n + 1])
+            diff = arr[n] - nb
+            g_nb = 0.5 * (global_means[n - 1] + global_means[n + 1])
+            if (
+                diff < -18.0
+                and abs(arr[n - 1] - arr[n + 1]) < 12.0
+                and abs(global_means[n] - g_nb) < 4.5
+                and n not in seen_face_frames
+            ):
+                seen_face_frames.add(n)
+                face_darkening.append({"frame": n, "region": k, "delta": round(diff, 1)})
+    face_darkening.sort(key=lambda d: d["frame"])
+
     return {
         "count": len(dropouts),
         "transitionSweeps": transition_sweeps,
         "events": dropouts[:20],
         "partialCount": len(isolated_partials),
         "partialEvents": isolated_partials[:20],
+        "faceDarkeningCount": len(face_darkening),
+        "faceDarkeningEvents": face_darkening[:20],
         "openerSawtoothHits": sawtooth_hits,
     }
 
@@ -376,6 +414,11 @@ def main():
             f"f{d['frame']}({d['region']}:{d['popPct']}%)" for d in dropouts["partialEvents"][:6]
         )
         errors.append(f"{dropouts['partialCount']} single-frame partial avatar dropout(s): {psample}")
+    if dropouts.get("faceDarkeningCount", 0) > 0:
+        fsample = ", ".join(
+            f"f{d['frame']}({d['region']}:{d['delta']})" for d in dropouts["faceDarkeningEvents"][:6]
+        )
+        errors.append(f"{dropouts['faceDarkeningCount']} single-frame face blackout(s): {fsample}")
     if dropouts.get("openerSawtoothHits", 0) >= 4:
         errors.append(
             f"Detected {dropouts['openerSawtoothHits']} periodic 12-frame avatar rollback(s) in opener (parallel-tab cache stutter)"

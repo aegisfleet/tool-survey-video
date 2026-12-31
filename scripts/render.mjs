@@ -492,6 +492,11 @@ if (!isStill || isSafeZoneStill) {
             sceneObj.layeredArchitecture.stepsByLine,
           );
         }
+        if (sceneObj.architectureStack3D?.layerByLine) {
+          sceneObj.architectureStack3D.layerByLine = remapArr(
+            sceneObj.architectureStack3D.layerByLine,
+          );
+        }
         if (sceneObj.audioWave3D?.stageByLine) {
           sceneObj.audioWave3D.stageByLine = remapArr(sceneObj.audioWave3D.stageByLine);
         }
