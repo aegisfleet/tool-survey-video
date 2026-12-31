@@ -316,7 +316,9 @@ export const TrendingDailyVideo: React.FC<TrendingDailyProps> = (props) => {
         loopDurationSec={props.audio?.bgmLoopDurationSec}
         loopStartOffsetSec={props.audio?.bgmLoopStartOffsetSec}
         loop={true}
-        minLoopTailSec={15}
+        // BGMファイル（約170秒）より長い動画では、超過が僅差でもループしないと
+        // 終盤のセリフ間で無音区間が生じるため、テール許容は最小限にする。
+        minLoopTailSec={2}
       />
       {sequences}
     </AbsoluteFill>
