@@ -43,6 +43,23 @@ p["body"]["portrait"]["source"]["cheeks"] = [602, 756]
 p["body"]["portrait"]["volume"] = True
 p["body"]["portrait"]["occlusion"] = True
 
+
+# Enable soft elbow flexion + generous shoulder/sleeve overlap so waving never splits the elbow
+for side, elbow_xy, sh_cut, sl_cut in [
+    ("L", [854, 645],
+     "M848 385 L788 380 L798 675 L896 682 Q905 505 848 385 Z",
+     "M888 612 L804 606 L853 848 L930 832 Q922 710 888 612 Z"),
+    ("R", [490, 645],
+     "M498 385 L558 380 L548 675 L450 682 Q440 505 498 385 Z",
+     "M458 612 L542 606 L493 848 L415 832 Q423 710 458 612 Z"),
+]:
+    arm = p["body"]["arms"][side]
+    arm["elbow"] = elbow_xy
+    arm["elbow_flex"] = True
+    arm["overlap"] = {"hand": 6, "sleeve": 40, "shoulder": 40}
+    arm["cuts"]["shoulder"] = sh_cut
+    arm["cuts"]["sleeve"] = sl_cut
+
 path.write_text(json.dumps(p, ensure_ascii=False, indent=1) + "\n")
 print("cuts left:", [c["name"] for c in p["cuts"]])
 print("inlays left:", [(i["layer"]) for i in p["inlays"]])

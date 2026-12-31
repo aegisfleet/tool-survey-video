@@ -623,7 +623,7 @@
      415
     ],
     "elbow": [
-     864,
+     854,
      645
     ],
     "wrist": [
@@ -652,8 +652,8 @@
     "backing": false,
     "armhole": {},
     "cuts": {
-     "shoulder": "M848 385 L788 380 L798 652 L888 662 Q905 500 848 385 Z",
-     "sleeve": "M888 638 L812 630 L853 848 L930 832 Q922 718 888 638 Z",
+     "shoulder": "M848 385 L788 380 L798 675 L896 682 Q905 505 848 385 Z",
+     "sleeve": "M888 612 L804 606 L853 848 L930 832 Q922 710 888 612 Z",
      "hand": "M930 818 L853 833 L865 908 L900 942 L938 925 L940 858 Z"
     },
     "fingers": {
@@ -718,12 +718,12 @@
       "path": "M925 850 L934 852 L933 884 Q928 891 924 884 Z"
      }
     },
-    "elbow_flex": false,
+    "elbow_flex": true,
     "cuff_follow": false,
     "overlap": {
-     "hand": 3,
-     "sleeve": 4,
-     "shoulder": 5
+     "hand": 6,
+     "sleeve": 40,
+     "shoulder": 40
     },
     "width": 34,
     "joint": [
@@ -1561,7 +1561,7 @@
      415
     ],
     "elbow": [
-     482,
+     490,
      645
     ],
     "wrist": [
@@ -1590,8 +1590,8 @@
     "backing": false,
     "armhole": {},
     "cuts": {
-     "shoulder": "M498 385 L558 380 L548 652 L458 662 Q440 500 498 385 Z",
-     "sleeve": "M458 638 L534 630 L493 848 L415 832 Q423 718 458 638 Z",
+     "shoulder": "M498 385 L558 380 L548 675 L450 682 Q440 505 498 385 Z",
+     "sleeve": "M458 612 L542 606 L493 848 L415 832 Q423 710 458 612 Z",
      "hand": "M415 818 L493 833 L480 908 L445 942 L407 925 L405 858 Z"
     },
     "fingers": {
@@ -1656,12 +1656,12 @@
       "path": "M408 850 L415 850 L414 886 Q411 892 407 885 Z"
      }
     },
-    "elbow_flex": false,
+    "elbow_flex": true,
     "cuff_follow": false,
     "overlap": {
-     "hand": 3,
-     "sleeve": 4,
-     "shoulder": 5
+     "hand": 6,
+     "sleeve": 40,
+     "shoulder": 40
     },
     "direction": -145.008,
     "mirror": 1,

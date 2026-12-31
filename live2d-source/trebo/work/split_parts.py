@@ -131,34 +131,31 @@ out[under] = np.dstack([under_rgb, np.full((H, W), 255, np.uint8)])[under]
 head_mask = head_zone & solid
 
 
-def moved_head_mask(deg):
-    m = Image.fromarray((head_mask * 255).astype(np.uint8))
-    r = m.rotate(-deg, resample=Image.BILINEAR, center=(800, 1085))
-    c = Image.new("L", (W, H), 0)
-    c.paste(r, (round(1.4 * deg), round(2.6 * abs(deg))))
-    return np.asarray(c) > 128
-
-
-neck = np.zeros_like(solid)
-for deg in (15, -15):
-    neck |= head_mask & ~moved_head_mask(deg)
-for dx, dy in [(0, -14), (17, 0), (-17, 0)]:
-    sh = np.zeros_like(solid)
-    ys0, xs0 = np.where(head_mask)
-    sh[np.clip(ys0 + dy, 0, H - 1), np.clip(xs0 + dx, 0, W - 1)] = True
-    neck |= head_mask & ~sh
-neck[:1065, :] = False
-neck[:, :560] = False
-neck[:, 1041:] = False
-band = np.asarray(img)[1124:1141].astype(np.float32).mean(axis=0)  # below-cut colour/column
-ker = np.ones(21) / 21
-smooth = np.stack([np.convolve(np.pad(band[:, c], 10, mode="edge"), ker,
+# Clean, smooth rounded neck/collar dome strictly inside neutral head_mask and
+# within torso shoulder width (x=592..1008) so head tilt/nod/shake never exposes
+# jagged horn wings or white gaps.
+yy_n, xx_n = np.mgrid[0:H, 0:W]
+# Rounded dome centered at (800, 1135) with rx=206, ry=92 (covers y=1043..1135)
+neck_dome = (((xx_n - 800.0) / 206.0) ** 2 + ((yy_n - 1135.0) / 92.0) ** 2) <= 1.0
+neck = head_mask & neck_dome & (yy_n >= 1045) & (yy_n <= 1126)
+# Smooth anti-aliased alpha along the dome edge
+neck_alpha = np.asarray(
+    Image.fromarray((neck.astype(np.uint8) * 255)).filter(ImageFilter.GaussianBlur(1.2))
+)
+# Sample clean below-cut torso colour per column and blend smoothly upward into dark collar shadow
+band = np.asarray(img)[1124:1140].astype(np.float32).mean(axis=0)
+ker = np.ones(25) / 25
+smooth = np.stack([np.convolve(np.pad(band[:, c], 12, mode="edge"), ker,
                                mode="valid") for c in range(3)], axis=1)
-nys, nxs = np.where(neck)
-t = np.clip((1120 - nys) / 55, 0, 1)[:, None]
-out[nys, nxs, :3] = (smooth[nxs] * (1 - 0.5 * t)
-                     + np.array([20, 27, 36.]) * (0.5 * t)).astype(np.uint8)
-out[nys, nxs, 3] = 255
+nys, nxs = np.where(neck_alpha > 0)
+t = np.clip((1122 - nys) / 52.0, 0, 1)[:, None]
+# Smoothly darken toward deep robot-neck slate as y rises under the helmet
+col = smooth[nxs] * (1 - 0.72 * t) + np.array([22.0, 30.0, 42.0]) * (0.72 * t)
+# Only paint where torso is not already opaque
+write_mask = (out[nys, nxs, 3] < neck_alpha[nys, nxs])
+wy, wx = nys[write_mask], nxs[write_mask]
+out[wy, wx, :3] = col[write_mask].astype(np.uint8)
+out[wy, wx, 3] = neck_alpha[wy, wx]
 print("neck underpaint px", int(neck.sum()))
 Image.fromarray(out, "RGBA").save(PARTS / "Body.png")
 ys, xs = np.where(torso | under | neck)
