@@ -148,6 +148,8 @@ export const Bgm: React.FC<{
   loopStartOffsetSec?: number;
   /** When false, play the track once from start and fade out cleanly instead of looping near the end. */
   loop?: boolean;
+  /** When > 0 and remaining duration after a segment is within this threshold, fade out cleanly instead of starting a tiny tail loop. */
+  minLoopTailSec?: number;
 }> = ({
   src,
   volume = 0.14,
@@ -157,6 +159,7 @@ export const Bgm: React.FC<{
   loopDurationSec,
   loopStartOffsetSec = LOOP_START_OFFSET_SEC,
   loop = true,
+  minLoopTailSec = 0,
 }) => {
   const {durationInFrames, fps} = useVideoConfig();
   if (!src) return null;
@@ -178,7 +181,8 @@ export const Bgm: React.FC<{
     Math.floor(Math.min(firstSegFrames, repeatSegFrames) / 4),
   );
 
-  // Build overlapping beat-aligned loop segments (or a single non-looping pass when loop=false)
+  // Build overlapping beat-aligned loop segments (or fade out cleanly when loop=false or only a tiny tail remains)
+  const minLoopTailFrames = Math.max(0, Math.round(minLoopTailSec * fps));
   const segments: Array<{start: number; dur: number; isFirst: boolean}> = [];
   let cursor = 0;
   let isFirst = true;
@@ -187,11 +191,19 @@ export const Bgm: React.FC<{
     const remaining = durationInFrames - cursor;
     const dur = Math.min(nominalFrames, remaining);
     segments.push({start: cursor, dur, isFirst});
-    if (!loop || cursor + nominalFrames >= durationInFrames) break;
+    const remainingAfter = durationInFrames - (cursor + nominalFrames);
+    if (
+      !loop ||
+      remainingAfter <= 0 ||
+      (minLoopTailFrames > 0 && remainingAfter <= minLoopTailFrames)
+    ) {
+      break;
+    }
     cursor += nominalFrames - crossfadeFrames;
     isFirst = false;
   }
-  const effectiveTotalFrames = !loop && segments.length === 1 ? segments[0].dur : durationInFrames;
+  const lastSeg = segments[segments.length - 1];
+  const effectiveTotalFrames = lastSeg ? lastSeg.start + lastSeg.dur : durationInFrames;
 
   return (
     <>
