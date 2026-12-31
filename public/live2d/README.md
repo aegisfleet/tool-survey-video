@@ -1,19 +1,22 @@
-# Live2D Cubism 5 Local Assets (Not Committed to Git)
+# Live2D Cubism 5 Assets
 
-Proprietary Live2D Cubism SDK for Web binaries (`live2dcubismcore.min.js`, `framework.js`) and large `.moc3` model packages are excluded from this public repository via `.gitignore`.
+Character models (`public/live2d/models/shiraishi/`, `public/live2d/models/takahashi/`) are tracked in this repository.
+Proprietary Live2D Cubism SDK for Web binaries (`public/live2d/sdk/live2dcubismcore.min.js`, `framework.js`) and generated `public/live2d/manifest.json` are excluded via `.gitignore` and must be staged locally per machine.
 
-## Local Setup
+## Local Setup (SDK Only)
 
-Run:
+After cloning the repository, obtain Live2D Cubism SDK for Web and run:
 
 ```bash
 node scripts/setup-live2d-sdk.mjs \
-  --sdk-dir /home/spark/.image-to-live2d/web/CubismSdkForWeb-5-r.5 \
-  --shiraishi /path/to/Shiraishi_v4-model.zip \
-  --takahashi /path/to/Takahashi-model.zip
+  --sdk-dir /path/to/CubismSdkForWeb-5-r.5
 ```
 
-When `public/live2d/manifest.json` and the SDK/models are present, Remotion renders both characters (`白石 美咲` and `高橋 翔太`) live via Live2D Cubism 5 WebGL with lip-sync, expressions, blinking, and physics. When absent (e.g., CI or fresh clones), `Live2DAvatar` automatically falls back to the 2D PNG avatars in `public/characters/`.
+This copies the Cubism SDK into `public/live2d/sdk/` and generates `public/live2d/manifest.json` pointing to the repository-tracked `shiraishi` and `takahashi` models.
+
+To replace models from new ZIP exports, pass `--shiraishi <zip>` and/or `--takahashi <zip>`.
+
+When `public/live2d/manifest.json` and the SDK are absent (e.g., CI or fresh clones without SDK), `Live2DAvatar` automatically falls back to the 2D PNG avatars in `public/characters/`.
 
 ## Model Creation Know-How
 

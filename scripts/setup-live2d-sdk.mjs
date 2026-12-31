@@ -104,6 +104,22 @@ function main() {
   const takahashiPath = stageModel('takahashi', args.takahashi);
   if (takahashiPath) models.junior = takahashiPath;
 
+  // Auto-discover repository-tracked models when ZIP flags are omitted
+  const discoverModel = (name) => {
+    const dir = path.join(MODELS_OUT, name);
+    if (!fs.existsSync(dir)) return null;
+    const model3 = findModel3Json(dir);
+    return model3 ? `live2d/models/${name}/${model3}` : null;
+  };
+  if (!models.lead) {
+    const existing = discoverModel('shiraishi');
+    if (existing) models.lead = existing;
+  }
+  if (!models.junior) {
+    const existing = discoverModel('takahashi');
+    if (existing) models.junior = existing;
+  }
+
   // Keep any previously staged models if only one was passed
   const manifestPath = path.join(LIVE2D_DIR, 'manifest.json');
   if (fs.existsSync(manifestPath)) {
@@ -124,14 +140,17 @@ function main() {
   };
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 
-  const motionGenScript = path.join(SCRIPT_DIR, 'generate-live2d-motions.py');
-  if (fs.existsSync(motionGenScript) && fs.existsSync(MODELS_OUT)) {
-    execFileSync('python3', [motionGenScript], {stdio: 'inherit'});
-  }
+  const shouldReprocess = Boolean(args.shiraishi || args.takahashi || args['reprocess-models']);
+  if (shouldReprocess) {
+    const motionGenScript = path.join(SCRIPT_DIR, 'generate-live2d-motions.py');
+    if (fs.existsSync(motionGenScript) && fs.existsSync(MODELS_OUT)) {
+      execFileSync('python3', [motionGenScript], {stdio: 'inherit'});
+    }
 
-  const atlasPolishScript = path.join(SCRIPT_DIR, 'polish-live2d-atlas.py');
-  if (fs.existsSync(atlasPolishScript) && fs.existsSync(MODELS_OUT)) {
-    execFileSync('python3', [atlasPolishScript], {stdio: 'inherit'});
+    const atlasPolishScript = path.join(SCRIPT_DIR, 'polish-live2d-atlas.py');
+    if (fs.existsSync(atlasPolishScript) && fs.existsSync(MODELS_OUT)) {
+      execFileSync('python3', [atlasPolishScript], {stdio: 'inherit'});
+    }
   }
 
   console.log('Staged Live2D runtime & models:', manifest);
