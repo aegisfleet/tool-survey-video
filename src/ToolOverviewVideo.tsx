@@ -10,6 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {ArchitectureStack3D} from './components/ArchitectureStack3D';
 import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm, type BgmSectionGain} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
@@ -1104,6 +1105,12 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
             spec={features.videoShowcase}
             activeLineIndex={activeIndex}
             startFrame={4}
+          />
+        ) : activeLine?.focus === 'arch3d' && features.architectureStack3D ? (
+          <ArchitectureStack3D
+            spec={features.architectureStack3D}
+            activeLineIndex={activeIndex}
+            startFrame={0}
           />
         ) : activeLine?.focus === 'audio3d' && features.audioWave3D ? (
           <AudioWave3DStage
