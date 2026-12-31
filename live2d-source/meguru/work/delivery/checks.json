@@ -458,8 +458,8 @@
   ],
   "outfit": null,
   "prop": null,
-  "source_sha256": "13d937e5a548d16329f8d5aef775ef19456ffb708aca9efabcd45ff6551a9c83",
-  "package_sha256": "e60040e1661becc9c0623cde055ebf3bea69ae8be07837624422136f2c54ec5e",
+  "source_sha256": "7cbcb5a923ea0077f5b8af293eeb3c7560abca20372650444075a2400e3343c2",
+  "package_sha256": "05ea6883d8092d999b3d2142b6c6fdb33c90fd1b7826ad0e781fd345f59e774a",
   "visual": "pending",
   "sdk": "pending",
   "hand_gestures": [
