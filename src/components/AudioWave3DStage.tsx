@@ -12,6 +12,7 @@ import type {AudioWave3DSpec} from '../types';
 export type AudioWave3DStageProps = {
   spec: AudioWave3DSpec;
   activeLineIndex?: number;
+  lineProgress?: number;
   startFrame?: number;
   compact?: boolean;
 };
@@ -501,6 +502,7 @@ function createAudioWaveEngine(
 export const AudioWave3DStage: React.FC<AudioWave3DStageProps> = ({
   spec,
   activeLineIndex = 0,
+  lineProgress,
   startFrame = 0,
   compact = false,
 }) => {
@@ -644,6 +646,216 @@ export const AudioWave3DStage: React.FC<AudioWave3DStageProps> = ({
           {spec.telemetryBadge ?? 'CPU INT8 · NO GPU · 48kHz'}
         </div>
       </div>
+
+      {/* Live ASR / Voice Transcript HUD overlay when transcriptDemo matches activeLineIndex */}
+      {(() => {
+        const td = spec.transcriptDemo;
+        if (!td) return null;
+        const activeIndices = Array.isArray(td.activeOnLineIndex)
+          ? td.activeOnLineIndex
+          : [td.activeOnLineIndex];
+        if (!activeIndices.includes(activeLineIndex)) return null;
+        const isPrimaryDemoLine = activeLineIndex === activeIndices[0];
+        const progress = isPrimaryDemoLine
+          ? Math.max(
+              0,
+              Math.min(
+                1,
+                lineProgress ?? Math.min(1, Math.max(0, frame - startFrame) / Math.max(1, fps * 6)),
+              ),
+            )
+          : 1;
+        const chars = Array.from(td.transcriptText);
+        const visibleCount = Math.max(1, Math.round(chars.length * Math.min(1, progress * 1.08)));
+        const shownText = chars.slice(0, visibleCount).join('');
+        const cursorOn = visibleCount < chars.length && Math.floor(frame / 8) % 2 === 0;
+        const showVariants = !isPrimaryDemoLine || progress >= 0.45;
+        return (
+          <div
+            style={{
+              position: 'absolute',
+              top: compact ? 64 : 68,
+              left: compact ? 16 : 28,
+              right: compact ? 16 : 28,
+              bottom: compact ? 96 : 104,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: compact ? 10 : 12,
+              padding: compact ? '14px 16px' : '18px 24px',
+              borderRadius: 16,
+              backgroundColor: 'rgba(5, 9, 20, 0.84)',
+              border: `1.5px solid ${activeStage.accent}88`,
+              boxShadow: `0 12px 36px rgba(0, 0, 0, 0.55), inset 0 0 24px ${activeStage.accent}18`,
+              backdropFilter: 'blur(10px)',
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 10,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: '50%',
+                    backgroundColor: '#34D399',
+                    boxShadow: '0 0 12px #34D399',
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: compact ? 13 : 15,
+                    fontWeight: 800,
+                    color: '#34D399',
+                    fontFamily: 'monospace',
+                    letterSpacing: '0.04em',
+                  }}
+                >
+                  {td.badge ?? 'LIVE ASR DEMO'}
+                </span>
+              </div>
+              {td.inputLabel && (
+                <span
+                  style={{
+                    fontSize: compact ? 12 : 14,
+                    fontWeight: 700,
+                    color: THEME.textSecondary,
+                  }}
+                >
+                  {td.inputLabel}
+                </span>
+              )}
+            </div>
+
+            <div
+              style={{
+                padding: compact ? '12px 14px' : '16px 20px',
+                borderRadius: 12,
+                backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                border: '1px solid rgba(56, 189, 248, 0.35)',
+                fontSize: compact ? 22 : 28,
+                fontWeight: 800,
+                color: '#F8FAFC',
+                lineHeight: 1.45,
+                letterSpacing: '0.01em',
+                minHeight: compact ? 86 : 94,
+              }}
+            >
+              {shownText}
+              {cursorOn && (
+                <span
+                  style={{
+                    display: 'inline-block',
+                    width: 3,
+                    height: compact ? 22 : 28,
+                    backgroundColor: '#38BDF8',
+                    marginLeft: 4,
+                    verticalAlign: 'middle',
+                  }}
+                />
+              )}
+            </div>
+
+            {td.variants && td.variants.length > 0 && showVariants && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: compact
+                    ? '1fr'
+                    : `repeat(${Math.min(2, td.variants.length)}, 1fr)`,
+                  gap: compact ? 6 : 10,
+                }}
+              >
+                {td.variants.map((v) => (
+                  <div
+                    key={v.label}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: compact ? '6px 10px' : '7px 12px',
+                      borderRadius: 10,
+                      backgroundColor: 'rgba(30, 41, 59, 0.8)',
+                      border: '1px solid rgba(148, 163, 184, 0.25)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <span
+                      style={{
+                        flexShrink: 0,
+                        fontSize: compact ? 11 : 12,
+                        fontWeight: 800,
+                        color: '#050914',
+                        backgroundColor: '#38BDF8',
+                        padding: '2px 7px',
+                        borderRadius: 6,
+                      }}
+                    >
+                      {v.label}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: compact ? 13 : 15,
+                        fontWeight: 700,
+                        color: '#E2E8F0',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {v.text}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {(td.resultBadge || td.comparisonNote) && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                }}
+              >
+                {td.resultBadge && (
+                  <span
+                    style={{
+                      fontSize: compact ? 12 : 14,
+                      fontWeight: 800,
+                      color: '#FBBF24',
+                      fontFamily: 'monospace',
+                    }}
+                  >
+                    {td.resultBadge}
+                  </span>
+                )}
+                {td.comparisonNote && (
+                  <span
+                    style={{
+                      fontSize: compact ? 12 : 14,
+                      fontWeight: 700,
+                      color: '#34D399',
+                    }}
+                  >
+                    ✓ {td.comparisonNote}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Bottom 4-stage synchronized indicator strip */}
       <div

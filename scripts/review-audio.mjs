@@ -691,7 +691,8 @@ export const reviewPropsVoices = (
           text: line.text ?? '',
           declaredDur: line.durationSec,
           audioPath: resolveAudio(line.audioFile),
-          skipPaceCheck: false,
+          skipPaceCheck: Boolean(line.isDemoAudio),
+          isDemoAudio: Boolean(line.isDemoAudio),
         });
       }
       if (line?.shortsAudioFile) {
@@ -701,7 +702,8 @@ export const reviewPropsVoices = (
           text: line.shortsText ?? line.text ?? '',
           declaredDur: line.shortsDurationSec ?? line.durationSec,
           audioPath: resolveAudio(line.shortsAudioFile),
-          skipPaceCheck: false,
+          skipPaceCheck: Boolean(line.isDemoAudio),
+          isDemoAudio: Boolean(line.isDemoAudio),
         });
       }
     });
@@ -785,6 +787,7 @@ export const reviewPropsVoices = (
     }
 
     const pitch =
+      !entry.isDemoAudio &&
       fs.existsSync(entry.audioPath) &&
       res.durationSec > 0 &&
       (entry.speaker === 'lead' || entry.speaker === 'junior')

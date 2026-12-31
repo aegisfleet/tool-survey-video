@@ -1057,12 +1057,8 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
   const frame = useCurrentFrame();
   const {features} = props.scenes;
   const palette = resolveThemeAccent(props.meta.themePreset);
-  const {activeIndex, lineStartFrame, activeLine, cameraScale} = getActiveLineState(
-    frame,
-    features.dialogue,
-    narrationOffset,
-    narrationFrames,
-  );
+  const {activeIndex, lineStartFrame, lineDurationFrames, elapsedInLine, activeLine, cameraScale} =
+    getActiveLineState(frame, features.dialogue, narrationOffset, narrationFrames);
 
   // Asymmetric 2-Column Bento Grid (supports explicit line.focus)
   const totalLines = features.dialogue?.length ?? 0;
@@ -1113,6 +1109,7 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
           <AudioWave3DStage
             spec={features.audioWave3D}
             activeLineIndex={activeIndex}
+            lineProgress={Math.max(0, Math.min(1, elapsedInLine / Math.max(1, lineDurationFrames)))}
             startFrame={4}
           />
         ) : activeLine?.focus === 'mesh3d' && features.meshPipeline3D ? (

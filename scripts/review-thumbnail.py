@@ -132,12 +132,15 @@ def analyze_thumbnail(img_path: str, is_shorts: bool | None = None) -> dict:
     elif not is_shorts and is_yellow_theme:
         # Check interior of left content zone (x=8%..46%, y=46%..90%) for >=2 yellow gutters splitting into >=3 cramped cards
         l_bg = bg[int(ah * 0.46) : int(ah * 0.90), int(aw * 0.08) : int(aw * 0.46)]
-        def count_gutters(mask_1d):
-            g, prev = 0, False
+        def count_gutters(mask_1d, min_run=3):
+            g, run = 0, 0
             for flag in mask_1d:
-                if flag and not prev:
-                    g += 1
-                prev = bool(flag)
+                if flag:
+                    run += 1
+                    if run == min_run:
+                        g += 1
+                else:
+                    run = 0
             return g
         v_gutters = count_gutters(l_bg.mean(axis=0) > 0.55)
         h_gutters = count_gutters(l_bg.mean(axis=1) > 0.55)
@@ -149,6 +152,56 @@ def analyze_thumbnail(img_path: str, is_shorts: bool | None = None) -> dict:
             errors.append(
                 f"Cramped {h_gutters + 1}-row stacked cards detected in 16:9 left zone (too text-dense for smartphone width). Use 1 single hero visual metaphor diagram card instead."
             )
+
+    # 5. Dual-character face separation guardrail (catches one character's head/effects occluding the other's face)
+    if is_yellow_theme:
+        if is_shorts:
+            fz_rgb = arr[int(ah * 0.60) : int(ah * 0.90), :]
+            fz_bg = bg[int(ah * 0.60) : int(ah * 0.90), :]
+            min_sep_ratio = 0.28
+        else:
+            fz_rgb = arr[int(ah * 0.30) : int(ah * 0.85), int(aw * 0.45) :]
+            fz_bg = bg[int(ah * 0.30) : int(ah * 0.85), int(aw * 0.45) :]
+            min_sep_ratio = 0.19
+        fr = fz_rgb[:, :, 0].astype(np.int16)
+        fg = fz_rgb[:, :, 1].astype(np.int16)
+        fb = fz_rgb[:, :, 2].astype(np.int16)
+        skin = (~fz_bg) & (fr >= 195) & (fg >= 145) & (fb >= 115) & (fr > fg) & (fg > fb) & ((fr - fb) >= 18) & ((fr - fg) <= 75)
+        col_skin = skin.sum(axis=0).astype(np.float32)
+        if col_skin.sum() >= 60:
+            # Smooth 1D skin profile to find distinct face peaks separated by a non-skin valley
+            k = 9
+            smooth = np.convolve(col_skin, np.ones(k) / k, mode="same")
+            thresh = max(2.0, float(smooth.max()) * 0.25)
+            above = smooth >= thresh
+            clusters = []
+            start = None
+            for idx, val in enumerate(above):
+                if val and start is None:
+                    start = idx
+                elif not val and start is not None:
+                    if idx - start >= 6:
+                        seg = smooth[start:idx]
+                        center = start + float(np.argmax(seg))
+                        mass = float(col_skin[start:idx].sum())
+                        clusters.append((mass, center))
+                    start = None
+            if start is not None and len(above) - start >= 6:
+                seg = smooth[start:]
+                center = start + float(np.argmax(seg))
+                mass = float(col_skin[start:].sum())
+                clusters.append((mass, center))
+            clusters.sort(reverse=True)
+            if len(clusters) < 2:
+                errors.append(
+                    "Dual-character face overlap/occlusion detected: fewer than 2 distinct face regions visible in character zone."
+                )
+            else:
+                sep_ratio = abs(clusters[0][1] - clusters[1][1]) / float(aw)
+                if sep_ratio < min_sep_ratio:
+                    errors.append(
+                        f"Dual-character face overlap detected: face centers too close ({sep_ratio*100:.1f}% < {min_sep_ratio*100:.0f}% of width)."
+                    )
 
     if is_yellow_theme:
         if is_shorts:
