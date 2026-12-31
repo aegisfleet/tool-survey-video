@@ -10,7 +10,7 @@
 - キャラクター: 潮見巡（`public/characters/meguru-*.png`）×トレボ（`public/characters/trebo-*.png`）。表情は normal / explain / playful / caution。切り抜きは統一幅の白いステッカーフチ付き（元画像のフチは削って付け直す）。
 - 配色は巡のコーラル（`#FF6B4A`）×トレボのティール（`#14B8A6`、補色方向）。トレボのデザイン色と吹き出し（話者アクセント）色はティールで揃える。
 - 声はMuse TTS（速度112）。潮見巡は「おちゃめなグミ」`avocado_v2:vd5007_ja_jp_34cb081f`、トレボは「温厚な掛け軸」`avocado_v2:vd9341_ja_jp_05e99074`（ロボット音声は使わない）。
-- BGMは日次シリーズ専用の `public/media/bgm-future-pulse.mp3`（約170秒）。props の `audio.bgmLoopDurationSec` を168に設定し、動画尺内ではループさせず頭から再生する。
+- BGMは日次シリーズ専用の `public/media/bgm-future-pulse.mp3`（約170秒）。props の `audio.bgmLoopDurationSec` を168に設定すると `loop={false}` で頭から1回再生し、末尾（またはトラック終端）で自然にフェードアウトする。
 
 ## props
 
@@ -26,7 +26,13 @@ npx remotion render src/index.ts TrendingDailyVideo out/trending-YYYY-MM-DD.mp4 
   --props=public/trending-YYYY-MM-DD-props.json
 ```
 
-生成スクリプトはセリフ単位でTTSを生成し、`ffprobe` の実尺を props の `durationSec` へ書き戻す。字幕・話者ハイライト・セクション尺はこの実尺で同期する。
+生成スクリプトはセリフ単位でTTSを生成し、前後無音トリム＋`-14 LUFS` 音量正規化（`--no-normalize` で省略可）を行ってから `ffprobe` の実尺を props の `durationSec` へ書き戻す。字幕・話者ハイライト・セクション尺はこの実尺で同期する。
+
+レンダリング・投稿前には専用バリデータで件数強調の混入・`topicIndex` 範囲・動画尺を検証し、チャプターと概要欄テンプレートを自動生成する。
+
+```bash
+npm run validate:trending -- public/trending-YYYY-MM-DD-props.json   --title "【M/D】今日のAI開発トレンド｜<主要トピック>ほか"   --emit-chapters out/trending-YYYY-MM-DD.chapters.txt   --emit-description out/trending-YYYY-MM-DD.description.txt
+```
 
 ## サムネイル
 
@@ -78,7 +84,8 @@ node scripts/upload-youtube.mjs --add-to-playlist <videoId> --trending \
 ```
 
 - タイトル型: `【M/D】今日のAI開発トレンド｜<主要トピックの具体名>ほか`（日付は記事の日付。件数は入れない）。
-- 説明文型: 冒頭に当日の要点を1〜2行、元記事URL（propsの `reportUrl`）、AI生成コンテンツである旨、訂正は記事側で行う旨、再生リストへのリンクを含める。
+- 説明文型: `npm run validate:trending -- --emit-description` で自動生成する（冒頭要点・元記事URL・チャプター目次・再生リスト `PLR_TfgrjbF1M` へのリンク・AI生成注記を含む）。
+- レポートサイト（`tool-survey-report`）の `_trending/YYYY-MM-DD.md` への埋め込みは、動画を再生リスト `PLR_TfgrjbF1M` へ追加すれば `site.data.youtube_videos.trending` 経由で自動反映される。
 - タグ型: `AI開発,トレンド,セキュリティ,開発ツール` を基本とし、当日の主要トピックに応じて1〜2個足してよい。
 - 既存動画の公開状態変更は `--update <videoId> --privacy public|unlisted|private`、予約公開の設定・変更は `--update <videoId> --publish-at <ISO8601>` で行う（タイトル等を指定しなければ既存メタデータは保持される）。
 - 記事が制作開始時点で無い日は一度だけ再確認し、無ければその日は見送って報告する。失敗時は17時ごろまでに再試行し、二重アップロードを避けるため再試行前に既存動画の有無を確認する。

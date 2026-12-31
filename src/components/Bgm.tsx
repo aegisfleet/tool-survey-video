@@ -146,6 +146,8 @@ export const Bgm: React.FC<{
   sectionGains?: BgmSectionGain[];
   loopDurationSec?: number;
   loopStartOffsetSec?: number;
+  /** When false, play the track once from start and fade out cleanly instead of looping near the end. */
+  loop?: boolean;
 }> = ({
   src,
   volume = 0.14,
@@ -154,6 +156,7 @@ export const Bgm: React.FC<{
   sectionGains = [],
   loopDurationSec,
   loopStartOffsetSec = LOOP_START_OFFSET_SEC,
+  loop = true,
 }) => {
   const {durationInFrames, fps} = useVideoConfig();
   if (!src) return null;
@@ -175,7 +178,7 @@ export const Bgm: React.FC<{
     Math.floor(Math.min(firstSegFrames, repeatSegFrames) / 4),
   );
 
-  // Build overlapping beat-aligned loop segments covering the entire composition
+  // Build overlapping beat-aligned loop segments (or a single non-looping pass when loop=false)
   const segments: Array<{start: number; dur: number; isFirst: boolean}> = [];
   let cursor = 0;
   let isFirst = true;
@@ -184,10 +187,11 @@ export const Bgm: React.FC<{
     const remaining = durationInFrames - cursor;
     const dur = Math.min(nominalFrames, remaining);
     segments.push({start: cursor, dur, isFirst});
-    if (cursor + nominalFrames >= durationInFrames) break;
+    if (!loop || cursor + nominalFrames >= durationInFrames) break;
     cursor += nominalFrames - crossfadeFrames;
     isFirst = false;
   }
+  const effectiveTotalFrames = !loop && segments.length === 1 ? segments[0].dur : durationInFrames;
 
   return (
     <>
@@ -200,7 +204,7 @@ export const Bgm: React.FC<{
             crossfadeFrames={crossfadeFrames}
             isFirst={seg.isFirst}
             isLast={idx === segments.length - 1}
-            totalDurationFrames={durationInFrames}
+            totalDurationFrames={effectiveTotalFrames}
             volume={volume}
             ranges={ranges}
             sectionGains={sectionGains}
