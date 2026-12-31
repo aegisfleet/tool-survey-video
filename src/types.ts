@@ -125,6 +125,8 @@ export type DialogueLine = {
   /** Optional Shorts-only replacement voice WAV matching shortsText (automatically staged at --shorts-tempo). */
   shortsAudioFile?: string;
   shortsDurationSec?: number;
+  /** When true, marks this line as a standalone audio demo sample (skips host F0 pitch check). */
+  isDemoAudio?: boolean;
 };
 
 export type DiagramIconKind =
@@ -368,12 +370,31 @@ export type AudioWave3DStageSpec = {
   accent: string;
 };
 
+export type AudioTranscriptDemoSpec = {
+  /** Dialogue line index (or array of indices) where the live ASR transcript HUD overlays the 3D wave stage */
+  activeOnLineIndex: number | number[];
+  /** Header badge e.g. 'LIVE WASM DEMO · ja.tzf (37 MiB)' */
+  badge?: string;
+  /** Input audio label e.g. '実測テスト音声（日本語 7.4秒 / CPU単体）' */
+  inputLabel?: string;
+  /** Actual transcribed text revealed progressively across the demo line */
+  transcriptText: string;
+  /** Optional secondary script variants (e.g. ひらがな / カタカナ) */
+  variants?: Array<{label: string; text: string}>;
+  /** Measured telemetry pill e.g. 'Wasm CPU 3.0秒 (2.5×RT)' */
+  resultBadge?: string;
+  /** Optional practical tip / before-after note */
+  comparisonNote?: string;
+};
+
 export type AudioWave3DSpec = {
   title?: string;
   telemetryBadge?: string;
   stages?: AudioWave3DStageSpec[];
   /** Dialogue line index -> 3D stage index (0: Text, 1: CPU SIMD DiT, 2: DACVAE Decode, 3: Multi-format/API Output) */
   stageByLine?: number[];
+  /** Optional live ASR/voice transcript HUD overlaid on the 3D acoustic wave stage */
+  transcriptDemo?: AudioTranscriptDemoSpec;
 };
 
 export type MeshPipeline3DStageSpec = {

@@ -495,6 +495,14 @@ if (!isStill || isSafeZoneStill) {
         if (sceneObj.audioWave3D?.stageByLine) {
           sceneObj.audioWave3D.stageByLine = remapArr(sceneObj.audioWave3D.stageByLine);
         }
+        if (sceneObj.audioWave3D?.transcriptDemo?.activeOnLineIndex !== undefined) {
+          const oldToNew = new Map(keptIndices.map((oldIdx, newIdx) => [oldIdx, newIdx]));
+          const raw = sceneObj.audioWave3D.transcriptDemo.activeOnLineIndex;
+          const mapped = (Array.isArray(raw) ? raw : [raw])
+            .map((oldIdx) => oldToNew.get(oldIdx))
+            .filter((newIdx) => newIdx !== undefined);
+          sceneObj.audioWave3D.transcriptDemo.activeOnLineIndex = mapped;
+        }
         if (sceneObj.meshPipeline3D?.stageByLine) {
           sceneObj.meshPipeline3D.stageByLine = remapArr(sceneObj.meshPipeline3D.stageByLine);
         }

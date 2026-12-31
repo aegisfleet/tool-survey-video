@@ -1801,6 +1801,10 @@ const ShortsFeaturesSlide: React.FC<{
   activeIndex: number;
   lineStartFrame: number;
 }> = ({props, activeLine, activeIndex, lineStartFrame}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const lineDurFrames = Math.max(1, Math.round((activeLine?.durationSec ?? 5) * fps));
+  const lineProgress = Math.max(0, Math.min(1, (frame - lineStartFrame) / lineDurFrames));
   const {features} = props.scenes;
   const focus = activeLine?.focus;
   // Map the Shorts-filtered activeIndex back to the unfiltered dialogue index so
@@ -1848,6 +1852,7 @@ const ShortsFeaturesSlide: React.FC<{
         <AudioWave3DStage
           spec={features.audioWave3D}
           activeLineIndex={sourceLineIndex}
+          lineProgress={lineProgress}
           startFrame={4}
           compact
         />
