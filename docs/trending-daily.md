@@ -9,7 +9,7 @@
 - 全トピックは読まず、各セクション2〜3件に絞る。台本は記事の範囲内に留め、断定を強めない。概要欄に記事リンクを置く。
 - **冒頭挨拶は投稿時間帯に合わせる**: 日次動画は14時台制作・15時ごろ公開のため、冒頭挨拶は「こんにちは」を基本とし、「こんばんは」「おはよう」等の時間帯とずれる挨拶を使わない。
 - **件数を強調しない**: 台本（セリフ・字幕）、話題カード、セクション見出し、サムネイル見出し・補足、動画タイトルで「○件」のような件数を売り・区切りにしない。件数ではなく具体名・内容で伝える（例:「注目ツール2件」→「NOCAとreverse-api-engineer」、「緊急セキュリティ3件」→対象名や「緊急パッチ」）。順序を示す「1件目」「もう1件」のような言い回しも避け、名前でつなぐ。ただし記事の事実として件数自体に意味がある場合（影響範囲の規模など）は、自然な文脈で触れてよい。
-- キャラクター: 潮見巡（`public/characters/meguru-*.png`）×トレボ（`public/characters/trebo-*.png`）。表情は normal / explain / playful / caution。切り抜きは統一幅の白いステッカーフチ付き（元画像のフチは削って付け直す）。
+- キャラクター: 潮見巡×トレボ。動画内ではLive2Dモデル（`public/live2d/models/meguru/`・`trebo/`）で描画する（後述「Live2D描画とSDK配置」が前提）。PNG（`public/characters/meguru-*.png`・`trebo-*.png`、表情 normal / explain / playful / caution、統一幅の白いステッカーフチ付き）はサムネイルとSDK未配置時のフォールバック用。
 - 配色は巡のコーラル（`#FF6B4A`）×トレボのティール（`#14B8A6`、補色方向）。トレボのデザイン色と吹き出し（話者アクセント）色はティールで揃える。
 - 声はMuse TTS（速度112）。潮見巡は「おちゃめなグミ」`avocado_v2:vd5007_ja_jp_34cb081f`、トレボは「温厚な掛け軸」`avocado_v2:vd9341_ja_jp_05e99074`（ロボット音声は使わない）。
 - BGMは日次シリーズ専用の `public/media/bgm-future-pulse.mp3`（約170秒）。props の `audio.bgmLoopDurationSec`（168秒）を超える長尺シナリオではクロスフェードで自動ループ再生する（超過が僅差でもループする。ループしないとBGMファイル終端以降のセリフ間で無音区間が生じ、アップロード前の音声レビューで弾かれる）。
@@ -35,6 +35,23 @@ npx remotion render src/index.ts TrendingDailyVideo out/trending-YYYY-MM-DD.mp4 
 ```bash
 npm run validate:trending -- public/trending-YYYY-MM-DD-props.json   --title "【M/D】今日のAI開発トレンド｜<主要トピック>ほか"   --emit-chapters out/trending-YYYY-MM-DD.chapters.txt   --emit-description out/trending-YYYY-MM-DD.description.txt
 ```
+
+## Live2D描画とSDK配置
+
+日次動画のキャラクターは、巡・トレボのLive2Dモデルで描画する（リップシンク・まばたき・表情・モーション付き）。モデル本体はリポジトリ内 `public/live2d/models/meguru/`・`trebo/` にあるが、描画ランタイム（Cubism SDK for Web）と `public/live2d/manifest.json` はライセンスのためコミットせず、制作環境ごとにローカル配置する前提。配置済み環境でのみLive2D描画になり、配置が無い環境では白フチ付きPNG表示に自動フォールバックする（投稿自体は止まらない）。
+
+SDK配置手順（環境構築時・VM再作成時に1回）:
+
+1. Cubism SDK for Web を公式サイトから取得する。使用許諾への同意とダウンロードはユーザーが行う。
+2. ZIPをリポジトリ外（例 `~/workspace/live2d-sdk-web/`）に展開する。公式ZIPには `framework.js` が含まれない（FrameworkはTypeScriptソースのみ）ため、展開先直下に自前生成する:
+   - エントリで `Framework/src/live2dcubismframework.ts` から `CubismFramework` / `Option` / `LogLevel`、`Framework/src/model/cubismusermodel.ts` から `CubismUserModel`、`Framework/src/math/cubismmatrix44.ts` から `CubismMatrix44` をimportし、`Framework/Shaders/WebGL/` のシェーダー16点（`.frag` 11点・`.vert` 5点）を「ファイル名→本文」のレコード `shaders` として埋め込み、`window.L2VFramework = {CubismFramework, Option, LogLevel, CubismUserModel, CubismMatrix44, shaders}` を公開する形にする（`Live2DAvatar` がこの形を読み、シェーダーは埋め込みテーブルから供給される）。
+   - esbuild（リポジトリの `node_modules/.bin/esbuild` が使える）で単一ファイルにバンドルし、展開先直下の `framework.js`（約560KB）として置く。
+3. `node scripts/setup-live2d-sdk.mjs --sdk-dir <展開先>` を実行し、`public/live2d/sdk/`（`live2dcubismcore.min.js`＋`framework.js`）と `public/live2d/manifest.json`（lead / junior / meguru / trebo の4体）を配置する。両方ともgitignore対象で、SDK本体はコミットしない。日次運用の `git pull` では消えないが、VM再作成時はこの手順で再配置が必要。
+
+日次制作時の確認:
+
+- レンダリング時間は全編（3分弱）で約27〜30分が目安。14時台開始で17時過ぎまでに公開・再生リスト追加まで終える運用に収まる。
+- 代表フレーム目視で、キャラクターがLive2D描画になっているか（白フチ付きPNG表示になっていないか）を必ず確認する。フォールバックしていたら、SDK配置が消えている可能性が高いため、その旨を完了報告に含める（再配置は上記手順）。
 
 ## サムネイル
 
@@ -97,7 +114,7 @@ node scripts/upload-youtube.mjs --add-to-playlist <videoId> --trending \
 単体動画の第6章（公開時の振り返り・継続的改善）を、日次運用に合わせた軽量版として毎回実施する。少しずつ良くしていくための仕組みで、公開したら終わりにしない。
 
 - **毎回、公開後にふりかえりを実施する**。観点:
-  1. 代表フレーム目視: 字幕・話題カード・サムネイルの可読性、改行・余白、文字切れ・重なり。
+  1. 代表フレーム目視: 字幕・話題カード・サムネイルの可読性、改行・余白、文字切れ・重なり。キャラクターがLive2D描画になっていること（PNGフォールバックでないこと）。
   2. 台本: 掛け合いのテンポ、1セリフの長さ、件数強調のような不要な言い回し、断定の強さ。
   3. 音声: 誤読、無音、BGMとのバランス。
   4. 制作工程: エラー・リトライ・手作業の発生箇所。次回1回で通るよう事前に寄せる。

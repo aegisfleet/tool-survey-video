@@ -197,6 +197,7 @@ export const CharacterStage: React.FC<{
               }
               width={500}
               height={262}
+              bustFraction={modelKeys?.junior === 'trebo' ? 0.95 : undefined}
               fallbackSrc={staticFile(juniorAvatar)}
             />
           </div>
