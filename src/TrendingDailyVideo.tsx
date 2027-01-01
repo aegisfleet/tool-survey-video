@@ -285,6 +285,7 @@ const SectionSlide: React.FC<{
         narrationOffset={headFrames}
         narrationFrames={dialogueFrames}
         speakerAccents={{lead: CORAL, junior: TEAL}}
+        modelKeys={{lead: 'meguru', junior: 'trebo'}}
       />
     </AbsoluteFill>
   );
