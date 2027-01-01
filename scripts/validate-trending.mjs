@@ -137,9 +137,9 @@ for (let sIdx = 0; sIdx < (props.sections || []).length; sIdx++) {
 const totalFrames = cursorFrames + Math.round(TRENDING_TAIL_SEC * FPS);
 const totalSec = totalFrames / FPS;
 
-if (totalSec < 110 || totalSec > 210) {
+if (totalSec < 110 || totalSec > 180) {
   warnings.push(
-    `Estimated total duration is ${totalSec.toFixed(1)}s (target for daily digest is ~150-195s).`,
+    `Estimated total duration is ${totalSec.toFixed(1)}s (target for daily digest is ~150-180s, under 3 minutes).`,
   );
 }
 
