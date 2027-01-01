@@ -93,13 +93,14 @@ python produce.py work/equipped/project.json \
 3. **腕上げ動作（`excited` / `wave`）**: 肩トップに突起がないか、脇に白い隙間がないか、肘の曲がりが自然か。
 4. **自動検証（`movement.json`）**: エラー 0 件（`wave` の 1 箇所の flipped triangles 警告のみで他 0 件が実用ライン）。
 5. **単体 HTML ビューアー**: スライダー・表情・モーションが一通り正常に動くか。
+6. **首・襟元・肩の 4 ポーズ目視（`Neutral` / `X=-12, Z=-8` / `X=+12, Z=+8` / `X=+12, Y=+8`）**: `ArtMeshNeck` 上端の透過ギャップ・顎線やマイクの焼き付き・傾き時の角はみ出しがないか、`ArtMeshFace` 顎下の残存ピクセルや `ArtMeshBody` の肩・襟元の欠け（髪切り抜き由来の穴・黒点）がないかを確認する。
 
 ### ⑦ Remotion 組み込み時の決定論設計 & ZIP タイムスタンプ罠
 - **決定論的フレーム描画**: Remotion は複数タブで順不同にフレームを描画するため、`requestAnimationFrame` や累積 `dt` を使ってはならない。`src/components/Live2DAvatar.tsx` のように `frame` と `fps` だけから `.exp3.json` 表情・`ParamMouthOpenY` リップシンク・位相差まばたき・呼吸・首振りを毎フレーム算出する。
 - **2 体同時表示時のメモリ & WebGL 後始末**:
   - `CubismFramework.initialize(256 * 1024 * 1024)` を確保し、2 体同時ロードでのヒープ不足を防ぐ。
   - コンポーネントのアンマウント時に `user.release()` と `gl.getExtension('WEBGL_lose_context')?.loseContext()` を呼び、複数シーン遷移時の WebGL コンテキスト枯渇を防ぐ。
-- **WebGL バックエンド**: Linux ヘッドレス CPU 環境では `--gl=swangle`、GPU 環境（Colab T4/L4 等）では `--gl=angle-egl` を使用する（`--gl=swiftshader` は Chromium 新版で非推奨のため WebGL が null になる場合がある）。
+- **WebGL バックエンド & 並列数上限**: Linux ヘッドレス CPU 環境では `--gl=swangle`、GPU 環境（Colab T4/L4 等）では `--gl=angle-egl` を使用する（`--gl=swiftshader` は Chromium 新版で非推奨のため WebGL が null になる場合がある）。また高 vCPU の GPU ランタイムで `--concurrency` を上げすぎると Chromium WebGL のクリッピングマスク（白目）が単発で黒潰れするため、Live2D 描画時の並列数は **`4` 以下**（`scripts/render-colab.py` の `auto` 上限 = `4`）に抑える。
 - **ZIP エントリの 1980 年タイムスタンプ罠**:
   - モデル ZIP 内のファイルは更新日時が `1980-01-01` になっている場合がある。TTL 管理された一時領域配下へそのまま展開すると、古いファイルと誤認されて自動削除されることがある。
   - 展開時は必ず `unzip -DD` を使い、展開後に全ファイルの権限を `0644`・更新日時を現在時刻へ正規化する（`scripts/setup-live2d-sdk.mjs` に実装済み）。

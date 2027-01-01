@@ -181,7 +181,8 @@ import json, os, subprocess, time
 cpus = os.cpu_count() or 2
 conc_arg = __CONC_ARG__
 if conc_arg == "auto":
-    conc = max(2, min(12, cpus))
+    # Cap at 4 to prevent Chromium WebGL clipping-mask eye blackouts on Live2D models
+    conc = max(2, min(4, cpus))
 else:
     conc = int(conc_arg)
 
