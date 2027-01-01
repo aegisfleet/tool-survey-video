@@ -249,6 +249,8 @@ const collectPropsVoiceTargets = (props, propsDir) => {
       if (line?.shortsAudioFile) {
         targets.push({
           label: `${sk}[${idx}].shorts`,
+          speaker: line.speaker,
+          isBody: true,
           path: resolveAudio(line.shortsAudioFile),
           updateDuration: (dur) => {
             line.shortsDurationSec = dur;

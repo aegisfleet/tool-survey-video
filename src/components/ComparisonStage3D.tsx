@@ -443,7 +443,7 @@ export const ComparisonStage3D: React.FC<ComparisonStage3DProps> = ({
                 letterSpacing: '0.06em',
               }}
             >
-              3D COMPARE
+              COMPARE
             </span>
             <span
               style={{
@@ -499,7 +499,7 @@ export const ComparisonStage3D: React.FC<ComparisonStage3DProps> = ({
                   wordBreak: 'keep-all',
                 }}
               >
-                {idx + 1}. {axis.label}
+                {idx + 1}. {axis.label.replace(/^[①-⑳\d]+[.．)）\s]*/, '')}
               </div>
             );
           })}

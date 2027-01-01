@@ -355,7 +355,13 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
     face_darkening = []
     seen_face_frames = set()
     for k, arr in face_vals.items():
+        is_opener_roi = k.startswith("op_")
+        is_stage_roi = k.startswith("st_")
         for n in range(1, len(arr) - 1):
+            if is_opener_roi and n >= 360:
+                continue
+            if is_stage_roi and n < 240:
+                continue
             nb = 0.5 * (arr[n - 1] + arr[n + 1])
             diff = arr[n] - nb
             g_nb = 0.5 * (global_means[n - 1] + global_means[n + 1])
