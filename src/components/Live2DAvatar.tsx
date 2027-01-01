@@ -29,11 +29,13 @@ export type Live2DGesture =
   | 'confident_turn'
   | 'listen_react';
 
+export type Live2DModelKey = SpeakerRole | 'meguru' | 'trebo';
+
 type Live2DManifest = {
   sdkReady: boolean;
   core: string;
   framework: string;
-  models: Partial<Record<SpeakerRole, string>>;
+  models: Partial<Record<Live2DModelKey, string>>;
 };
 
 type ExpressionParam = {
@@ -468,25 +470,48 @@ const EMOTION_TO_GESTURE: Record<string, string | null> = {
 };
 
 const EMOTION_GESTURE_POOLS: Record<string, string[]> = {
-  explain: ['emphasize', 'look_slide', 'confident_turn', 'deep_nod', 'curious_lean'],
-  confident: ['confident_turn', 'emphasize', 'deep_nod', 'look_slide'],
-  gentle: ['deep_nod', 'curious_lean', 'nod'],
-  sparkle: ['emphasize', 'curious_lean', 'confident_turn', 'deep_nod'],
-  happy: ['emphasize', 'deep_nod', 'curious_lean', 'nod'],
-  playful: ['wave', 'curious_lean', 'confident_turn', 'emphasize'],
-  thinking: ['head_tilt', 'slight_shrug', 'look_slide', 'curious_lean'],
+  explain: ['emphasize', 'present', 'look_slide', 'confident_turn', 'deep_nod', 'curious_lean'],
+  confident: ['confident_turn', 'emphasize', 'thumbs_up', 'deep_nod', 'look_slide'],
+  gentle: ['deep_nod', 'curious_lean', 'nod', 'custom_head_sway'],
+  sparkle: [
+    'emphasize',
+    'excited_gesture',
+    'custom_star_bounce',
+    'curious_lean',
+    'confident_turn',
+    'deep_nod',
+  ],
+  happy: ['emphasize', 'fist_pump', 'custom_laugh_sway', 'deep_nod', 'curious_lean', 'nod'],
+  playful: [
+    'wave',
+    'wave_gesture',
+    'custom_wink',
+    'custom_head_sway',
+    'curious_lean',
+    'confident_turn',
+    'emphasize',
+  ],
+  thinking: ['head_tilt', 'think', 'slight_shrug', 'look_slide', 'curious_lean'],
   sad: ['slight_shrug', 'head_tilt', 'deep_nod'],
-  caution: ['shake_head', 'slight_shrug', 'emphasize', 'deep_nod'],
-  serious: ['deep_nod', 'emphasize', 'shake_head', 'confident_turn'],
+  caution: ['shake_head', 'slight_shrug', 'emphasize', 'present', 'deep_nod'],
+  serious: ['deep_nod', 'emphasize', 'present', 'shake_head', 'confident_turn'],
   angry: ['shake_head', 'emphasize', 'deep_nod'],
-  surprised: ['curious_lean', 'slight_shrug', 'listen_react'],
-  surprise: ['curious_lean', 'slight_shrug', 'listen_react'],
-  embarrassed: ['head_tilt', 'slight_shrug', 'nod'],
+  surprised: ['curious_lean', 'custom_double_take', 'slight_shrug', 'listen_react'],
+  surprise: ['curious_lean', 'custom_double_take', 'slight_shrug', 'listen_react'],
+  embarrassed: ['head_tilt', 'custom_head_sway', 'slight_shrug', 'nod'],
   normal: ['nod', 'look_slide', 'deep_nod', 'listen_react'],
 };
 
 const HOME_GAP_SEC = 0.26;
-const HAND_GESTURES = new Set(['emphasize', 'wave']);
+const HAND_GESTURES = new Set([
+  'emphasize',
+  'wave',
+  'wave_gesture',
+  'present',
+  'thumbs_up',
+  'fist_pump',
+  'excited_gesture',
+]);
 
 export type HomeToHomeSample = {
   gestureName: string | null;
@@ -517,7 +542,12 @@ export function resolveHomeToHomeGestureSample(
 
   // Explicit single gesture (e.g. OpenerHookSlide / EndingOutroSlide)
   if (requestedGesture !== 'auto') {
-    const m = motions[requestedGesture];
+    const resolvedName = motions[requestedGesture]
+      ? requestedGesture
+      : requestedGesture === 'wave' && motions.wave_gesture
+        ? 'wave_gesture'
+        : requestedGesture;
+    const m = motions[resolvedName];
     if (!m) return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
     const dur = Math.max(0.4, m.Meta?.Duration ?? 2.0);
     const cycleDur = requestedGesture === 'wave' ? dur : isSpeaking ? dur + 0.45 : dur + 0.35;
@@ -526,7 +556,7 @@ export function resolveHomeToHomeGestureSample(
       return {gestureName: null, sampleT: 0, weight: 0, atHome: true};
     }
     const w = requestedGesture === 'wave' ? 0.95 : Math.min(0.92, 0.8 * expressiveBoost);
-    return {gestureName: requestedGesture, sampleT: cycleT, weight: w, atHome: false};
+    return {gestureName: resolvedName, sampleT: cycleT, weight: w, atHome: false};
   }
 
   // Listening state: gentle occasional Home-to-Home agreement nod so listener stays alive
@@ -815,15 +845,15 @@ type StageHandle = {
   underBangsIndices: number[];
 };
 
-const stageCache = new Map<SpeakerRole, Promise<StageHandle | null>>();
+const stageCache = new Map<Live2DModelKey, Promise<StageHandle | null>>();
 
-function getOrCreateStage(speakerRole: SpeakerRole): Promise<StageHandle | null> {
-  const cached = stageCache.get(speakerRole);
+function getOrCreateStage(modelKey: Live2DModelKey): Promise<StageHandle | null> {
+  const cached = stageCache.get(modelKey);
   if (cached) return cached;
 
   const promise = (async (): Promise<StageHandle | null> => {
     const manifest = await loadManifest();
-    const modelRelPath = manifest?.models?.[speakerRole];
+    const modelRelPath = manifest?.models?.[modelKey];
     if (!manifest?.sdkReady || !modelRelPath) return null;
 
     const [F, bundle] = await Promise.all([loadCubismRuntime(), loadModelBundle(modelRelPath)]);
@@ -904,7 +934,7 @@ function getOrCreateStage(speakerRole: SpeakerRole): Promise<StageHandle | null>
     };
   })().catch(() => null);
 
-  stageCache.set(speakerRole, promise);
+  stageCache.set(modelKey, promise);
   return promise;
 }
 
@@ -912,6 +942,7 @@ type DrawParams = {
   frame: number;
   fps: number;
   speakerRole: SpeakerRole;
+  modelKey: Live2DModelKey;
   emotion?: CharacterEmotion;
   gesture: Live2DGesture;
   expressiveBoost: number;
@@ -978,65 +1009,75 @@ function applyEmotionChoreography(
   const slowShift = Math.sin(localT * 0.52 + seed) * env;
 
   if (emotion === 'sparkle' || emotion === 'happy' || emotion === 'playful') {
-    // Upbeat buoyant energy kept within seamless neck/collar joint tolerances
-    model.addParameterValueById(idOf('ParamBodyLift'), (0.03 * env + emphasis * 0.08) * b, 1);
-    model.addParameterValueById(idOf('ParamLean'), (0.05 * env + emphasis * 0.08) * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.2 * b, 1);
-    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.11 * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (0.6 * env + emphasis * 1.8) * b, 1);
+    // Upbeat buoyant energy with expressive 3D head turns & hair inertia
+    model.addParameterValueById(idOf('ParamBodyLift'), (0.04 * env + emphasis * 0.09) * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (0.06 * env + emphasis * 0.1) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 3.4 * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.18 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 5.2 + emphasis * 2.0) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (1.2 * env + emphasis * 3.0) * b, 1);
     model.addParameterValueById(
       idOf('ParamAngleZ'),
-      (slowShift * 2.4 + Math.sin(localT * 1.9 + seed) * 1.2 * env) * b,
+      (slowShift * 4.2 + Math.sin(localT * 1.9 + seed) * 2.0 * env) * b,
       1,
     );
-    model.addParameterValueById(idOf('ParamBrowY'), (0.12 * env + emphasis * 0.18) * b, 1);
-    model.addParameterValueById(idOf('ParamShrug'), emphasis * 0.05 * b, 1);
+    model.addParameterValueById(idOf('ParamBrowY'), (0.14 * env + emphasis * 0.2) * b, 1);
+    model.addParameterValueById(idOf('ParamShrug'), emphasis * 0.06 * b, 1);
   } else if (emotion === 'surprised' || emotion === 'surprise') {
-    // Crisp initial recoil/lift in the first 0.55s, then attentive forward lean
+    // Crisp initial recoil/lift in the first 0.55s, then attentive 3D forward lean
     const pop = localT < 0.55 ? Math.sin((localT / 0.55) * Math.PI) : 0;
-    model.addParameterValueById(idOf('ParamBodyLift'), (pop * 0.1 + emphasis * 0.05) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (pop * 2.4 + emphasis * 1.2) * b, 1);
-    model.addParameterValueById(idOf('ParamLean'), (-pop * 0.09 + 0.07 * env) * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.8 * b, 1);
-    model.addParameterValueById(idOf('ParamBrowY'), (pop * 0.32 + emphasis * 0.14) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), (pop * 0.11 + emphasis * 0.06) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (pop * 5.2 + emphasis * 2.0) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), slowShift * 4.2 * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), (-pop * 0.12 + 0.09 * env) * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.8 * b, 1);
+    model.addParameterValueById(idOf('ParamBrowY'), (pop * 0.34 + emphasis * 0.16) * b, 1);
   } else if (emotion === 'thinking') {
-    // Thoughtful held head tilt, subtle upward/sideways glance, calm slow posture
+    // Thoughtful 3D held head tilt & angled turn, subtle upward/sideways glance
     const tiltDir = phase > 0.5 ? 1 : -1;
     model.addParameterValueById(
       idOf('ParamAngleZ'),
-      tiltDir * (3.2 + slowShift * 1.2) * env * b,
+      tiltDir * (6.2 + slowShift * 2.0) * env * b,
       1,
     );
-    model.addParameterValueById(idOf('ParamAngleX'), tiltDir * 2.4 * env * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), tiltDir * 1.4 * env * b, 1);
-    model.addParameterValueById(idOf('ParamEyeBallX'), tiltDir * 0.22 * env, 1);
-    model.addParameterValueById(idOf('ParamEyeBallY'), 0.16 * env, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(localT * 1.1) * 0.04 * env, 1);
+    model.addParameterValueById(
+      idOf('ParamAngleX'),
+      tiltDir * (6.5 + slowShift * 1.8) * env * b,
+      1,
+    );
+    model.addParameterValueById(idOf('ParamAngleY'), 2.2 * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), tiltDir * 2.8 * env * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), tiltDir * 0.14 * env * b, 1);
+    model.addParameterValueById(idOf('ParamEyeBallX'), tiltDir * 0.26 * env, 1);
+    model.addParameterValueById(idOf('ParamEyeBallY'), 0.2 * env, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), Math.sin(localT * 1.1) * 0.05 * env, 1);
   } else if (emotion === 'sad') {
-    // Sympathetic worried posture: gentle downward pitch & subtle tilt without pulling neck from collar
-    const worryTilt = Math.sin(localT * 0.85 + phase) * 2.0 * env;
-    model.addParameterValueById(idOf('ParamAngleY'), (-2.8 - emphasis * 1.4) * env * b, 1);
-    model.addParameterValueById(idOf('ParamAngleZ'), (1.8 * env + worryTilt) * b, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), -0.06 * env * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.6 * b, 1);
-    model.addParameterValueById(idOf('ParamLean'), -0.07 * env * b, 1);
+    // Sympathetic worried posture: natural downward pitch & gentle 3D tilt
+    const worryTilt = Math.sin(localT * 0.85 + phase) * 3.0 * env;
+    model.addParameterValueById(idOf('ParamAngleY'), (-5.2 - emphasis * 2.4) * env * b, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), (3.2 * env + worryTilt) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), slowShift * 3.4 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), -0.08 * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.4 * b, 1);
+    model.addParameterValueById(idOf('ParamLean'), -0.09 * env * b, 1);
   } else if (emotion === 'caution' || emotion === 'serious' || emotion === 'angry') {
-    // Grounded authoritative delivery: minimal sway, deliberate emphasis nods, firm forward lean
-    model.addParameterValueById(idOf('ParamLean'), (0.08 + emphasis * 0.08) * env * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), -emphasis * 3.4 * b, 1);
-    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 1.2 * b, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), -emphasis * 0.05 * b, 1);
-  } else {
-    // explain / confident / normal: composed presenter cadence with natural emphasis nods & slight posture shifts
-    model.addParameterValueById(idOf('ParamLean'), (0.05 + emphasis * 0.08) * env * b, 1);
-    model.addParameterValueById(idOf('ParamBodyLift'), emphasis * 0.07 * b, 1);
+    // Grounded authoritative delivery: deliberate 3D emphasis nods, firm forward lean
+    model.addParameterValueById(idOf('ParamLean'), (0.1 + emphasis * 0.1) * env * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), -emphasis * 6.0 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), slowShift * 3.2 * b, 1);
     model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.0 * b, 1);
-    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.1 * b, 1);
-    model.addParameterValueById(idOf('ParamHip'), slowShift * 0.1 * b, 1);
-    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 2.8 + emphasis * 1.6) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (-emphasis * 2.8 + 0.4 * env) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleZ'), slowShift * 2.0 * b, 1);
-    model.addParameterValueById(idOf('ParamBrowY'), emphasis * 0.14 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), -emphasis * 0.07 * b, 1);
+  } else {
+    // explain / confident / normal: natural 3D presenter cadence with clear head turns & emphasis nods
+    model.addParameterValueById(idOf('ParamLean'), (0.06 + emphasis * 0.1) * env * b, 1);
+    model.addParameterValueById(idOf('ParamBodyLift'), emphasis * 0.08 * b, 1);
+    model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 3.4 * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.18 * b, 1);
+    model.addParameterValueById(idOf('ParamHip'), slowShift * 0.12 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 6.2 + emphasis * 2.8) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (-emphasis * 4.8 + 0.8 * env) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), slowShift * 3.8 * b, 1);
+    model.addParameterValueById(idOf('ParamBrowY'), emphasis * 0.16 * b, 1);
   }
 }
 
@@ -1102,10 +1143,12 @@ function applyPoseForFrame(
     p.expressiveBoost * lineHomeEnv,
   );
 
-  // 5. Very subtle inward gaze bias (kept small so head/neck never shear from torso seam)
-  const inwardYaw = p.speakerRole === 'lead' ? 1.5 : -1.5;
-  model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.6);
-  model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.5, 0.6);
+  // 5. Natural 3/4 inward presenter angle showcasing 3D nose/hair parallax on upgraded models
+  const isUpgraded3D = p.modelKey !== 'trebo';
+  const inwardMag = isUpgraded3D ? 5.5 : 1.5;
+  const inwardYaw = p.speakerRole === 'lead' ? inwardMag : -inwardMag;
+  model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.75);
+  model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.4, 0.75);
 
   // 6. Apply mapped Live2D expression (.exp3.json) with wide-awake eyelid safeguards
   const expName = EMOTION_TO_EXPRESSION[emotionKey] ?? null;
@@ -1188,20 +1231,33 @@ function applyPoseForFrame(
     model.setParameterValueById(mouthId, Math.max(currentMouth, mouthOpen));
   }
 
-  // 9. Neck/collar seam safeguard: clamp stacked head & upper-body parameters so the neck mesh
-  // never separates or tears away from the shirt collar / shoulders on extreme gestures or boost.
-  const neckSafeLimits: Array<[string, number, number]> = [
-    ['ParamAngleX', -3.2, 3.2],
-    ['ParamAngleY', -4.5, 1.0],
-    ['ParamAngleZ', -2.8, 2.8],
-    ['ParamBodyAngleX', -2.6, 2.6],
-    ['ParamBodyLift', -0.06, 0.05],
-    ['ParamLean', -0.08, 0.08],
-    ['ParamTurn', -0.1, 0.1],
-    ['ParamHip', -0.08, 0.08],
-    ['ParamHipY', -0.06, 0.06],
-    ['ParamShrug', -0.04, 0.04],
-  ];
+  // 9. Head/upper-body envelope limits: unlocked for 3D-upgraded human models (Shiraishi/Takahashi/Meguru
+  // with 3-angle nose crossfade, hairline dome, and stabilized neck) while keeping Trebo conservative.
+  const neckSafeLimits: Array<[string, number, number]> = isUpgraded3D
+    ? [
+        ['ParamAngleX', -20, 20],
+        ['ParamAngleY', -15, 12],
+        ['ParamAngleZ', -12, 12],
+        ['ParamBodyAngleX', -8, 8],
+        ['ParamBodyLift', -0.14, 0.14],
+        ['ParamLean', -0.22, 0.22],
+        ['ParamTurn', -0.32, 0.32],
+        ['ParamHip', -0.16, 0.16],
+        ['ParamHipY', -0.1, 0.1],
+        ['ParamShrug', -0.14, 0.14],
+      ]
+    : [
+        ['ParamAngleX', -10, 10],
+        ['ParamAngleY', -8, 6],
+        ['ParamAngleZ', -6, 6],
+        ['ParamBodyAngleX', -4, 4],
+        ['ParamBodyLift', -0.08, 0.08],
+        ['ParamLean', -0.12, 0.12],
+        ['ParamTurn', -0.15, 0.15],
+        ['ParamHip', -0.1, 0.1],
+        ['ParamHipY', -0.06, 0.06],
+        ['ParamShrug', -0.06, 0.06],
+      ];
   for (const [paramName, minVal, maxVal] of neckSafeLimits) {
     const pid = idOf(paramName);
     const cur = model.getParameterValueById(pid);
@@ -1502,6 +1558,8 @@ function renderStageToTarget(
 
 export const Live2DAvatar: React.FC<{
   speakerRole: SpeakerRole;
+  /** Optional Live2D manifest model key override (defaults to speakerRole; e.g. 'meguru' / 'trebo'). */
+  modelKey?: Live2DModelKey;
   emotion?: CharacterEmotion;
   gesture?: Live2DGesture;
   /** Multiplier for body sway & expression energy (default 1.0; use ~1.35 for high-impact openers). */
@@ -1526,6 +1584,7 @@ export const Live2DAvatar: React.FC<{
   emotePersist?: boolean;
 }> = ({
   speakerRole,
+  modelKey,
   emotion = 'normal',
   gesture = 'auto',
   expressiveBoost = 1.0,
@@ -1558,10 +1617,12 @@ export const Live2DAvatar: React.FC<{
   const pixelW = Math.round(width * dpr);
   const pixelH = Math.round(height * dpr);
 
+  const resolvedModelKey: Live2DModelKey = modelKey ?? speakerRole;
   const drawParamsRef = useRef<DrawParams>({
     frame,
     fps,
     speakerRole,
+    modelKey: resolvedModelKey,
     emotion,
     gesture,
     expressiveBoost,
@@ -1578,6 +1639,7 @@ export const Live2DAvatar: React.FC<{
     frame,
     fps,
     speakerRole,
+    modelKey: resolvedModelKey,
     emotion,
     gesture,
     expressiveBoost,
@@ -1594,7 +1656,7 @@ export const Live2DAvatar: React.FC<{
   useEffect(() => {
     let cancelled = false;
     let resolved = false;
-    const renderHandle = delayRender(`Live2DAvatar-${speakerRole}`);
+    const renderHandle = delayRender(`Live2DAvatar-${resolvedModelKey}`);
 
     const finishDelay = () => {
       if (!resolved) {
@@ -1603,7 +1665,7 @@ export const Live2DAvatar: React.FC<{
       }
     };
 
-    Promise.all([getOrCreateStage(speakerRole), loadWavEnvelope(audioSrc, fps)])
+    Promise.all([getOrCreateStage(resolvedModelKey), loadWavEnvelope(audioSrc, fps)])
       .then(([stage, env]) => {
         if (cancelled) {
           finishDelay();
@@ -1630,7 +1692,7 @@ export const Live2DAvatar: React.FC<{
       cancelled = true;
       finishDelay();
     };
-  }, [speakerRole, audioSrc, fps]);
+  }, [resolvedModelKey, audioSrc, fps]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -1643,6 +1705,7 @@ export const Live2DAvatar: React.FC<{
         frame,
         fps,
         speakerRole,
+        modelKey: resolvedModelKey,
         emotion,
         gesture,
         expressiveBoost,
@@ -1662,6 +1725,7 @@ export const Live2DAvatar: React.FC<{
     frame,
     fps,
     speakerRole,
+    resolvedModelKey,
     emotion,
     gesture,
     expressiveBoost,

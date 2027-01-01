@@ -2,7 +2,7 @@ import type React from 'react';
 import {interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {computeLineTimings} from '../timing';
 import {type CharacterProfile, type DialogueLine, resolveCharacterAvatar} from '../types';
-import {Live2DAvatar} from './Live2DAvatar';
+import {Live2DAvatar, type Live2DModelKey} from './Live2DAvatar';
 import {KineticSubtitleText} from './MotionEffects';
 
 export const CharacterStage: React.FC<{
@@ -14,6 +14,8 @@ export const CharacterStage: React.FC<{
   hideAvatars?: boolean;
   /** Speaker accent colors; defaults to the 白石美咲/高橋翔太 pairing. */
   speakerAccents?: {lead: string; junior: string};
+  /** Optional Live2D model keys for lead/junior (defaults to lead/junior; e.g. meguru/trebo). */
+  modelKeys?: {lead: Live2DModelKey; junior: Live2DModelKey};
 }> = ({
   lead,
   junior,
@@ -22,6 +24,7 @@ export const CharacterStage: React.FC<{
   narrationFrames,
   hideAvatars = false,
   speakerAccents,
+  modelKeys,
 }) => {
   const frame = useCurrentFrame();
   const timings = computeLineTimings(dialogue, narrationOffset, narrationFrames);
@@ -143,6 +146,7 @@ export const CharacterStage: React.FC<{
           >
             <Live2DAvatar
               speakerRole="lead"
+              modelKey={modelKeys?.lead ?? 'lead'}
               emotion={speaking === 'lead' ? activeLine?.emotion : 'normal'}
               mangaEmote={speaking === 'lead' ? (activeLine?.mangaEmote ?? 'auto') : 'none'}
               gesture={speaking === 'lead' ? (activeLine?.gesture ?? 'auto') : 'none'}
@@ -179,6 +183,7 @@ export const CharacterStage: React.FC<{
           >
             <Live2DAvatar
               speakerRole="junior"
+              modelKey={modelKeys?.junior ?? 'junior'}
               emotion={speaking === 'junior' ? activeLine?.emotion : 'normal'}
               mangaEmote={speaking === 'junior' ? (activeLine?.mangaEmote ?? 'auto') : 'none'}
               gesture={speaking === 'junior' ? (activeLine?.gesture ?? 'auto') : 'none'}

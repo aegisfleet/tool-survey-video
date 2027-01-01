@@ -188,6 +188,42 @@
           "File": "motions/point_right.motion3.json",
           "FadeInTime": 0.0,
           "FadeOutTime": 0.0
+        },
+        {
+          "Type": "deep_nod",
+          "File": "motions/deep_nod.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "curious_lean",
+          "File": "motions/curious_lean.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "look_slide",
+          "File": "motions/look_slide.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "slight_shrug",
+          "File": "motions/slight_shrug.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "confident_turn",
+          "File": "motions/confident_turn.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        },
+        {
+          "Type": "listen_react",
+          "File": "motions/listen_react.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
         }
       ]
     },
