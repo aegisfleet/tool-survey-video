@@ -79,6 +79,7 @@ export type SlideFocusTarget =
   | 'mesh3d'
   | 'audio3d'
   | 'arch3d'
+  | 'compare3d'
   | 'uispotlight'
   | 'videoshowcase';
 
@@ -398,6 +399,40 @@ export type ArchitectureStack3DLayer = {
   callout?: string;
 };
 
+export type ComparisonStage3DCellTone = 'good' | 'mid' | 'warn' | 'bad';
+
+export type ComparisonStage3DCell = {
+  badge: string;
+  detail?: string;
+  tone?: ComparisonStage3DCellTone;
+};
+
+export type ComparisonStage3DColumn = {
+  id: string;
+  name: string;
+  tagline: string;
+  accent: string;
+  highlight?: boolean;
+  pillarHeight?: number;
+  cells: ComparisonStage3DCell[];
+};
+
+export type ComparisonStage3DAxis = {
+  id: string;
+  label: string;
+  sublabel?: string;
+  heights?: number[];
+};
+
+export type ComparisonStage3DSpec = {
+  title?: string;
+  telemetryBadge?: string;
+  axes: ComparisonStage3DAxis[];
+  columns: ComparisonStage3DColumn[];
+  /** Active axis index per dialogue line (-1 highlights all axes in overview) */
+  axisByLine?: number[];
+};
+
 export type ArchitectureStack3DSpec = {
   title: string;
   footerNote?: string;
@@ -646,6 +681,7 @@ export type ToolVideoProps = {
       audioWave3D?: AudioWave3DSpec;
       /** Interactive Three.js/WebGL frosted-glass 3D layered architecture stack */
       architectureStack3D?: ArchitectureStack3DSpec;
+      comparisonStage3D?: ComparisonStage3DSpec;
       uiSpotlight?: UiSpotlightSpec;
       videoShowcase?: VideoShowcaseSpec;
       codePreview?: CodePreviewSpec;

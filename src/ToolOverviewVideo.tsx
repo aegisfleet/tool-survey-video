@@ -15,6 +15,7 @@ import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm, type BgmSectionGain} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
 import {CharacterStage} from './components/CharacterStage';
+import {ComparisonStage3D} from './components/ComparisonStage3D';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
 import {EndingOutroSlide} from './components/EndingOutroSlide';
 import {CheckIcon, CrossIcon} from './components/Icons';
@@ -1105,6 +1106,12 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
             spec={features.videoShowcase}
             activeLineIndex={activeIndex}
             startFrame={4}
+          />
+        ) : activeLine?.focus === 'compare3d' && features.comparisonStage3D ? (
+          <ComparisonStage3D
+            spec={features.comparisonStage3D}
+            activeLineIndex={activeIndex}
+            startFrame={0}
           />
         ) : activeLine?.focus === 'arch3d' && features.architectureStack3D ? (
           <ArchitectureStack3D
