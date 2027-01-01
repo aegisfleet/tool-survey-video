@@ -722,8 +722,8 @@
     "cuff_follow": false,
     "overlap": {
      "hand": 6,
-     "sleeve": 40,
-     "shoulder": 40
+     "sleeve": 22,
+     "shoulder": 8
     },
     "width": 34,
     "joint": [
@@ -1660,8 +1660,8 @@
     "cuff_follow": false,
     "overlap": {
      "hand": 6,
-     "sleeve": 40,
-     "shoulder": 40
+     "sleeve": 22,
+     "shoulder": 8
     },
     "direction": -145.008,
     "mirror": 1,

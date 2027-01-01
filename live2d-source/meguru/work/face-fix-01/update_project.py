@@ -56,7 +56,7 @@ for side, elbow_xy, sh_cut, sl_cut in [
     arm = p["body"]["arms"][side]
     arm["elbow"] = elbow_xy
     arm["elbow_flex"] = True
-    arm["overlap"] = {"hand": 6, "sleeve": 40, "shoulder": 40}
+    arm["overlap"] = {"hand": 6, "sleeve": 22, "shoulder": 8}
     arm["cuts"]["shoulder"] = sh_cut
     arm["cuts"]["sleeve"] = sl_cut
 

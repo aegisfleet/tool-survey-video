@@ -106,7 +106,7 @@ parts["ArmL"] = save_part("ArmL", arm_screen_r & ~head_zone)
 torso = solid & ~head_zone & ~arm_screen_l & ~arm_screen_r & ~antenna
 under = np.zeros_like(solid)
 under_rgb = np.zeros((H, W, 3), np.uint8)
-for y in range(1120, 1290):  # shoulder band: extend torso edge outward 70px
+for y in range(1134, 1290):  # shoulder band: extend torso edge outward 70px
     xs = np.where(torso[y])[0]
     if len(xs) == 0:
         continue
@@ -136,7 +136,7 @@ head_mask = head_zone & solid
 # jagged horn wings or white gaps.
 yy_n, xx_n = np.mgrid[0:H, 0:W]
 # Rounded dome centered at (800, 1135) with rx=206, ry=92 (covers y=1043..1135)
-neck_dome = (((xx_n - 800.0) / 206.0) ** 2 + ((yy_n - 1135.0) / 92.0) ** 2) <= 1.0
+neck_dome = (((xx_n - 800.0) / 192.0) ** 2 + ((yy_n - 1135.0) / 92.0) ** 2) <= 1.0
 neck = head_mask & neck_dome & (yy_n >= 1045) & (yy_n <= 1126)
 # Smooth anti-aliased alpha along the dome edge
 neck_alpha = np.asarray(
