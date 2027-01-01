@@ -492,6 +492,9 @@ if (!isStill || isSafeZoneStill) {
             sceneObj.layeredArchitecture.stepsByLine,
           );
         }
+        if (sceneObj.comparisonStage3D?.axisByLine) {
+          sceneObj.comparisonStage3D.axisByLine = remapArr(sceneObj.comparisonStage3D.axisByLine);
+        }
         if (sceneObj.architectureStack3D?.layerByLine) {
           sceneObj.architectureStack3D.layerByLine = remapArr(
             sceneObj.architectureStack3D.layerByLine,

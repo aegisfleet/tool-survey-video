@@ -15,6 +15,7 @@ import {ArchitectureStack3D} from './components/ArchitectureStack3D';
 import {AudioWave3DStage} from './components/AudioWave3DStage';
 import {Bgm, type BgmSectionGain} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
+import {ComparisonStage3D} from './components/ComparisonStage3D';
 import {CutIn3DBurst} from './components/CutIn3DBurst';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {Live2DAvatar} from './components/Live2DAvatar';
@@ -1849,7 +1850,14 @@ const ShortsFeaturesSlide: React.FC<{
         {features.title}
       </div>
 
-      {features.architectureStack3D && focus === 'arch3d' ? (
+      {features.comparisonStage3D && focus === 'compare3d' ? (
+        <ComparisonStage3D
+          spec={features.comparisonStage3D}
+          activeLineIndex={sourceLineIndex}
+          startFrame={0}
+          compact
+        />
+      ) : features.architectureStack3D && focus === 'arch3d' ? (
         <ArchitectureStack3D
           spec={features.architectureStack3D}
           activeLineIndex={activeIndex}
@@ -1909,7 +1917,8 @@ const ShortsFeaturesSlide: React.FC<{
         />
       ) : null}
 
-      {!(features.architectureStack3D && focus === 'arch3d') &&
+      {!(features.comparisonStage3D && focus === 'compare3d') &&
+        !(features.architectureStack3D && focus === 'arch3d') &&
         !(features.audioWave3D && focus === 'audio3d') &&
         !(features.meshPipeline3D && focus === 'mesh3d') &&
         !(features.remoteDesktopDemo && focus === 'remotedesktop') &&

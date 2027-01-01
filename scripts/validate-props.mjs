@@ -33,6 +33,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'mesh3d',
   'audio3d',
   'arch3d',
+  'compare3d',
   'uispotlight',
   'videoshowcase',
 ]);
