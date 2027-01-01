@@ -542,6 +542,17 @@ export function validateProps(props) {
             `${p}.text contains short English word(s) [${[...new Set(shortEn)].join(', ')}] — pass explicit katakana to TTS and listen to verify pronunciation.`,
           );
         }
+        const toElision = txt.match(/[ァ-ヴー]+トって/g);
+        if (toElision) {
+          warnings.push(
+            `${p}.${field} contains katakana+"トって" (${[...new Set(toElision)].join(', ')}) which neural TTS often elides (e.g. "ヨーグルトって" -> "ヨーグルって"). Rewrite as "〜は" or "〜という" in TTS/subtitle.`,
+          );
+        }
+        if (/3D(?:で)?比較/.test(txt)) {
+          warnings.push(
+            `${p}.${field} mentions "3D比較" in narration — avoid meta-referencing 3D rendering when the screen shows comparison cards; use "比較" instead.`,
+          );
+        }
         const matches = [...txt.matchAll(TTS_MISREAD_NUMERAL_RE)].map((m) => m[1]);
         if (matches.length > 0) {
           const unique = [...new Set(matches)].join(', ');
