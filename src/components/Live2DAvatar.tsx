@@ -1013,12 +1013,12 @@ function applyEmotionChoreography(
     model.addParameterValueById(idOf('ParamBodyLift'), (0.04 * env + emphasis * 0.09) * b, 1);
     model.addParameterValueById(idOf('ParamLean'), (0.06 * env + emphasis * 0.1) * b, 1);
     model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 3.4 * b, 1);
-    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.18 * b, 1);
-    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 5.2 + emphasis * 2.0) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (1.2 * env + emphasis * 3.0) * b, 1);
+    model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.12 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 3.4 + emphasis * 1.4) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (0.9 * env + emphasis * 2.2) * b, 1);
     model.addParameterValueById(
       idOf('ParamAngleZ'),
-      (slowShift * 4.2 + Math.sin(localT * 1.9 + seed) * 2.0 * env) * b,
+      (slowShift * 3.0 + Math.sin(localT * 1.9 + seed) * 1.4 * env) * b,
       1,
     );
     model.addParameterValueById(idOf('ParamBrowY'), (0.14 * env + emphasis * 0.2) * b, 1);
@@ -1027,8 +1027,8 @@ function applyEmotionChoreography(
     // Crisp initial recoil/lift in the first 0.55s, then attentive 3D forward lean
     const pop = localT < 0.55 ? Math.sin((localT / 0.55) * Math.PI) : 0;
     model.addParameterValueById(idOf('ParamBodyLift'), (pop * 0.11 + emphasis * 0.06) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (pop * 5.2 + emphasis * 2.0) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleX'), slowShift * 4.2 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (pop * 3.6 + emphasis * 1.5) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), slowShift * 2.8 * b, 1);
     model.addParameterValueById(idOf('ParamLean'), (-pop * 0.12 + 0.09 * env) * b, 1);
     model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.8 * b, 1);
     model.addParameterValueById(idOf('ParamBrowY'), (pop * 0.34 + emphasis * 0.16) * b, 1);
@@ -1037,12 +1037,12 @@ function applyEmotionChoreography(
     const tiltDir = phase > 0.5 ? 1 : -1;
     model.addParameterValueById(
       idOf('ParamAngleZ'),
-      tiltDir * (6.2 + slowShift * 2.0) * env * b,
+      tiltDir * (4.6 + slowShift * 1.4) * env * b,
       1,
     );
     model.addParameterValueById(
       idOf('ParamAngleX'),
-      tiltDir * (6.5 + slowShift * 1.8) * env * b,
+      tiltDir * (4.5 + slowShift * 1.2) * env * b,
       1,
     );
     model.addParameterValueById(idOf('ParamAngleY'), 2.2 * env * b, 1);
@@ -1054,7 +1054,7 @@ function applyEmotionChoreography(
   } else if (emotion === 'sad') {
     // Sympathetic worried posture: natural downward pitch & gentle 3D tilt
     const worryTilt = Math.sin(localT * 0.85 + phase) * 3.0 * env;
-    model.addParameterValueById(idOf('ParamAngleY'), (-5.2 - emphasis * 2.4) * env * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (-3.8 - emphasis * 1.8) * env * b, 1);
     model.addParameterValueById(idOf('ParamAngleZ'), (3.2 * env + worryTilt) * b, 1);
     model.addParameterValueById(idOf('ParamAngleX'), slowShift * 3.4 * b, 1);
     model.addParameterValueById(idOf('ParamBodyLift'), -0.08 * env * b, 1);
@@ -1063,7 +1063,7 @@ function applyEmotionChoreography(
   } else if (emotion === 'caution' || emotion === 'serious' || emotion === 'angry') {
     // Grounded authoritative delivery: deliberate 3D emphasis nods, firm forward lean
     model.addParameterValueById(idOf('ParamLean'), (0.1 + emphasis * 0.1) * env * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), -emphasis * 6.0 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), -emphasis * 4.5 * b, 1);
     model.addParameterValueById(idOf('ParamAngleX'), slowShift * 3.2 * b, 1);
     model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 2.0 * b, 1);
     model.addParameterValueById(idOf('ParamBodyLift'), -emphasis * 0.07 * b, 1);
@@ -1074,9 +1074,9 @@ function applyEmotionChoreography(
     model.addParameterValueById(idOf('ParamBodyAngleX'), slowShift * 3.4 * b, 1);
     model.addParameterValueById(idOf('ParamTurn'), slowShift * 0.18 * b, 1);
     model.addParameterValueById(idOf('ParamHip'), slowShift * 0.12 * b, 1);
-    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 6.2 + emphasis * 2.8) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleY'), (-emphasis * 4.8 + 0.8 * env) * b, 1);
-    model.addParameterValueById(idOf('ParamAngleZ'), slowShift * 3.8 * b, 1);
+    model.addParameterValueById(idOf('ParamAngleX'), (slowShift * 3.8 + emphasis * 1.8) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleY'), (-emphasis * 3.6 + 0.6 * env) * b, 1);
+    model.addParameterValueById(idOf('ParamAngleZ'), slowShift * 2.6 * b, 1);
     model.addParameterValueById(idOf('ParamBrowY'), emphasis * 0.16 * b, 1);
   }
 }
@@ -1145,7 +1145,7 @@ function applyPoseForFrame(
 
   // 5. Natural 3/4 inward presenter angle showcasing 3D nose/hair parallax on upgraded models
   const isUpgraded3D = p.modelKey !== 'trebo';
-  const inwardMag = isUpgraded3D ? 5.5 : 1.5;
+  const inwardMag = isUpgraded3D ? 3.2 : 1.5;
   const inwardYaw = p.speakerRole === 'lead' ? inwardMag : -inwardMag;
   model.addParameterValueById(idOf('ParamAngleX'), inwardYaw, 0.75);
   model.addParameterValueById(idOf('ParamBodyAngleX'), inwardYaw * 0.4, 0.75);
@@ -1235,16 +1235,16 @@ function applyPoseForFrame(
   // with 3-angle nose crossfade, hairline dome, and stabilized neck) while keeping Trebo conservative.
   const neckSafeLimits: Array<[string, number, number]> = isUpgraded3D
     ? [
-        ['ParamAngleX', -20, 20],
-        ['ParamAngleY', -15, 12],
-        ['ParamAngleZ', -12, 12],
-        ['ParamBodyAngleX', -8, 8],
-        ['ParamBodyLift', -0.14, 0.14],
-        ['ParamLean', -0.22, 0.22],
-        ['ParamTurn', -0.32, 0.32],
-        ['ParamHip', -0.16, 0.16],
-        ['ParamHipY', -0.1, 0.1],
-        ['ParamShrug', -0.14, 0.14],
+        ['ParamAngleX', -12, 12],
+        ['ParamAngleY', -10, 8],
+        ['ParamAngleZ', -8.5, 8.5],
+        ['ParamBodyAngleX', -5.5, 5.5],
+        ['ParamBodyLift', -0.1, 0.1],
+        ['ParamLean', -0.16, 0.16],
+        ['ParamTurn', -0.22, 0.22],
+        ['ParamHip', -0.12, 0.12],
+        ['ParamHipY', -0.08, 0.08],
+        ['ParamShrug', -0.1, 0.1],
       ]
     : [
         ['ParamAngleX', -10, 10],
