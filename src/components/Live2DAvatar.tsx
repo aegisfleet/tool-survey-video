@@ -766,16 +766,74 @@ function parseWavToFrameEnvelope(buffer: ArrayBuffer, fps: number): Float32Array
     rawRms[f] = Math.sqrt(sumSq / (end - start));
   }
 
+  return normalizeRmsEnvelope(rawRms);
+}
+
+function normalizeRmsEnvelope(rawRms: Float32Array): Float32Array {
   // Normalize against 92nd-percentile speech energy so quiet & loud clips open consistently
   const sorted = Array.from(rawRms).sort((a, b) => a - b);
   const ref = Math.max(0.035, sorted[Math.floor(sorted.length * 0.92)] ?? 0.15);
-  const out = new Float32Array(numFrames);
-  for (let f = 0; f < numFrames; f++) {
+  const out = new Float32Array(rawRms.length);
+  for (let f = 0; f < rawRms.length; f++) {
     const norm = rawRms[f] / ref;
     // Tight noise gate so real pauses close the mouth completely
     out[f] = norm < 0.08 ? 0 : Math.min(0.95, Math.min(1.2, norm) ** 0.72 * 0.88);
   }
   return out;
+}
+
+async function decodeAudioToFrameEnvelope(
+  buffer: ArrayBuffer,
+  fps: number,
+): Promise<Float32Array | null> {
+  // Fast path: pure-JS RIFF/WAVE parser avoids WebAudio overhead for uncompressed WAV files.
+  const wavEnv = parseWavToFrameEnvelope(buffer, fps);
+  if (wavEnv) return wavEnv;
+
+  // Fallback for compressed audio (MP3, M4A, OGG, AAC) via headless-safe OfflineAudioContext.
+  const OfflineCtx =
+    typeof OfflineAudioContext !== 'undefined'
+      ? OfflineAudioContext
+      : (window as unknown as {webkitOfflineAudioContext?: typeof OfflineAudioContext})
+          .webkitOfflineAudioContext;
+  if (!OfflineCtx) return null;
+
+  try {
+    const ctx = new OfflineCtx(1, 1, 44100);
+    const decoded = await ctx.decodeAudioData(buffer.slice(0));
+    const sampleRate = decoded.sampleRate;
+    const totalSamples = decoded.length;
+    if (sampleRate <= 0 || totalSamples <= 0) return null;
+
+    const numChannels = decoded.numberOfChannels;
+    const hop = Math.max(1, Math.round(sampleRate / Math.max(1, fps)));
+    const numFrames = Math.max(1, Math.ceil(totalSamples / hop));
+    const rawRms = new Float32Array(numFrames);
+
+    const channels: Float32Array[] = [];
+    for (let c = 0; c < numChannels; c++) {
+      channels.push(decoded.getChannelData(c));
+    }
+
+    for (let f = 0; f < numFrames; f++) {
+      const start = f * hop;
+      const end = Math.min(totalSamples, start + hop);
+      if (end <= start) continue;
+      let sumSq = 0;
+      for (let s = start; s < end; s++) {
+        let sample = 0;
+        for (let c = 0; c < numChannels; c++) {
+          sample += channels[c][s];
+        }
+        sample /= numChannels;
+        sumSq += sample * sample;
+      }
+      rawRms[f] = Math.sqrt(sumSq / (end - start));
+    }
+    return normalizeRmsEnvelope(rawRms);
+  } catch {
+    return null;
+  }
 }
 
 function normalizeAudioUrl(audioSrc: string): string {
@@ -790,14 +848,16 @@ function loadWavEnvelope(
   audioSrc: string | null | undefined,
   fps: number,
 ): Promise<Float32Array | null> {
-  if (!audioSrc || !/\.wav(?:$|\?)/i.test(audioSrc)) return Promise.resolve(null);
+  if (!audioSrc || !/\.(?:wav|mp3|m4a|ogg|aac|flac)(?:$|\?)/i.test(audioSrc)) {
+    return Promise.resolve(null);
+  }
   const resolvedUrl = normalizeAudioUrl(audioSrc);
   const key = `${resolvedUrl}@${fps}`;
   const cached = wavEnvelopeCache.get(key);
   if (cached) return cached;
   const p = fetch(resolvedUrl)
     .then((r) => (r.ok ? r.arrayBuffer() : null))
-    .then((buf) => (buf ? parseWavToFrameEnvelope(buf, fps) : null))
+    .then((buf) => (buf ? decodeAudioToFrameEnvelope(buf, fps) : null))
     .catch(() => null);
   wavEnvelopeCache.set(key, p);
   return p;
