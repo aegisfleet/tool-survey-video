@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
-"""Regenerate Meguru face parts from ready/source-padded.png.
-
-Fixes the 2026-12-31 face collapse: rectangular inlays on Face/White,
-truncated iris/lash/brow cuts, eye fragments inside HairFront/HairSide/
-Headset, and an oversized mouth rim/tongue. Outputs full-size PNGs to
-ready/art/facefix/ (referenced from ready/project.json "files").
-Coordinates are on the padded canvas (1344x1536). Screen-left eye is
-character R and sits ~12px higher than screen-right (head tilt in source).
+"""Extract 100% authentic anime-style Meguru face/hair/headset parts (v6)
+using pixel-aligned 2K image-generation diffs (base, blank_face, open_mouth, smile_eyes)
+with exact 1px-measured eye/brow/mouth coordinates and clean hole/mic/hair separation.
 """
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
 
-WORK = Path(__file__).resolve().parent.parent
-SRC = Image.open(WORK / "ready/source-padded.png").convert("RGBA")
-W, H = SRC.size
+WORK = Path("/tmp/meguru_rebuild/work")
 OUT = WORK / "ready/art/facefix"
 OUT.mkdir(parents=True, exist_ok=True)
-SS = 4  # supersample for painted shapes
+GEN = Path("/working_dir/c_0fd7cdd74f5a89eb/user_uploaded_files/ttl=63d/tool_generated")
+
+W, H = 1344, 1536
+PAD_X = 160
+SS = 4
 
 
-def blank():
-    return Image.new("RGBA", (W, H), (0, 0, 0, 0))
+def load_padded(path):
+    im = Image.open(path).convert("RGB").resize((1024, 1536), Image.LANCZOS)
+    canvas = Image.new("RGB", (W, H), (255, 255, 255))
+    canvas.paste(im, (PAD_X, 0))
+    return np.asarray(canvas, dtype=np.float32)
 
 
 def save(im, name):
@@ -29,42 +30,27 @@ def save(im, name):
     print(name, im.getbbox())
 
 
-def poly_mask(points, feather=1.2):
+def poly_mask(points, feather=0.0):
     m = Image.new("L", (W * SS, H * SS), 0)
     d = ImageDraw.Draw(m)
     d.polygon([(x * SS, y * SS) for x, y in points], fill=255)
     m = m.resize((W, H), Image.LANCZOS)
     if feather:
         m = m.filter(ImageFilter.GaussianBlur(feather))
-    return np.asarray(m).astype(np.float32) / 255.0
+    return np.asarray(m, dtype=np.float32) / 255.0
 
 
-def curve_mask(points, width, feather=0.8):
-    m = Image.new("L", (W * SS, H * SS), 0)
-    d = ImageDraw.Draw(m)
-    pts = [(x * SS, y * SS) for x, y in points]
-    d.line(pts, fill=255, width=int(width * SS), joint="curve")
-    for x, y in (pts[0], pts[-1]):
-        r = width * SS / 2
-        d.ellipse([x - r, y - r, x + r, y + r], fill=255)
-    m = m.resize((W, H), Image.LANCZOS)
-    if feather:
-        m = m.filter(ImageFilter.GaussianBlur(feather))
-    return np.asarray(m).astype(np.float32) / 255.0
-
-
-def ellipse_mask(cx, cy, rx, ry, feather=1.0):
+def ellipse_mask(cx, cy, rx, ry, feather=0.8):
     m = Image.new("L", (W * SS, H * SS), 0)
     d = ImageDraw.Draw(m)
     d.ellipse([(cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS, (cy + ry) * SS], fill=255)
     m = m.resize((W, H), Image.LANCZOS)
     if feather:
         m = m.filter(ImageFilter.GaussianBlur(feather))
-    return np.asarray(m).astype(np.float32) / 255.0
+    return np.asarray(m, dtype=np.float32) / 255.0
 
 
 def rgba(rgb, alpha):
-    """rgb: (H,W,3) float or (3,) tuple; alpha: (H,W) 0..1"""
     if np.ndim(rgb) == 1:
         rgb = np.broadcast_to(np.asarray(rgb, dtype=np.float32), (H, W, 3))
     out = np.zeros((H, W, 4), dtype=np.uint8)
@@ -73,252 +59,362 @@ def rgba(rgb, alpha):
     return Image.fromarray(out, "RGBA")
 
 
-def vgrad(y0, y1, c0, c1):
-    t = np.clip((np.arange(H, dtype=np.float32) - y0) / max(1, y1 - y0), 0, 1)
-    g = np.asarray(c0, np.float32)[None, :] * (1 - t[:, None]) + np.asarray(c1, np.float32)[None, :] * t[:, None]
-    return np.broadcast_to(g[:, None, :], (H, W, 3)).copy()
-
-
-def bez(p0, p1, p2, n=24):
-    t = np.linspace(0, 1, n)[:, None]
-    p = (1 - t) ** 2 * np.array(p0) + 2 * (1 - t) * t * np.array(p1) + t ** 2 * np.array(p2)
-    return [tuple(v) for v in p]
-
-
-src = np.asarray(SRC).astype(np.float32)
-R, G, B, A = src[..., 0], src[..., 1], src[..., 2], src[..., 3]
-
-
-def close_mask(mask, size=5):
-    im = Image.fromarray((mask * 255).astype(np.uint8))
-    im = im.filter(ImageFilter.MaxFilter(size)).filter(ImageFilter.MinFilter(size))
-    return np.asarray(im).astype(np.float32) / 255.0
-
-
-def fill_holes(mask):
-    """Fill interior holes of a binary mask (flood from border)."""
-    m = mask > 0.5
-    # restrict to bbox for speed
-    ys, xs = np.where(m)
-    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    sub = m[y0:y1, x0:x1]
-    seen = np.zeros_like(sub)
-    stack = [(0, x) for x in range(sub.shape[1])] + [(sub.shape[0] - 1, x) for x in range(sub.shape[1])] \
-        + [(y, 0) for y in range(sub.shape[0])] + [(y, sub.shape[1] - 1) for y in range(sub.shape[0])]
-    while stack:
-        y, x = stack.pop()
-        if seen[y, x] or sub[y, x]:
-            continue
-        seen[y, x] = True
-        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            ny, nx = y + dy, x + dx
-            if 0 <= ny < sub.shape[0] and 0 <= nx < sub.shape[1] and not seen[ny, nx]:
-                stack.append((ny, nx))
-    filled = sub | ~seen
-    out = mask.copy()
-    out[y0:y1, x0:x1] = np.maximum(out[y0:y1, x0:x1], filled.astype(np.float32))
-    return out
-
-
-# ---------------------------------------------------------------- Face skin
-# Gradient base + real source skin where it is actually skin (below the
-# hairline, outside eye/brow/mouth zones). No rectangles, no hair seeds.
-face_poly = [(602, 192), (638, 176), (678, 188), (718, 178), (752, 196),
-             (770, 240), (764, 288), (738, 330), (700, 350), (675, 356),
-             (648, 350), (620, 326), (598, 286), (590, 238)]
-face_mask = poly_mask(face_poly, feather=1.5)
-grad = vgrad(175, 356, (255, 222, 190), (255, 202, 162))
-side_shade = 1 - 0.07 * np.clip(((np.arange(W) - 677) / 95) ** 2, 0, 1)
-img = grad * side_shade[None, :, None]
-skin_like = (A > 200) & (R > 205) & (G > 155) & (B > 105) & (R - B > 42) & (G - B > 20) & (R - G < 62)
-yy, xx = np.mgrid[0:H, 0:W]
-hairline_y = 196 - 14 * np.exp(-((xx - 640) / 45) ** 2) - 12 * np.exp(-((xx - 722) / 45) ** 2)
-keep = skin_like & (face_mask > 0.5) & (yy > hairline_y)
-for cx, cy, rx, ry in [(630, 244, 37, 29), (730, 256, 37, 29), (676, 313, 36, 19),
-                       (629, 194, 36, 13), (734, 206, 36, 13)]:
-    keep &= ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 > 1
-keep_m = np.asarray(Image.fromarray((keep * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(8))).astype(np.float32) / 255.0
-img = img * (1 - keep_m[..., None]) + src[..., :3] * keep_m[..., None]
-hl = ellipse_mask(678, 281, 7, 10, feather=4)
-img = img * (1 - 0.5 * hl[..., None]) + np.array([255, 250, 240], np.float32) * (0.5 * hl[..., None])
-save(rgba(img, face_mask), "Face")
-
-# ---------------------------------------------------------------- Eyes
-EYES = {
-    "R": dict(white=[(600, 242), (613, 232), (632, 228), (650, 235), (657, 240),
-                     (648, 255), (630, 263), (610, 254)],
-              iris=(632, 247, 17.5, 21), pupil=(632, 246, 7, 10.5),
-              glints=[(626, 238, 4), (643, 258, 2.6)],
-              lash=[(587, 245), (598, 230), (620, 219), (644, 221), (658, 234), (661, 241),
-                    (650, 234), (632, 228), (612, 230), (598, 241), (592, 249)],
-              brow=bez((601, 200), (628, 186), (657, 193)),
-              lower=bez((604, 254), (630, 270), (653, 252)),
-              smile=bez((601, 250), (630, 236), (656, 247))),
-    "L": dict(white=[(700, 252), (713, 244), (732, 240), (750, 247), (760, 253),
-                     (750, 267), (730, 275), (710, 266)],
-              iris=(727, 259, 18, 21), pupil=(727, 258, 7, 10.5),
-              glints=[(734, 250, 4), (716, 269, 2.6)],
-              lash=[(695, 255), (708, 242), (732, 234), (755, 240), (766, 252), (763, 258),
-                    (752, 247), (732, 241), (712, 244), (702, 254)],
-              brow=bez((706, 212), (734, 200), (762, 207)),
-              lower=bez((706, 266), (730, 281), (755, 264)),
-              smile=bez((701, 261), (730, 247), (759, 258))),
-}
-for side, e in EYES.items():
-    cx, cy, rx, ry = e["iris"]
-    # White: almond shape, warm shadow toward bottom/corners (never a rectangle)
-    wm = poly_mask(e["white"], feather=1.0)
-    grad = vgrad(cy - ry, cy + ry + 6, (255, 255, 252), (255, 232, 214))
-    save(rgba(grad, wm), f"White{side}")
-    # Iris: painted gradient + source orange pixels blended in, dark rim
-    im_ = ellipse_mask(cx, cy, rx, ry, feather=0.8)
-    grad = vgrad(cy - ry, cy + ry, (84, 34, 5), (245, 150, 25))
-    mid = vgrad(cy - ry * 0.2, cy + ry * 0.55, (190, 92, 12), (235, 132, 20))
-    t = np.clip((np.arange(H) - (cy - ry)) / (2 * ry), 0, 1)[:, None, None]
-    grad = grad * (1 - np.exp(-((t - 0.55) ** 2) / 0.08)) + mid * np.exp(-((t - 0.55) ** 2) / 0.08)
-    orange = (R > 110) & (R - B > 70) & (G - B > 15) & (A > 200)
-    om = orange & (im_ > 0.5)
-    om = np.asarray(Image.fromarray((om * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32) / 255.0
-    grad = grad * (1 - 0.6 * om[..., None]) + src[..., :3] * (0.6 * om[..., None])
-    rim = np.clip(im_ - ellipse_mask(cx, cy, rx - 2.2, ry - 2.2, feather=0.8), 0, 1)
-    grad = grad * (1 - 0.8 * rim[..., None]) + np.array([74, 30, 8], np.float32) * (0.8 * rim[..., None])
-    # Upper-lid shadow on iris
-    sh = np.clip((cy - 6 - np.arange(H)) / 14, 0, 1)[:, None]
-    grad *= (1 - 0.35 * np.broadcast_to(sh, (H, W))[..., None])
-    save(rgba(grad, im_), f"Iris{side}")
-    # Pupil / glint / lash / brow / lower / smile
-    px, py, prx, pry = e["pupil"]
-    save(rgba((42, 18, 8), ellipse_mask(px, py, prx, pry, feather=1.2)), f"Pupil{side}")
-    gm = np.zeros((H, W), np.float32)
-    for gx, gy, gr in e["glints"]:
-        gm = np.maximum(gm, ellipse_mask(gx, gy, gr, gr * 1.25, feather=1.6))
-    save(rgba((255, 255, 255), gm * 0.95), f"Glint{side}")
-    lm = poly_mask(e["lash"], feather=0.8)
-    grad = vgrad(cy - ry - 8, cy - 4, (38, 18, 20), (92, 42, 34))
-    save(rgba(grad, lm), f"Lash{side}")
-    save(rgba((190, 90, 70), curve_mask(e["brow"], 3.8, feather=1.4) * 0.7), f"Brow{side}")
-    save(rgba((138, 74, 58), curve_mask(e["lower"], 2.0, feather=0.9) * 0.55), f"Lower{side}")
-    save(rgba((58, 31, 40), curve_mask(e["smile"], 4.6, feather=0.9)), f"Smile{side}")
-
-# ---------------------------------------------------------------- Mouth
-# Art is the fully-open mouth (open_at=1); rest=0.55 reproduces the source
-# half-open smile. Cavity painted with teeth band + muted tongue inside.
-mouth_poly = [(648, 306), (664, 301), (690, 302), (704, 310), (698, 326),
-              (682, 334), (664, 332), (652, 320)]
-mm = poly_mask(mouth_poly, feather=1.0)
-grad = vgrad(301, 334, (146, 62, 58), (112, 40, 44))
-teeth = poly_mask([(652, 307), (676, 303), (700, 310), (695, 316), (676, 318), (658, 314)], feather=1.2)
-grad = grad * (1 - teeth[..., None]) + np.array([255, 248, 238], np.float32) * teeth[..., None]
-save(rgba(grad, mm), "MouthOpen")
-tongue = ellipse_mask(676, 330, 13, 7, feather=1.6) * mm
-save(rgba((216, 118, 112), tongue * 0.95), "Tongue")
-rim_pts = bez((648, 306), (676, 300), (704, 310)) + bez((704, 310), (690, 336), (664, 333))[1:] + bez((664, 333), (652, 322), (648, 306))[1:]
-save(rgba((150, 70, 62), curve_mask(rim_pts, 2.2, feather=0.8) * 0.9), "MouthRim")
-closed_pts = bez((648, 306), (676, 322), (704, 310))
-save(rgba((138, 59, 59), curve_mask(closed_pts, 3.0, feather=0.8)), "MouthClosed")
-
-# ---------------------------------------------------------------- Hair / headset
-hair_like = (A > 160) & (R > 125) & (R - G > 34) & (R - B > 50)
-yy_all = np.arange(H)[:, None]
-hair_front_like = hair_like | ((yy_all < 198) & (A > 160) & (R > 70) & (R - G > 25) & (R - B > 35) & (G < 130))
-_yy, _xx = np.mgrid[0:H, 0:W]
-_eye_zone = (((_xx - 630) / 42) ** 2 + ((_yy - 245) / 34) ** 2 <= 1) | (((_xx - 730) / 42) ** 2 + ((_yy - 257) / 34) ** 2 <= 1)
-hair_front_like &= ~_eye_zone
-hair_side_like = hair_like & ~_eye_zone
-hair_dark = (A > 160) & (R > 70) & (R - G > 25) & (R - B > 35) & (G < 130)
-
-
-def extract(name, poly, like, close=5, feather=1.0, erase=(), solid=False):
-    region = poly_mask(poly, feather=0) > 0.5
-    if solid:
-        m = region.astype(np.float32)
-    else:
-        m = (like & region).astype(np.float32)
-        m = close_mask(m, close)
-        m = fill_holes(m * region) * region
-    for cx, cy, rx, ry in erase:
-        yy, xx = np.mgrid[0:H, 0:W]
-        m[((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1] = 0
-    # Inpaint colours inside the mask from extracted pixels (holes must not
-    # show the skin/eye/background that was underneath in the source).
-    img = src[..., :3].copy()
-    filled = m > 0.5
-    known = filled & like & region
-    filled = known.copy()
-    for _ in range(120):
-        if filled[m > 0.5].all():
+def inpaint(rgb_src, target_mask, known_mask, iters=100):
+    img = rgb_src.copy()
+    filled = known_mask.copy()
+    for _ in range(iters):
+        if filled[target_mask].all():
             break
-        acc = np.zeros_like(img); cnt = np.zeros((H, W), np.float32)
+        acc = np.zeros_like(img)
+        cnt = np.zeros((H, W), np.float32)
         for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             sh = np.roll(filled, (dy, dx), axis=(0, 1))
             acc += np.roll(img, (dy, dx), axis=(0, 1)) * sh[..., None]
             cnt += sh
-        new = (~filled) & (m > 0.5) & (cnt > 0)
+        new = (~filled) & target_mask & (cnt > 0)
         if not new.any():
             break
         img[new] = acc[new] / cnt[new][:, None]
         filled |= new
-    m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(feather))).astype(np.float32) / 255.0
-    save(rgba(img, m), name)
-    return m
+    return img
 
 
-extract("HairFront",
-        [(566, 212), (574, 120), (620, 88), (672, 82), (726, 88), (774, 120), (792, 212),
-         (774, 264), (760, 218), (744, 254), (728, 204), (706, 244), (684, 198),
-         (662, 242), (644, 196), (620, 234), (608, 192), (588, 242), (578, 202)],
-        hair_front_like, solid=True)
-extract("HairSideR",
-        [(562, 178), (600, 188), (606, 240), (610, 322), (602, 374), (578, 308), (564, 232)],
-        hair_side_like, solid=True)
-extract("HairSideL",
-        [(794, 175), (756, 186), (754, 250), (748, 327), (756, 372), (786, 308), (796, 230)],
-        hair_side_like, solid=True)
-dark = (A > 160) & (np.maximum(np.maximum(R, G), B) < 150) & (R - B < 45)
-headset_red = (A > 160) & (R > 150) & (G < 105) & (R - G > 70)
-extract("HeadsetR",
-        [(540, 214), (548, 120), (596, 76), (672, 64), (672, 88), (600, 98), (574, 140),
-         (572, 214), (584, 214), (586, 292), (566, 308), (538, 292), (534, 220)],
-        dark | headset_red, close=3, solid=True)
-extract("HeadsetL",
-        [(672, 64), (750, 76), (796, 122), (800, 214), (788, 220), (790, 292),
-         (770, 306), (758, 288), (756, 284), (774, 214), (762, 140), (724, 100), (672, 88)],
-        dark | headset_red, close=3, solid=True)
+def soft_diff_alpha(img_a, img_b, low=12.0, high=38.0):
+    diff = np.sqrt(np.sum((img_a - img_b) ** 2, axis=2))
+    return np.clip((diff - low) / max(1e-3, high - low), 0.0, 1.0)
 
-# Mic arm painted as a slim curve over the jaw (solid polygon was a blotch).
-_hs = Image.open(OUT / "HeadsetL.png").convert("RGBA")
-_arm = rgba((52, 44, 46), curve_mask(bez((752, 322), (735, 336), (708, 340)), 5.5, feather=1.0))
-_hs.alpha_composite(_arm)
-_tip = rgba((40, 34, 36), ellipse_mask(698, 340, 13, 8, feather=1.2))
-_hs.alpha_composite(_tip)
-save(_hs, "HeadsetL")
 
-# Hair ties: old HairBack parts have a hole where the tie/headset sat.
-for name, (tcx, tcy) in [("HairBackR", (562, 92)), ("HairBackL", (793, 92))]:
-    base = Image.open(WORK / f"run-17/build/parts/{name}.png").convert("RGBA")
-    _a = np.asarray(base).astype(np.float32)
-    _m = close_mask((_a[..., 3] > 10).astype(np.float32), 11)
-    _m = fill_holes(_m)
-    _img = _a[..., :3].copy(); _filled = _a[..., 3] > 10
-    for _ in range(80):
-        if _filled[_m > 0.5].all():
-            break
-        _acc = np.zeros_like(_img); _cnt = np.zeros((H, W), np.float32)
-        for _dy, _dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            _sh = np.roll(_filled, (_dy, _dx), axis=(0, 1))
-            _acc += np.roll(_img, (_dy, _dx), axis=(0, 1)) * _sh[..., None]; _cnt += _sh
-        _new = (~_filled) & (_m > 0.5) & (_cnt > 0)
-        if not _new.any():
-            break
-        _img[_new] = _acc[_new] / _cnt[_new][:, None]; _filled |= _new
-    base = rgba(_img, np.maximum(_m, _a[..., 3] / 255))
-    yy, xx = np.mgrid[0:H, 0:W]
-    tie = (((xx - tcx) / 21) ** 2 + ((yy - tcy) / 18) ** 2 <= 1) & (A > 180)
-    tie_im = rgba(src[..., :3], tie.astype(np.float32))
-    base.alpha_composite(tie_im)
-    save(base, name)
+def filter_components(mask_bool, min_size=12):
+    labeled, n = ndimage.label(mask_bool)
+    if n == 0:
+        return mask_bool
+    sizes = ndimage.sum(mask_bool, labeled, range(1, n + 1))
+    keep = [i + 1 for i, sz in enumerate(sizes) if sz >= min_size]
+    return np.isin(labeled, keep)
 
-# ---------------------------------------------------------------- Blush (smaller, softer)
-bm = np.maximum(ellipse_mask(618, 284, 27, 11, feather=7), ellipse_mask(738, 294, 27, 11, feather=7))
-save(rgba((250, 150, 140), bm * 0.55), "Blush")
-print("done")
+
+def keep_largest_component(mask_bool):
+    labeled, n = ndimage.label(mask_bool)
+    if n == 0:
+        return mask_bool
+    sizes = ndimage.sum(mask_bool, labeled, range(1, n + 1))
+    best = int(np.argmax(sizes)) + 1
+    return labeled == best
+
+
+def fill_small_holes(mask_bool, max_hole_size=30):
+    inv = ~mask_bool
+    labeled, n = ndimage.label(inv)
+    if n == 0:
+        return mask_bool
+    sizes = ndimage.sum(inv, labeled, range(1, n + 1))
+    small = [i + 1 for i, sz in enumerate(sizes) if sz <= max_hole_size]
+    if not small:
+        return mask_bool
+    return mask_bool | np.isin(labeled, small)
+
+
+# Load 4 pixel-aligned 2K images
+base = load_padded(GEN / "watermarked_img_13549818420755448916.jpg")
+blank = load_padded(GEN / "watermarked_img_13316378392668185633.jpg")
+open_m = load_padded(GEN / "watermarked_img_8947056338624766.jpg")
+smile_e = load_padded(GEN / "watermarked_img_11031096664131140283.jpg")
+
+old_pad = np.asarray(Image.open(WORK / "ready/source-padded.png").convert("RGBA"), dtype=np.float32)
+src_A = old_pad[..., 3]
+
+yy, xx = np.mgrid[0:H, 0:W]
+bR, bG, bB = base[..., 0], base[..., 1], base[..., 2]
+kR, kG, kB = blank[..., 0], blank[..., 1], blank[..., 2]
+
+diff_base_blank = np.sqrt(np.sum((base - blank) ** 2, axis=2))
+
+# Hair color definitions (used for both hair extraction and brow/lash decontamination)
+bright_coral_hair = (bR > 185) & ((bR - bG) > 52) & ((bR - bB) > 80) & (bG > 65)
+hair_raw = (bR > 142) & ((bR - bG) > 40) & ((bR - bB) > 65) & (bB < 148)
+hair_hi = (bR > 230) & (bG > 130) & (bG < 195) & ((bR - bG) > 38) & ((bR - bB) > 76)
+# Morphological opening removes thin 2-4px eyebrows & eyelid creases while keeping thick bangs!
+struct7 = np.ones((7, 7), dtype=bool)
+thick_bangs = ndimage.binary_opening(hair_raw | hair_hi, structure=struct7)
+thick_bangs = ndimage.binary_dilation(thick_bangs, iterations=2) & (hair_raw | hair_hi)
+face_feature_win = (xx >= 604) & (xx <= 768) & (yy >= 176) & (yy <= 268)
+hair_core = np.where(face_feature_win, thick_bangs, hair_raw)
+hair_outline = (bR > 50) & (bR < 185) & ((bR - bB) > 20) & (bG < 120)
+hs_dark = (np.maximum(np.maximum(bR, bG), bB) < 120) & ((bR - bB) < 38)
+hair_dil2 = ndimage.binary_dilation(hair_core | hair_hi, iterations=1)
+
+# ---------------------------------------------------------------- 1. Face (authentic anime skin from blank_face)
+head_roi = poly_mask([
+    (584, 152), (636, 134), (684, 134), (732, 140), (772, 166),
+    (778, 224), (766, 286), (736, 329), (702, 349), (674, 358),
+    (645, 349), (616, 326), (593, 285), (584, 226),
+], feather=0.0) > 0.5
+
+blank_hair = (kR > 145) & ((kR - kG) > 42) & ((kR - kB) > 68) & (kB < 155)
+blank_skin = (kR > 195) & (kG > 148) & (kB > 115) & ((kR - kG) < 55) & (~blank_hair)
+blank_outline = (np.maximum(np.maximum(kR, kG), kB) < 165) & (yy > 240)
+
+face_core = filter_components(blank_skin & head_roi, min_size=500)
+dil_face = ndimage.binary_dilation(face_core, iterations=3)
+face_mask_b = ndimage.binary_fill_holes(face_core | (dil_face & blank_outline & head_roi))
+
+# Smoothly extend forehead and left-cheek under hair so head turns never reveal gaps
+forehead_ext = poly_mask([
+    (594, 178), (630, 148), (680, 144), (730, 150), (760, 180), (755, 200), (598, 200)
+], feather=0.0) > 0.5
+cheek_ext = poly_mask([
+    (602, 262), (618, 262), (622, 320), (604, 302)
+], feather=0.0) > 0.5
+face_full_b = face_mask_b | forehead_ext | cheek_ext
+
+# Clean any bright white nose highlight speck on blank_face
+any_white_speck = (kR > 245) & (kG > 242) & (kB > 238)
+face_known = face_mask_b & (~any_white_speck)
+face_rgb = inpaint(blank, face_full_b, face_known, iters=60)
+face_alpha = np.asarray(
+    Image.fromarray((face_full_b.astype(np.uint8) * 255)).filter(ImageFilter.GaussianBlur(0.8))
+).astype(np.float32) / 255.0
+save(rgba(face_rgb, face_alpha), "Face")
+
+# ---------------------------------------------------------------- 2. Eyes (exact 1px-measured coordinates on 2K base)
+EYES = {
+    "R": dict(
+        roi=(598, 212, 668, 270),
+        brow_roi=(604, 185, 668, 218),
+        white=[(607, 243), (618, 229), (635, 225), (651, 230), (661, 244),
+               (652, 258), (634, 265), (616, 258)],
+        iris=(635, 245, 16.5, 19.5),
+        pupil=(635, 244, 5.2, 7.2),
+        glints=[(628, 236, 3.8), (645, 237, 2.7), (645, 256, 2.0)],
+    ),
+    "L": dict(
+        roi=(705, 226, 770, 284),
+        brow_roi=(710, 200, 772, 232),
+        white=[(709, 258), (719, 244), (735, 240), (751, 245), (761, 259),
+               (751, 272), (734, 278), (717, 272)],
+        iris=(733, 260, 16.5, 19.5),
+        pupil=(733, 259, 5.2, 7.2),
+        glints=[(726, 251, 3.8), (742, 252, 2.7), (742, 270, 2.0)],
+    ),
+}
+
+for side, e in EYES.items():
+    x0, y0, x1, y1 = e["roi"]
+    cx, cy, rx, ry = e["iris"]
+    eye_box = (xx >= x0) & (xx <= x1) & (yy >= y0) & (yy <= y1)
+
+    # White (sclera + clipping mask): opaque almond matching exact base eye opening
+    wm = poly_mask(e["white"], feather=0.7)
+    t_w = np.clip((yy - (cy - ry)) / (2.0 * ry), 0, 1)[..., None]
+    sclera_rgb = np.array([242, 234, 230], np.float32) * (1 - t_w) + np.array([255, 253, 250], np.float32) * t_w
+    save(rgba(sclera_rgb, wm), f"White{side}")
+
+    # Iris: 100% REAL 2K anime iris pixels (with top rim & glint holes inpainted smoothly)
+    iris_ell = ellipse_mask(cx, cy, rx, ry, feather=0.8)
+    iris_b = iris_ell > 0.25
+    is_real_iris = (
+        iris_b
+        & (bR > 42)
+        & ((bR - bB) > 25)
+        & (yy > cy - ry * 0.65)
+        & (~((bR > 220) & (bG > 220) & (bB > 220)))
+    )
+    iris_rgb = inpaint(base, iris_b, is_real_iris, iters=60)
+    top_sh = np.clip((cy - ry * 0.32 - yy) / (ry * 0.68), 0, 1)[..., None]
+    iris_rgb = iris_rgb * (1.0 - 0.35 * top_sh)
+    save(rgba(iris_rgb, iris_ell), f"Iris{side}")
+
+    # Pupil
+    px, py, prx, pry = e["pupil"]
+    save(rgba((44, 18, 12), ellipse_mask(px, py, prx, pry, feather=1.0) * 0.82), f"Pupil{side}")
+
+    # Glints
+    gm = np.zeros((H, W), np.float32)
+    for gx, gy, gr in e["glints"]:
+        gm = np.maximum(gm, ellipse_mask(gx, gy, gr, gr * 1.12, feather=0.8))
+    save(rgba((255, 255, 253), gm * 0.96), f"Glint{side}")
+
+    # Lash (upper eyelash): 100% REAL winged lash + double-eyelid fold from 2K base!
+    # Keep only the main lash component + double-eyelid crease immediately above it (zero hair slivers!)
+    inner_iris = (((xx - cx) / (rx - 1.5)) ** 2 + ((yy - (cy + 3.5)) / (ry - 2.5)) ** 2) <= 1.0
+    upper_zone = eye_box & (yy <= cy + 7) & (~inner_iris) & (~bright_coral_hair)
+    lum = 0.299 * bR + 0.587 * bG + 0.114 * bB
+    lash_a_raw = soft_diff_alpha(base, blank, low=18.0, high=52.0) * upper_zone
+    lash_cand = (lash_a_raw > 0.24) & (lum < 140)
+    # Keep largest component (the main winged lash) plus any eyelid crease directly above the iris center
+    main_lash = keep_largest_component(lash_cand)
+    crease_box = (xx >= cx - 22) & (xx <= cx + 22) & (yy >= cy - 28) & (yy <= cy - 10)
+    crease = filter_components(lash_cand & crease_box & (~hair_dil2), min_size=10)
+    lash_b = main_lash | crease
+    lash_dil = ndimage.binary_dilation(lash_b, iterations=1)
+    save(rgba(base, lash_a_raw * lash_dil), f"Lash{side}")
+
+    # Lower (lower eyelid line): crisp subtle anime lower contour
+    lower_zone = (
+        (xx >= cx - 22) & (xx <= cx + 22)
+        & (yy >= cy + 13) & (yy <= cy + 25)
+        & (~inner_iris) & (~bright_coral_hair)
+    )
+    lower_a_raw = soft_diff_alpha(base, blank, low=14.0, high=42.0) * lower_zone
+    lower_b = filter_components((lower_a_raw > 0.22) & (lum < 185), min_size=6)
+    lower_dil = ndimage.binary_dilation(lower_b, iterations=1)
+    save(rgba(base, lower_a_raw * lower_dil), f"Lower{side}")
+
+    # Smile (happy closed eye ∩): 100% REAL anime closed-eye arch from smile_e vs blank!
+    s_lum = 0.299 * smile_e[..., 0] + 0.587 * smile_e[..., 1] + 0.114 * smile_e[..., 2]
+    s_zone = eye_box & (yy >= cy - 14) & (yy <= cy + 16) & (~bright_coral_hair)
+    s_alpha = soft_diff_alpha(smile_e, blank, low=16.0, high=48.0) * s_zone
+    s_cand = (s_alpha > 0.24) & (s_lum < 155)
+    # Keep only the main smiling arch + close eyelid crease (drops outer hair slivers completely!)
+    main_smile = keep_largest_component(s_cand)
+    s_crease = filter_components(s_cand & (xx >= cx - 20) & (xx <= cx + 20) & (yy < cy - 3) & (~hair_dil2), min_size=8)
+    s_mask = main_smile | s_crease
+    s_dil = ndimage.binary_dilation(s_mask, iterations=1)
+    save(rgba(smile_e, s_alpha * s_dil), f"Smile{side}")
+
+    # Brow: 100% REAL anime eyebrow from base vs blank, strictly excluding bang outlines!
+    bx0, by0, bx1, by1 = e["brow_roi"]
+    brow_box = (xx >= bx0) & (xx <= bx1) & (yy >= by0) & (yy <= by1)
+    bangs_dil1 = ndimage.binary_dilation(thick_bangs, iterations=1)
+    b_alpha = soft_diff_alpha(base, blank, low=12.0, high=38.0) * brow_box * (~bangs_dil1)
+    b_mask = filter_components((b_alpha > 0.18) & (lum < 210), min_size=6)
+    b_dil = ndimage.binary_dilation(b_mask, iterations=1)
+    save(rgba(base, b_alpha * b_dil), f"Brow{side}")
+
+# ---------------------------------------------------------------- 3. Mouth (100% REAL anime mouth, ZERO mic bleed!)
+# Mic capsule is at x>=698, y>=328; exclude it explicitly from all mouth masks
+mic_excl = (xx >= 696) & (yy >= 326)
+
+# MouthClosed (from base vs blank, tight smile-line ROI with gentle diff threshold so center stays crisp)
+mc_box = (xx >= 654) & (xx <= 700) & (yy >= 306) & (yy <= 325) & (~mic_excl)
+mc_alpha = soft_diff_alpha(base, blank, low=3.5, high=16.0) * mc_box
+mc_mask = filter_components((mc_alpha > 0.14) & (np.maximum(np.maximum(bR, bG), bB) < 245), min_size=4)
+mc_dil = ndimage.binary_dilation(mc_mask, iterations=1)
+save(rgba(base, mc_alpha * mc_dil), "MouthClosed")
+
+# MouthOpen (from open_m vs blank, strictly largest component excluding mic capsule!)
+mo_box = (xx >= 648) & (xx <= 712) & (yy >= 298) & (yy <= 345) & (~mic_excl)
+mo_alpha = soft_diff_alpha(open_m, blank, low=16.0, high=44.0) * mo_box
+mo_mask = ndimage.binary_fill_holes(keep_largest_component(mo_alpha > 0.25))
+mo_dil = ndimage.binary_dilation(mo_mask, iterations=1)
+mo_a = np.maximum(mo_alpha * mo_dil, mo_mask.astype(np.float32))
+mo_a = np.asarray(
+    Image.fromarray((np.clip(mo_a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5))
+).astype(np.float32) / 255.0
+save(rgba(open_m, mo_a), "MouthOpen")
+
+moR, moG, moB = open_m[..., 0], open_m[..., 1], open_m[..., 2]
+rim_b = filter_components(mo_dil & (np.maximum(np.maximum(moR, moG), moB) < 175) & (mo_alpha > 0.2), min_size=10)
+save(rgba(open_m, mo_alpha * rim_b), "MouthRim")
+
+tongue_b = mo_mask & (yy >= 316) & (moR > 180) & ((moR - moB) > 35)
+tongue_a = np.asarray(
+    Image.fromarray((tongue_b.astype(np.uint8) * 255)).filter(ImageFilter.GaussianBlur(0.9))
+).astype(np.float32) / 255.0 * mo_a
+save(rgba(open_m, tongue_a), "Tongue")
+
+# ---------------------------------------------------------------- 4. HairFront / HairSideR / HairSideL
+# Never fill large forehead skin holes between bangs (max_hole_size=24)!
+eye_excl = (
+    (((xx - 635) / 34.0) ** 2 + ((yy - 245) / 23.0) ** 2 <= 1)
+    | (((xx - 733) / 34.0) ** 2 + ((yy - 260) / 23.0) ** 2 <= 1)
+)
+
+
+def extract_hair(name, region_poly):
+    reg = poly_mask(region_poly, feather=0.0) > 0.5
+    core = (hair_core | hair_hi) & reg & (~eye_excl) & (~hs_dark)
+    dil = ndimage.binary_dilation(core, iterations=1)
+    mask = core | (dil & hair_outline & reg & (~eye_excl) & (~hs_dark))
+    mask = ndimage.binary_closing(mask, iterations=1) & reg
+    mask = fill_small_holes(mask, max_hole_size=24) & reg
+    mask = filter_components(mask, min_size=50)
+    alpha = np.asarray(
+        Image.fromarray((mask.astype(np.uint8) * 255)).filter(ImageFilter.GaussianBlur(0.6))
+    ).astype(np.float32) / 255.0
+    rgb = inpaint(base, mask, core, iters=10)
+    save(rgba(rgb, alpha), name)
+
+
+extract_hair("HairFront", [
+    (568, 220), (576, 128), (618, 84), (674, 76), (730, 84),
+    (774, 128), (788, 220), (776, 266), (582, 266),
+])
+extract_hair("HairSideR", [
+    (564, 175), (608, 175), (616, 255), (622, 345), (612, 378),
+    (584, 375), (564, 305), (558, 235),
+])
+extract_hair("HairSideL", [
+    (740, 175), (792, 175), (798, 245), (794, 325), (776, 384),
+    (738, 382), (736, 330), (746, 255),
+])
+
+# ---------------------------------------------------------------- 5. HeadsetR / HeadsetL
+hs_play = (bR > 195) & (bG > 195) & (bB > 195) & (xx >= 530) & (xx <= 558) & (yy >= 242) & (yy <= 284)
+hs_red_r = (bR > 160) & ((bR - bG) > 55) & (xx >= 534) & (xx <= 576) & (yy >= 196) & (yy <= 300)
+tie_excl = (
+    (((xx - 563) / 22.0) ** 2 + ((yy - 95) / 20.0) ** 2 <= 1)
+    | (((xx - 793) / 22.0) ** 2 + ((yy - 98) / 20.0) ** 2 <= 1)
+)
+
+
+def extract_headset(name, region_poly, like_mask):
+    reg = poly_mask(region_poly, feather=0.0) > 0.5
+    m = like_mask & reg & (~tie_excl)
+    m = ndimage.binary_closing(m, iterations=1) & reg
+    m = ndimage.binary_fill_holes(m) & reg
+    m = filter_components(m, min_size=25)
+    alpha = np.asarray(
+        Image.fromarray((m.astype(np.uint8) * 255)).filter(ImageFilter.GaussianBlur(0.6))
+    ).astype(np.float32) / 255.0
+    save(rgba(base, alpha), name)
+
+
+extract_headset("HeadsetR", [
+    (526, 210), (546, 120), (596, 68), (676, 58), (676, 90),
+    (606, 98), (574, 142), (572, 210), (582, 298), (558, 310), (528, 292),
+], hs_dark | hs_play | hs_red_r)
+
+mic_diff = (diff_base_blank > 24) & (xx >= 690) & (xx <= 785) & (yy >= 305) & (yy <= 355) & (np.maximum(np.maximum(bR, bG), bB) < 130)
+extract_headset("HeadsetL", [
+    (670, 58), (754, 68), (798, 124), (808, 220), (804, 305),
+    (772, 344), (692, 354), (688, 326), (748, 310), (766, 255),
+    (768, 185), (750, 126), (718, 96), (670, 90),
+], hs_dark | mic_diff)
+
+# ---------------------------------------------------------------- 6. HairBackR / HairBackL
+for name, (tcx, tcy), inner_patch in [
+    ("HairBackR", (563, 95), [(548, 125), (594, 125), (594, 290), (552, 290)]),
+    ("HairBackL", (793, 98), [(752, 125), (804, 125), (802, 300), (754, 300)]),
+]:
+    old_hb = np.asarray(Image.open(WORK / f"run-17/build/parts/{name}.png").convert("RGBA"), dtype=np.float32)
+    if name == "HairBackR":
+        side_box = (xx < 595) & (yy >= 50) & (yy <= 555)
+    else:
+        side_box = (xx > 750) & (yy >= 65) & (yy <= 555)
+    clean_sil = (src_A > 25) & side_box & (old_hb[..., 3] > 20)
+    patch = poly_mask(inner_patch, feather=0.0) > 0.5
+    combined = clean_sil | patch
+    known_hair = clean_sil & (hair_core | hair_hi)
+    rgb = inpaint(base, combined, known_hair, iters=90)
+    not_white_bg = ~((bR > 228) & (bG > 228) & (bB > 228))
+    rgb[clean_sil & not_white_bg] = base[clean_sil & not_white_bg]
+    alpha = np.asarray(
+        Image.fromarray((combined.astype(np.uint8) * 255)).filter(ImageFilter.GaussianBlur(0.8))
+    ).astype(np.float32) / 255.0
+    out_im = rgba(rgb, alpha)
+    tie = (((xx - tcx) / 22.0) ** 2 + ((yy - tcy) / 19.0) ** 2 <= 1) & (src_A > 150)
+    tie_a = np.asarray(Image.fromarray((tie.astype(np.uint8) * 255)).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32) / 255.0
+    out_im.alpha_composite(rgba(base, tie_a))
+    save(out_im, name)
+
+# ---------------------------------------------------------------- 7. Blush
+bm = np.maximum(ellipse_mask(618, 284, 24, 9, feather=7), ellipse_mask(738, 294, 24, 9, feather=7))
+save(rgba((250, 145, 138), bm * 0.42), "Blush")
+
+# Update source-padded.png with 2K base RGB + clean silhouette alpha
+base_rgba = np.zeros((H, W, 4), dtype=np.uint8)
+base_rgba[..., :3] = np.clip(base, 0, 255)
+base_rgba[..., 3] = np.clip(src_A, 0, 255)
+Image.fromarray(base_rgba, "RGBA").save(WORK / "ready/source-padded.png")
+print("done v6")

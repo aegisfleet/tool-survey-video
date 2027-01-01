@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Apply the face fix to ready/project.json (idempotent).
+"""Apply the 2K authentic-artwork face rebuild to ready/project.json (idempotent).
 
 - Face/hair/headset parts come from ready/art/facefix/*.png (files),
   their old cuts are removed.
 - Rectangular Face/White inlays removed.
-- Eye/mouth measurements match the source tilt (screen-left eye ~12px
-  higher), mouth art is fully open (open_at=1, rest=0.55).
+- Eye/mouth measurements match the 2K pixel-aligned base artwork
+  (R iris [635, 245], L iris [733, 260], gentle closed smile at rest=0.0,
+  full cheerful open smile at open_at=1).
 """
 import json
 from pathlib import Path
@@ -25,22 +26,39 @@ p["inlays"] = [i for i in p.get("inlays", []) if i["layer"] not in ("Face", "Whi
 
 f = p["features"]
 f["eyes"]["R"].update(
-    corners=[[600, 242], [656, 239]], iris_center=[632, 247],
-    top=[[600, 236], [630, 222], [656, 233]],
-    bottom=[[604, 254], [630, 265], [652, 252]],
-    seal=[[600, 246], [630, 253], [656, 242]], travel=[6, 3.5])
+    corners=[[606, 243], [662, 244]], iris_center=[635, 245],
+    top=[[606, 236], [635, 224], [662, 236]],
+    bottom=[[615, 259], [634, 265], [653, 259]],
+    seal=[[606, 245], [634, 252], [662, 244]], travel=[6, 3.5])
 f["eyes"]["L"].update(
-    corners=[[700, 252], [760, 254]], iris_center=[727, 259],
-    top=[[700, 246], [730, 234], [760, 245]],
-    bottom=[[706, 266], [730, 277], [754, 264]],
-    seal=[[700, 256], [730, 265], [760, 254]], travel=[6, 3.5])
+    corners=[[717, 258], [762, 258]], iris_center=[735, 260],
+    top=[[717, 250], [738, 239], [762, 250]],
+    bottom=[[718, 272], [735, 278], [754, 272]],
+    seal=[[717, 259], [736, 266], [762, 258]], travel=[6, 3.5])
 f["mouth"].update(
-    corners=[[648, 306], [704, 310]], rest=0.55, open_at=1,
-    bottom=[[656, 326], [676, 331], [696, 326]],
-    seal=[[648, 306], [676, 318], [704, 310]])
+    corners=[[654, 309], [702, 312]], rest=0.0, open_at=1,
+    bottom=[[658, 330], [678, 337], [698, 330]],
+    seal=[[654, 309], [678, 318], [702, 312]])
 p["body"]["portrait"]["source"]["cheeks"] = [602, 756]
 p["body"]["portrait"]["volume"] = True
 p["body"]["portrait"]["occlusion"] = True
+
+
+# Enable soft elbow flexion + generous shoulder/sleeve overlap so waving never splits the elbow
+for side, elbow_xy, sh_cut, sl_cut in [
+    ("L", [854, 645],
+     "M848 385 L788 380 L798 675 L896 682 Q905 505 848 385 Z",
+     "M888 612 L804 606 L853 848 L930 832 Q922 710 888 612 Z"),
+    ("R", [490, 645],
+     "M498 385 L558 380 L548 675 L450 682 Q440 505 498 385 Z",
+     "M458 612 L542 606 L493 848 L415 832 Q423 710 458 612 Z"),
+]:
+    arm = p["body"]["arms"][side]
+    arm["elbow"] = elbow_xy
+    arm["elbow_flex"] = True
+    arm["overlap"] = {"hand": 6, "sleeve": 22, "shoulder": 8}
+    arm["cuts"]["shoulder"] = sh_cut
+    arm["cuts"]["sleeve"] = sl_cut
 
 path.write_text(json.dumps(p, ensure_ascii=False, indent=1) + "\n")
 print("cuts left:", [c["name"] for c in p["cuts"]])

@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 WORK = Path(__file__).resolve().parent
-SCRIPTS = Path.home() / "workspace/image-to-live2d/skills/image-to-live2d/scripts"
+SCRIPTS = Path("/tmp/image-to-live2d/skills/image-to-live2d/scripts") if Path("/tmp/image-to-live2d/skills/image-to-live2d/scripts").exists() else Path.home() / "workspace/image-to-live2d/skills/image-to-live2d/scripts"
 sys.path.insert(0, str(SCRIPTS))
 from rigpack import binary  # noqa: E402
 from make_motion import make_motion  # noqa: E402
@@ -227,7 +227,7 @@ EXPRESSIONS = {
                "ParamAngleY": 0, "ParamArmL": 0, "ParamArmR": 0},
     "explain": {"ParamEyeStyle": 0, "ParamMouthForm": 1, "ParamMouthOpenY": 0.35,
                 "ParamArmR": 0.85, "ParamArmL": 0},
-    "playful": {"ParamEyeStyle": 1, "ParamMouthOpenY": 0.8, "ParamArmL": 0.9,
+    "playful": {"ParamEyeStyle": 1, "ParamMouthForm": 1, "ParamMouthOpenY": 0.8, "ParamArmL": 0.9,
                 "ParamArmR": 0.9, "ParamAngleZ": 4},
     "caution": {"ParamEyeStyle": 2, "ParamMouthForm": -1, "ParamMouthOpenY": 0,
                 "ParamAngleY": -8, "ParamArmL": 0, "ParamArmR": 0},
