@@ -49,7 +49,7 @@
             "Id": "ParamAngleX"
           },
           "Type": "X",
-          "Weight": 55,
+          "Weight": 17.460275171015525,
           "Reflect": false
         },
         {
@@ -158,7 +158,7 @@
             "Id": "ParamAngleX"
           },
           "Type": "X",
-          "Weight": 55,
+          "Weight": 27.963463254475357,
           "Reflect": false
         },
         {
@@ -267,7 +267,7 @@
             "Id": "ParamAngleX"
           },
           "Type": "X",
-          "Weight": 55,
+          "Weight": 51.4699635680763,
           "Reflect": false
         },
         {
@@ -376,7 +376,7 @@
             "Id": "ParamAngleX"
           },
           "Type": "X",
-          "Weight": 55,
+          "Weight": 52.53711713141668,
           "Reflect": false
         },
         {
@@ -485,7 +485,7 @@
             "Id": "ParamAngleX"
           },
           "Type": "X",
-          "Weight": 55,
+          "Weight": 54.78256615259121,
           "Reflect": false
         },
         {
