@@ -11,7 +11,7 @@ Character models are tracked in this repository, expanded (not ZIP):
 
 Each model directory holds `<Name>.moc3`, `<Name>.model3.json`,
 `<Name>.cdi3.json`, `<Name>.physics3.json`, `atlas0.png`, `expressions/`
-and `motions/`. Meguru has 12 expressions / 24 motions; Trebo (simple rig,
+and `motions/`. Meguru has 12 expressions / 30 motions; Trebo (simple rig,
 visor-face robot) has 4 expressions (`normal`/`explain`/`playful`/`caution`)
 / 7 motions (`idle_s`, `idle_l`, `wave`, `nod`, `shake_head`, `head_tilt`,
 `excited`).
@@ -37,9 +37,11 @@ node scripts/setup-live2d-sdk.mjs \
 
 This copies the Cubism SDK into `public/live2d/sdk/` and generates
 `public/live2d/manifest.json` pointing to all four repository-tracked
-models (`lead`, `junior`, `meguru`, `trebo`). `Live2DAvatar` currently
-renders `lead`/`junior`; the `meguru`/`trebo` entries are additive and do
-not change existing rendering.
+models (`lead`, `junior`, `meguru`, `trebo`). `Live2DAvatar` renders all
+four: `lead`/`junior` for the tool deep-dives and `meguru`/`trebo` for the
+trending daily series (see `docs/trending-daily.md` for the daily setup,
+including how to bundle `framework.js` from the Framework sources, which
+the official SDK ZIP does not ship prebuilt).
 
 To replace a model from a new ZIP export, pass `--shiraishi <zip>`,
 `--takahashi <zip>`, `--meguru <zip>` and/or `--trebo <zip>`. Note the
