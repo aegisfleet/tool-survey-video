@@ -41,6 +41,7 @@ import {
   OpenerHookSlide,
 } from './components/OpenerHookSlide';
 import {AnimatedRemoteDesktopDemo} from './components/RemoteDesktopDemo';
+import {SecurityRadar3D} from './components/SecurityRadar3D';
 import {SlideChrome} from './components/SlideChrome';
 import {VideoShowcaseCard} from './components/VideoShowcaseCard';
 import {
@@ -1130,6 +1131,12 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
         ) : activeLine?.focus === 'arch3d' && features.architectureStack3D ? (
           <ArchitectureStack3D
             spec={features.architectureStack3D}
+            activeLineIndex={activeIndex}
+            startFrame={0}
+          />
+        ) : activeLine?.focus === 'radar3d' && features.securityRadar3D ? (
+          <SecurityRadar3D
+            spec={features.securityRadar3D}
             activeLineIndex={activeIndex}
             startFrame={0}
           />

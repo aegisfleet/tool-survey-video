@@ -79,6 +79,7 @@ export type SlideFocusTarget =
   | 'mesh3d'
   | 'audio3d'
   | 'arch3d'
+  | 'radar3d'
   | 'compare3d'
   | 'uispotlight'
   | 'videoshowcase';
@@ -433,6 +434,24 @@ export type ComparisonStage3DSpec = {
   axisByLine?: number[];
 };
 
+export type SecurityRadar3DTone = 'critical' | 'warn' | 'info' | 'safe';
+
+export type SecurityRadar3DNode = {
+  label: string;
+  detail?: string;
+  status?: string;
+  tone?: SecurityRadar3DTone;
+};
+
+export type SecurityRadar3DSpec = {
+  title: string;
+  badge?: string;
+  statusLabel?: string;
+  notice?: string;
+  nodes: SecurityRadar3DNode[];
+  lineNodeMap?: number[];
+};
+
 export type ArchitectureStack3DSpec = {
   title: string;
   footerNote?: string;
@@ -681,6 +700,7 @@ export type ToolVideoProps = {
       audioWave3D?: AudioWave3DSpec;
       /** Interactive Three.js/WebGL frosted-glass 3D layered architecture stack */
       architectureStack3D?: ArchitectureStack3DSpec;
+      securityRadar3D?: SecurityRadar3DSpec;
       comparisonStage3D?: ComparisonStage3DSpec;
       uiSpotlight?: UiSpotlightSpec;
       videoShowcase?: VideoShowcaseSpec;

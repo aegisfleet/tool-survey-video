@@ -33,6 +33,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'mesh3d',
   'audio3d',
   'arch3d',
+  'radar3d',
   'compare3d',
   'uispotlight',
   'videoshowcase',
@@ -47,6 +48,7 @@ export const VALID_THEME_PRESETS = new Set([
   'creative-violet',
   'astryx-indigo',
   'rust-orange',
+  'sec-crimson',
 ]);
 
 // UI UX Pro Max-inspired WCAG 2.1 AA contrast audit for built-in theme presets

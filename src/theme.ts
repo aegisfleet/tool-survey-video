@@ -51,9 +51,10 @@ export type ThemePreset =
   | 'code-emerald'
   | 'creative-violet'
   | 'astryx-indigo'
-  | 'rust-orange';
+  | 'rust-orange'
+  | 'sec-crimson';
 
-export type ThemeBgPattern = 'studio' | 'blueprint' | 'dots' | 'grid' | 'glow';
+export type ThemeBgPattern = 'studio' | 'blueprint' | 'dots' | 'grid' | 'glow' | 'radar';
 
 export type ThemeAccentPalette = {
   accent: string;
@@ -169,6 +170,21 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     bgPattern: 'blueprint',
     defaultBgm: 'media/bgm-rust-craft.mp3',
   },
+  'sec-crimson': {
+    accent: '#F43F5E',
+    accentSoft: 'rgba(244, 63, 94, 0.16)',
+    accentBorder: 'rgba(244, 63, 94, 0.68)',
+    accentText: '#FDA4AF',
+    accentGradient: 'linear-gradient(180deg, #FECDD3 0%, #F43F5E 55%, #BE123C 100%)',
+    bgTint: '#0B0F1A',
+    chromeBg: 'transparent',
+    surfaceCard: '#141B2D',
+    surfaceElevated: '#1D263E',
+    focusRing: 'rgba(244, 63, 94, 0.40)',
+    glow: 'rgba(244, 63, 94, 0.28)',
+    bgPattern: 'radar',
+    defaultBgm: 'media/bgm-cyber-shield.mp3',
+  },
 };
 
 export const VALID_THEME_PRESETS = Object.keys(THEME_PRESETS) as ThemePreset[];
@@ -199,6 +215,11 @@ export const buildPatternOverlayStyle = (
     case 'glow':
       return {
         backgroundImage: `radial-gradient(circle at 18% 72%, ${accent}1a 0%, transparent 42%), radial-gradient(circle at 82% 24%, rgba(244, 114, 182, 0.10) 0%, transparent 40%)`,
+      };
+    case 'radar':
+      return {
+        backgroundImage: `repeating-radial-gradient(circle at 50% 48%, ${accent}1c 0px, ${accent}1c 1px, transparent 1px, transparent 88px), linear-gradient(${accent}12 1px, transparent 1px), linear-gradient(90deg, ${accent}12 1px, transparent 1px)`,
+        backgroundSize: '100% 100%, 64px 64px, 64px 64px',
       };
     default:
       return {
