@@ -385,7 +385,9 @@ const IntroSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFram
       <OmniClipLayer
         videoSrc={intro.omniVideo}
         videoDurationSec={intro.omniVideoDurationSec}
-        accent={THEME.accent}
+        accent={resolveThemeAccent(props.meta.themePreset).accent}
+        bgTint={resolveThemeAccent(props.meta.themePreset).bgTint}
+        bgPattern={resolveThemeAccent(props.meta.themePreset).bgPattern}
         dimOpacity={0.62}
       />
       <SceneBox cameraScale={cameraScale}>
@@ -469,7 +471,9 @@ const HookSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFrame
       <OmniClipLayer
         videoSrc={scenes.hook.omniVideo}
         videoDurationSec={scenes.hook.omniVideoDurationSec}
-        accent={THEME.accent}
+        accent={resolveThemeAccent(props.meta.themePreset).accent}
+        bgTint={resolveThemeAccent(props.meta.themePreset).bgTint}
+        bgPattern={resolveThemeAccent(props.meta.themePreset).bgPattern}
         dimOpacity={0.58}
       />
       <SceneBox cameraScale={cameraScale}>
@@ -829,7 +833,12 @@ const ProblemSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer accent={showSolution ? THEME.emerald : THEME.rose} dimOpacity={0.76} />
+      <OmniClipLayer
+        accent={showSolution ? THEME.emerald : THEME.rose}
+        bgTint={resolveThemeAccent(props.meta.themePreset).bgTint}
+        bgPattern={resolveThemeAccent(props.meta.themePreset).bgPattern}
+        dimOpacity={0.76}
+      />
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
@@ -1085,7 +1094,12 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer accent={THEME.accent} dimOpacity={0.78} />
+      <OmniClipLayer
+        accent={palette.accent}
+        bgTint={palette.bgTint}
+        bgPattern={palette.bgPattern}
+        dimOpacity={0.78}
+      />
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
@@ -1578,7 +1592,12 @@ const QuickstartSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer accent={THEME.accent} dimOpacity={0.78} />
+      <OmniClipLayer
+        accent={resolveThemeAccent(props.meta.themePreset).accent}
+        bgTint={resolveThemeAccent(props.meta.themePreset).bgTint}
+        bgPattern={resolveThemeAccent(props.meta.themePreset).bgPattern}
+        dimOpacity={0.78}
+      />
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
@@ -2064,7 +2083,12 @@ const EvaluationSlide: React.FC<SlideProps> = ({props, narrationOffset, narratio
 
   return (
     <AbsoluteFill>
-      <OmniClipLayer accent={focusCons ? THEME.rose : THEME.emerald} dimOpacity={0.78} />
+      <OmniClipLayer
+        accent={focusCons ? THEME.rose : THEME.emerald}
+        bgTint={resolveThemeAccent(props.meta.themePreset).bgTint}
+        bgPattern={resolveThemeAccent(props.meta.themePreset).bgPattern}
+        dimOpacity={0.78}
+      />
       <SceneBox cameraScale={cameraScale}>
         <div
           style={{
@@ -2364,7 +2388,9 @@ const ClosingSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationFr
       <OmniClipLayer
         videoSrc={closing.omniVideo}
         videoDurationSec={closing.omniVideoDurationSec}
-        accent={THEME.accent}
+        accent={resolveThemeAccent(props.meta.themePreset).accent}
+        bgTint={resolveThemeAccent(props.meta.themePreset).bgTint}
+        bgPattern={resolveThemeAccent(props.meta.themePreset).bgPattern}
         dimOpacity={0.62}
       />
       <SparkleOverlay />
@@ -2498,6 +2524,7 @@ const OverviewChapterShell: React.FC<{
 };
 
 export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
+  const palette = resolveThemeAccent(props.meta.themePreset);
   useLoadFonts();
   const frame = useCurrentFrame();
   const dialogues = [
@@ -2666,13 +2693,14 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
                 narrationOffset={ch.narrationOffset}
                 narrationFrames={ch.narrationFrames}
                 hideAvatars={ch.id === 'intro'}
+                themePreset={props.meta.themePreset}
               />
             </OverviewChapterShell>
             {mainIdx > 0 ? (
               <ChapterTransition3D
                 width={1920}
                 height={1080}
-                accentHex={THEME.accent}
+                accentHex={palette.accent}
                 secondaryHex="#38BDF8"
                 durationFrames={18}
               />

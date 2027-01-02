@@ -8,14 +8,23 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {THEME} from '../theme';
+import {buildPatternOverlayStyle, THEME, type ThemeBgPattern} from '../theme';
 
 export const OmniClipLayer: React.FC<{
   videoSrc?: string;
   videoDurationSec?: number;
   accent?: string;
+  bgTint?: string;
+  bgPattern?: ThemeBgPattern;
   dimOpacity?: number;
-}> = ({videoSrc, videoDurationSec = 10, accent = THEME.accent, dimOpacity = 0.68}) => {
+}> = ({
+  videoSrc,
+  videoDurationSec = 10,
+  accent = THEME.accent,
+  bgTint = THEME.bgDark,
+  bgPattern = 'studio',
+  dimOpacity = 0.68,
+}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const loopDurationInFrames = Math.max(
@@ -24,9 +33,10 @@ export const OmniClipLayer: React.FC<{
   );
   const shiftX = interpolate(frame % 360, [0, 180, 360], [-18, 18, -18]);
   const shiftY = interpolate(frame % 300, [0, 150, 300], [-12, 12, -12]);
+  const patternStyle = buildPatternOverlayStyle(bgPattern, accent);
 
   return (
-    <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden'}}>
+    <AbsoluteFill style={{backgroundColor: bgTint, overflow: 'hidden'}}>
       {videoSrc ? (
         <>
           <Loop durationInFrames={loopDurationInFrames}>
@@ -51,21 +61,20 @@ export const OmniClipLayer: React.FC<{
         </>
       ) : (
         <>
-          {/* Dark Broadcast Studio Spotlight Backdrop (replaces flat SaaS gray + wireframe grid) */}
+          {/* Dark Broadcast Studio Spotlight Backdrop tinted by category themePreset */}
           <div
             style={{
               position: 'absolute',
               inset: -60,
-              background: `radial-gradient(ellipse at ${24 + shiftX * 0.18}% ${14 + shiftY * 0.14}%, ${accent}20 0%, transparent 48%), radial-gradient(ellipse at ${80 - shiftX * 0.15}% ${84 - shiftY * 0.12}%, rgba(56, 189, 248, 0.14) 0%, transparent 46%), linear-gradient(180deg, #131D30 0%, ${THEME.bgDark} 58%, ${THEME.bgDeep} 100%)`,
+              background: `radial-gradient(ellipse at ${24 + shiftX * 0.18}% ${14 + shiftY * 0.14}%, ${accent}24 0%, transparent 48%), radial-gradient(ellipse at ${80 - shiftX * 0.15}% ${84 - shiftY * 0.12}%, rgba(56, 189, 248, 0.12) 0%, transparent 46%), linear-gradient(180deg, ${bgTint} 0%, ${bgTint} 58%, ${THEME.bgDeep} 100%)`,
             }}
           />
-          {/* Subtle broadcast studio diagonal sheen */}
+          {/* Subtle category-matched texture overlay */}
           <div
             style={{
               position: 'absolute',
               inset: 0,
-              backgroundImage:
-                'repeating-linear-gradient(135deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 2px, transparent 2px, transparent 22px)',
+              ...patternStyle,
             }}
           />
           {/* Soft studio vignette to keep focus on center content & characters */}

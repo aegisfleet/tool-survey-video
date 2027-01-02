@@ -46,6 +46,7 @@ export const VALID_THEME_PRESETS = new Set([
   'code-emerald',
   'creative-violet',
   'astryx-indigo',
+  'rust-orange',
 ]);
 
 // UI UX Pro Max-inspired WCAG 2.1 AA contrast audit for built-in theme presets
@@ -55,6 +56,7 @@ const THEME_CONTRAST_PALETTES = {
   'code-emerald': {bg: '#0A191E', card: '#12252A', elevated: '#18343B', accentText: '#6EE7B7'},
   'creative-violet': {bg: '#140E24', card: '#1D1533', elevated: '#281E47', accentText: '#D8B4FE'},
   'astryx-indigo': {bg: '#0B1328', card: '#141E38', elevated: '#1C2B4F', accentText: '#93C5FD'},
+  'rust-orange': {bg: '#16110D', card: '#221A14', elevated: '#2E2219', accentText: '#FDBA74'},
 };
 
 function hexToRelLuminance(hex) {

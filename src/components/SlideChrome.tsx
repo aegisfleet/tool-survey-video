@@ -63,14 +63,14 @@ export const SlideChrome: React.FC<{
             display: 'inline-flex',
             alignItems: 'stretch',
             transform: 'skewX(-12deg)',
-            border: '2px solid #FFD60A',
+            border: `2px solid ${palette.accent}`,
             boxShadow: '6px 6px 0 rgba(0, 0, 0, 0.65), 0 10px 26px rgba(0, 0, 0, 0.55)',
             background: '#0A101E',
           }}
         >
           <div
             style={{
-              background: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 55%, #D97706 100%)',
+              background: palette.accentGradient,
               color: '#080C16',
               fontFamily: THEME.fontFamily,
               fontWeight: 900,
@@ -123,11 +123,11 @@ export const SlideChrome: React.FC<{
                     width: isCurrent ? 34 : 18,
                     height: 5,
                     background: isCurrent
-                      ? '#FFD60A'
+                      ? palette.accent
                       : isDone
-                        ? 'rgba(255, 214, 10, 0.45)'
+                        ? palette.accentBorder
                         : 'rgba(255, 255, 255, 0.16)',
-                    boxShadow: isCurrent ? '0 0 10px rgba(255, 214, 10, 0.7)' : 'none',
+                    boxShadow: isCurrent ? `0 0 10px ${palette.accent}` : 'none',
                   }}
                 />
               );
