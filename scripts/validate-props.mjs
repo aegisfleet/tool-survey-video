@@ -34,6 +34,7 @@ export const VALID_FOCUS_TARGETS = new Set([
   'audio3d',
   'arch3d',
   'radar3d',
+  'cloth3d',
   'compare3d',
   'uispotlight',
   'videoshowcase',

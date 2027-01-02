@@ -17,6 +17,7 @@ import {Bgm, type BgmSectionGain} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
 import {ComparisonStage3D} from './components/ComparisonStage3D';
 import {CutIn3DBurst} from './components/CutIn3DBurst';
+import {DeformableCloth3DStage} from './components/DeformableCloth3DStage';
 import {CheckIcon, CrossIcon, PlayIcon} from './components/Icons';
 import {Live2DAvatar} from './components/Live2DAvatar';
 import {MeshPipeline3DViewport} from './components/MeshPipeline3DViewport';
@@ -1885,6 +1886,13 @@ const ShortsFeaturesSlide: React.FC<{
           startFrame={0}
           compact
         />
+      ) : features.deformableCloth3D && focus === 'cloth3d' ? (
+        <DeformableCloth3DStage
+          spec={features.deformableCloth3D}
+          activeLineIndex={sourceLineIndex}
+          startFrame={0}
+          compact
+        />
       ) : features.audioWave3D && focus === 'audio3d' ? (
         <AudioWave3DStage
           spec={features.audioWave3D}
@@ -1941,6 +1949,7 @@ const ShortsFeaturesSlide: React.FC<{
       {!(features.comparisonStage3D && focus === 'compare3d') &&
         !(features.architectureStack3D && focus === 'arch3d') &&
         !(features.securityRadar3D && focus === 'radar3d') &&
+        !(features.deformableCloth3D && focus === 'cloth3d') &&
         !(features.audioWave3D && focus === 'audio3d') &&
         !(features.meshPipeline3D && focus === 'mesh3d') &&
         !(features.remoteDesktopDemo && focus === 'remotedesktop') &&

@@ -86,4 +86,6 @@ Colab の既定環境では `/usr/share/glvnd/egl_vendor.d/` に `50_mesa.json` 
 | `AudioWave3DStage` | 音声・推論ツール向け：台詞同期 4 段階 3D 音響ステージ＋ライブ文字起こし HUD（`transcriptDemo`、16:9・9:16） | ✅ 利用可能 | `src/components/AudioWave3DStage.tsx` |
 | `ArchitectureStack3D` | フロストガラス立体階層＋光ファイバーデータフロー＋台詞同期 HUD（`focus: "arch3d"`, 16:9・9:16） | ✅ 利用可能 | `src/components/ArchitectureStack3D.tsx` |
 | `ComparisonStage3D` | 他ツール比較・実測軸の立体ピラー＋台詞同期 HUD（`focus: "compare3d"`, 16:9・9:16） | ✅ 利用可能 | `src/components/ComparisonStage3D.tsx` |
+| `SecurityRadar3D` | セキュリティ・診断ツール向け：3D レーダースキャン＋リスクノード HUD（`focus: "radar3d"`, 16:9・9:16） | ✅ 利用可能 | `src/components/SecurityRadar3D.tsx` |
+| `DeformableCloth3DStage` | 物理・CG・ロボティクス向け：3D 布メッシュ変形＋球体衝突・貫通ゼロガードリング＋4 段階ソルバー HUD（`focus: "cloth3d"`, 16:9・9:16） | ✅ 利用可能 | `src/components/DeformableCloth3DStage.tsx` |
 | `3D Device / UI Showcase` | 端末・ターミナル・実画面の 3D カメラワーク演出 | ⏳ 予定 | — |
