@@ -80,6 +80,7 @@ export type SlideFocusTarget =
   | 'audio3d'
   | 'arch3d'
   | 'radar3d'
+  | 'cloth3d'
   | 'compare3d'
   | 'uispotlight'
   | 'videoshowcase';
@@ -434,6 +435,21 @@ export type ComparisonStage3DSpec = {
   axisByLine?: number[];
 };
 
+export type DeformableCloth3DStageItem = {
+  label: string;
+  sublabel: string;
+  metric?: string;
+  callout?: string;
+};
+
+export type DeformableCloth3DSpec = {
+  title: string;
+  badge?: string;
+  statusLabel?: string;
+  stages: DeformableCloth3DStageItem[];
+  lineStageMap?: number[];
+};
+
 export type SecurityRadar3DTone = 'critical' | 'warn' | 'info' | 'safe';
 
 export type SecurityRadar3DNode = {
@@ -701,6 +717,7 @@ export type ToolVideoProps = {
       /** Interactive Three.js/WebGL frosted-glass 3D layered architecture stack */
       architectureStack3D?: ArchitectureStack3DSpec;
       securityRadar3D?: SecurityRadar3DSpec;
+      deformableCloth3D?: DeformableCloth3DSpec;
       comparisonStage3D?: ComparisonStage3DSpec;
       uiSpotlight?: UiSpotlightSpec;
       videoShowcase?: VideoShowcaseSpec;

@@ -16,6 +16,7 @@ import {Bgm, type BgmSectionGain} from './components/Bgm';
 import {ChapterTransition3D} from './components/ChapterTransition3D';
 import {CharacterStage} from './components/CharacterStage';
 import {ComparisonStage3D} from './components/ComparisonStage3D';
+import {DeformableCloth3DStage} from './components/DeformableCloth3DStage';
 import {DialogueCueLayer} from './components/DialogueCueLayer';
 import {EndingOutroSlide} from './components/EndingOutroSlide';
 import {CheckIcon, CrossIcon} from './components/Icons';
@@ -1137,6 +1138,12 @@ const FeaturesSlide: React.FC<SlideProps> = ({props, narrationOffset, narrationF
         ) : activeLine?.focus === 'radar3d' && features.securityRadar3D ? (
           <SecurityRadar3D
             spec={features.securityRadar3D}
+            activeLineIndex={activeIndex}
+            startFrame={0}
+          />
+        ) : activeLine?.focus === 'cloth3d' && features.deformableCloth3D ? (
+          <DeformableCloth3DStage
+            spec={features.deformableCloth3D}
             activeLineIndex={activeIndex}
             startFrame={0}
           />
