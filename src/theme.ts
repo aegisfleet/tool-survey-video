@@ -176,7 +176,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     focusRing: 'rgba(249, 115, 22, 0.38)',
     glow: 'rgba(249, 115, 22, 0.26)',
     bgPattern: 'blueprint',
-    defaultBgm: 'media/bgm-rust-craft.mp3',
+    defaultBgm: 'media/bgm-tech-horizon.mp3',
   },
   'sec-crimson': {
     accent: '#E11D48',
@@ -192,7 +192,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     focusRing: 'rgba(244, 63, 94, 0.40)',
     glow: 'rgba(244, 63, 94, 0.28)',
     bgPattern: 'radar',
-    defaultBgm: 'media/bgm-cyber-shield.mp3',
+    defaultBgm: 'media/bgm-cyber-tech.mp3',
   },
 };
 
