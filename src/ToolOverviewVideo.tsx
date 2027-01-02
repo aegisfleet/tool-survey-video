@@ -2639,13 +2639,14 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
 
   return (
     <AbsoluteFill style={{fontFamily: THEME.fontFamily, backgroundColor: THEME.bgDark}}>
-      {chapters.map((ch) => {
+      {chapters.map((ch, chIdx) => {
         if (ch.id === 'opener') {
           return (
             <Sequence
               key={ch.id}
               from={ch.from}
               durationInFrames={ch.durationInFrames + OVERVIEW_WIPE_FRAMES}
+              style={{isolation: 'isolate', zIndex: chIdx + 1}}
             >
               <OpenerHookSlide props={props} durationInFrames={ch.durationInFrames} />
             </Sequence>
@@ -2653,7 +2654,12 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
         }
         if (ch.id === 'ending') {
           return (
-            <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+            <Sequence
+              key={ch.id}
+              from={ch.from}
+              durationInFrames={ch.durationInFrames}
+              style={{isolation: 'isolate', zIndex: chIdx + 1}}
+            >
               <DiagonalShapeTransition enabled durationFrames={OVERVIEW_WIPE_FRAMES}>
                 <EndingOutroSlide props={props} />
               </DiagonalShapeTransition>
@@ -2673,6 +2679,7 @@ export const ToolOverviewVideo: React.FC<ToolVideoProps> = (props) => {
             durationInFrames={
               isLastChapter ? ch.durationInFrames : ch.durationInFrames + OVERVIEW_WIPE_FRAMES
             }
+            style={{isolation: 'isolate', zIndex: chIdx + 1}}
           >
             <OverviewChapterShell
               enableSlideIn={false}

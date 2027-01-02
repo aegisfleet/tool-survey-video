@@ -61,6 +61,8 @@ export type ThemeAccentPalette = {
   accentSoft: string;
   accentBorder: string;
   accentText: string;
+  /** Contrast-safe foreground text color rendered on top of solid accent / accentGradient fills */
+  accentOnSolid: string;
   /** Metallic/broadcast gradient for skewed chapter numbers and speaker badges */
   accentGradient: string;
   bgTint: string;
@@ -85,6 +87,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     accentSoft: THEME.accentSoft,
     accentBorder: THEME.accentBorder,
     accentText: THEME.accentText,
+    accentOnSolid: '#080C16',
     accentGradient: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 55%, #D97706 100%)',
     bgTint: THEME.bgDark,
     chromeBg: 'transparent',
@@ -100,6 +103,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     accentSoft: 'rgba(56, 189, 248, 0.16)',
     accentBorder: 'rgba(56, 189, 248, 0.62)',
     accentText: '#7DD3FC',
+    accentOnSolid: '#080C16',
     accentGradient: 'linear-gradient(180deg, #BAE6FD 0%, #38BDF8 55%, #0284C7 100%)',
     bgTint: '#0A1726',
     chromeBg: 'transparent',
@@ -115,6 +119,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     accentSoft: 'rgba(16, 185, 129, 0.16)',
     accentBorder: 'rgba(16, 185, 129, 0.6)',
     accentText: '#6EE7B7',
+    accentOnSolid: '#080C16',
     accentGradient: 'linear-gradient(180deg, #A7F3D0 0%, #10B981 55%, #047857 100%)',
     bgTint: '#0A191E',
     chromeBg: 'transparent',
@@ -130,6 +135,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     accentSoft: 'rgba(168, 85, 247, 0.16)',
     accentBorder: 'rgba(168, 85, 247, 0.6)',
     accentText: '#D8B4FE',
+    accentOnSolid: '#FFFFFF',
     accentGradient: 'linear-gradient(180deg, #E9D5FF 0%, #A855F7 55%, #7E22CE 100%)',
     bgTint: '#140E24',
     chromeBg: 'transparent',
@@ -145,6 +151,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     accentSoft: 'rgba(79, 139, 255, 0.18)',
     accentBorder: 'rgba(96, 165, 250, 0.68)',
     accentText: '#93C5FD',
+    accentOnSolid: '#FFFFFF',
     accentGradient: 'linear-gradient(180deg, #BFDBFE 0%, #4F8BFF 55%, #1D4ED8 100%)',
     bgTint: '#0B1328',
     chromeBg: 'transparent',
@@ -160,6 +167,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     accentSoft: 'rgba(249, 115, 22, 0.16)',
     accentBorder: 'rgba(249, 115, 22, 0.65)',
     accentText: '#FDBA74',
+    accentOnSolid: '#080C16',
     accentGradient: 'linear-gradient(180deg, #FED7AA 0%, #F97316 55%, #C2410C 100%)',
     bgTint: '#16110D',
     chromeBg: 'transparent',
@@ -171,11 +179,12 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     defaultBgm: 'media/bgm-rust-craft.mp3',
   },
   'sec-crimson': {
-    accent: '#F43F5E',
-    accentSoft: 'rgba(244, 63, 94, 0.16)',
-    accentBorder: 'rgba(244, 63, 94, 0.68)',
+    accent: '#E11D48',
+    accentSoft: 'rgba(244, 63, 94, 0.18)',
+    accentBorder: 'rgba(244, 63, 94, 0.72)',
     accentText: '#FDA4AF',
-    accentGradient: 'linear-gradient(180deg, #FECDD3 0%, #F43F5E 55%, #BE123C 100%)',
+    accentOnSolid: '#FFFFFF',
+    accentGradient: 'linear-gradient(180deg, #FB7185 0%, #E11D48 55%, #9F1239 100%)',
     bgTint: '#0B0F1A',
     chromeBg: 'transparent',
     surfaceCard: '#141B2D',

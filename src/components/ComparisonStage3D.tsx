@@ -373,7 +373,7 @@ export const ComparisonStage3D: React.FC<ComparisonStage3DProps> = ({
       style={{
         position: 'relative',
         width: '100%',
-        height: compact ? 540 : 600,
+        height: compact ? 560 : 620,
         borderRadius: 24,
         overflow: 'hidden',
         border: '1px solid rgba(52, 211, 153, 0.38)',
@@ -577,8 +577,8 @@ export const ComparisonStage3D: React.FC<ComparisonStage3DProps> = ({
                   </div>
                   <div
                     style={{
-                      color: isHero ? '#A7F3D0' : '#94A3B8',
-                      fontSize: compact ? 13 : 14,
+                      color: isHero ? '#A7F3D0' : '#CBD5E1',
+                      fontSize: compact ? 16 : 17,
                       fontWeight: 700,
                       marginTop: 2,
                       wordBreak: 'keep-all',
@@ -601,13 +601,13 @@ export const ComparisonStage3D: React.FC<ComparisonStage3DProps> = ({
                         ...getToneStyle(focusedCell.tone),
                       }}
                     >
-                      <div style={{fontSize: 22, fontWeight: 900, lineHeight: 1.15}}>
+                      <div style={{fontSize: 26, fontWeight: 900, lineHeight: 1.15}}>
                         {focusedCell.badge}
                       </div>
                       {focusedCell.detail && (
                         <div
                           style={{
-                            fontSize: 15,
+                            fontSize: 19,
                             fontWeight: 800,
                             color: '#F8FAFC',
                             lineHeight: 1.3,
@@ -652,16 +652,16 @@ export const ComparisonStage3D: React.FC<ComparisonStage3DProps> = ({
                           >
                             <span
                               style={{
-                                fontSize: 12,
-                                fontWeight: 700,
-                                color: isRowActive ? '#CBD5E1' : '#64748B',
+                                fontSize: 15,
+                                fontWeight: 800,
+                                color: isRowActive ? '#E2E8F0' : '#94A3B8',
                               }}
                             >
                               {axis.label}
                             </span>
                             <span
                               style={{
-                                fontSize: isRowActive ? 17 : 14,
+                                fontSize: isRowActive ? 21 : 17,
                                 fontWeight: 900,
                                 color: toneStyle.color,
                               }}
@@ -672,10 +672,10 @@ export const ComparisonStage3D: React.FC<ComparisonStage3DProps> = ({
                           {cell.detail && (
                             <div
                               style={{
-                                fontSize: isRowActive ? 14 : 12,
+                                fontSize: isRowActive ? 17 : 14,
                                 fontWeight: isRowActive ? 800 : 600,
-                                color: isRowActive ? '#F8FAFC' : '#94A3B8',
-                                lineHeight: 1.25,
+                                color: isRowActive ? '#FFFFFF' : '#CBD5E1',
+                                lineHeight: 1.28,
                                 wordBreak: 'keep-all',
                               }}
                             >

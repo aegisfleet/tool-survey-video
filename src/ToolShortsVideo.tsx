@@ -199,7 +199,9 @@ const ShortsHeader: React.FC<{
         <div
           style={{
             background: palette.accentGradient,
-            color: '#080C16',
+            color: palette.accentOnSolid,
+            textShadow:
+              palette.accentOnSolid === '#FFFFFF' ? '0 1px 4px rgba(0, 0, 0, 0.48)' : 'none',
             fontSize: 22,
             fontWeight: 900,
             padding: '7px 14px',
@@ -2683,7 +2685,12 @@ export const ToolShortsVideo: React.FC<ToolVideoProps> = (props) => {
 
         const isFirstAfterOpener = stepCounter === 1 && chapters[0]?.id === 'opener';
         return (
-          <Sequence key={ch.id} from={ch.from} durationInFrames={ch.durationInFrames}>
+          <Sequence
+            key={ch.id}
+            from={ch.from}
+            durationInFrames={ch.durationInFrames}
+            style={{isolation: 'isolate', zIndex: stepCounter + 2}}
+          >
             <ShortsWipeIn enabled={isFirstAfterOpener}>
               <ChapterSlideIn enabled={!isFirstAfterOpener && stepCounter > 1}>
                 <ShortsChapterView

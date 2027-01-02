@@ -71,7 +71,9 @@ export const SlideChrome: React.FC<{
           <div
             style={{
               background: palette.accentGradient,
-              color: '#080C16',
+              color: palette.accentOnSolid,
+              textShadow:
+                palette.accentOnSolid === '#FFFFFF' ? '0 1px 4px rgba(0, 0, 0, 0.48)' : 'none',
               fontFamily: THEME.fontFamily,
               fontWeight: 900,
               fontSize: 27,
