@@ -57,6 +57,14 @@ const resolve3DPalette = (preset?: ToolVideoProps['meta']['themePreset']): Theme
       emissive: 0x172554,
     };
   }
+  if (preset === 'rust-orange') {
+    return {
+      primary: 0xf97316,
+      secondary: 0xfbbf24,
+      accent: 0x38bdf8,
+      emissive: 0x431407,
+    };
+  }
   return {
     primary: 0x38bdf8,
     secondary: 0x34d399,

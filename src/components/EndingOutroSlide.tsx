@@ -10,7 +10,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {getSeDefaultVolume, getSeDurationFrames, getSeSource} from '../se';
-import {THEME} from '../theme';
+import {resolveThemeAccent, THEME} from '../theme';
 import {resolveCharacterAvatar, type ToolVideoProps} from '../types';
 import {EndCard3DBackdrop} from './EndCard3DBackdrop';
 import {PlayIcon} from './Icons';
@@ -32,6 +32,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
   const {fps, width, height, durationInFrames} = useVideoConfig();
   const ending = props.scenes.ending;
   if (!ending) return null;
+  const palette = resolveThemeAccent(props.meta.themePreset);
 
   const enter = spring({
     frame,
@@ -50,11 +51,13 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
   const pulse = interpolate(Math.sin(frame * 0.16), [-1, 1], [0.98, 1.02]);
 
   return (
-    <AbsoluteFill style={{backgroundColor: THEME.bgDark, overflow: 'hidden', opacity: fadeOut}}>
+    <AbsoluteFill style={{backgroundColor: palette.bgTint, overflow: 'hidden', opacity: fadeOut}}>
       <OmniClipLayer
         videoSrc={ending.omniVideo}
         videoDurationSec={ending.omniVideoDurationSec}
-        accent={THEME.accent}
+        accent={palette.accent}
+        bgTint={palette.bgTint}
+        bgPattern={palette.bgPattern}
         dimOpacity={0.58}
       />
 
@@ -74,7 +77,13 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
           const cy = ((((p.y - frame * p.speed * 1.8) % 1160) + 1160) % 1160) - 40;
           return (
             <g key={i}>
-              <circle cx={p.x} cy={cy} r={p.r} fill={p.color} opacity={0.32} />
+              <circle
+                cx={p.x}
+                cy={cy}
+                r={p.r}
+                fill={i % 2 === 0 ? palette.accent : p.color}
+                opacity={0.32}
+              />
             </g>
           );
         })}
@@ -153,8 +162,8 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
               display: 'inline-flex',
               alignItems: 'center',
               gap: 14,
-              background: THEME.accentSoft,
-              border: `1.5px solid ${THEME.accentBorder}`,
+              background: palette.accentSoft,
+              border: `1.5px solid ${palette.accentBorder}`,
               borderRadius: 999,
               padding: '8px 26px',
               marginBottom: 16,
@@ -163,7 +172,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
           >
             <span
               style={{
-                color: THEME.accentText,
+                color: palette.accentText,
                 fontSize: 23,
                 fontWeight: 800,
                 letterSpacing: '0.08em',
@@ -213,17 +222,17 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
                 width: 78,
                 height: 78,
                 borderRadius: 999,
-                background: THEME.accentSoft,
-                border: `2px solid ${THEME.accent}`,
+                background: palette.accentSoft,
+                border: `2px solid ${palette.accent}`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: 34,
-                color: THEME.accentText,
+                color: palette.accentText,
                 paddingLeft: 6,
               }}
             >
-              <PlayIcon size={32} color={THEME.accentText} />
+              <PlayIcon size={32} color={palette.accentText} />
             </div>
             <div
               style={{fontSize: 28, fontWeight: 700, color: THEME.textPrimary, textAlign: 'center'}}
@@ -234,11 +243,11 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
 
           <div
             style={{
-              background: THEME.bgCard,
+              background: palette.surfaceCard,
               borderRight: `1.5px solid ${THEME.borderStrong}`,
               borderBottom: `1.5px solid ${THEME.borderStrong}`,
               borderLeft: `1.5px solid ${THEME.borderStrong}`,
-              borderTop: `4px solid ${THEME.accent}`,
+              borderTop: `4px solid ${palette.accent}`,
               borderRadius: 18,
               height: 300,
               display: 'flex',
@@ -256,7 +265,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
                 fontFamily: THEME.monoFamily,
                 fontSize: 21,
                 fontWeight: 700,
-                color: THEME.accentText,
+                color: palette.accentText,
                 letterSpacing: '0.08em',
               }}
             >
@@ -289,7 +298,7 @@ export const EndingOutroSlide: React.FC<{props: ToolVideoProps}> = ({props}) => 
         <div
           style={{
             transform: `scale(${pulse})`,
-            background: THEME.accent,
+            background: palette.accent,
             color: '#121316',
             fontSize: 32,
             fontWeight: 800,

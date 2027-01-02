@@ -46,7 +46,7 @@ import {
   UiSpotlightFrame,
 } from './components/VisualDiagrams';
 import {getSeDurationFrames, getSeSource, inferLineSe} from './se';
-import {resolveThemeAccent} from './theme';
+import {buildPatternOverlayStyle, resolveThemeAccent} from './theme';
 import {
   computeLineTimings,
   computeShortsChapterTimings,
@@ -119,18 +119,21 @@ const activeLineAt = (
 };
 
 // Vertical Shorts Background (9:16 Studio Minimal Dark)
-const ShortsBackdrop: React.FC<{omniVideo?: string; omniVideoDurationSec?: number}> = ({
-  omniVideo,
-  omniVideoDurationSec = 10,
-}) => {
+const ShortsBackdrop: React.FC<{
+  omniVideo?: string;
+  omniVideoDurationSec?: number;
+  themePreset?: ToolVideoProps['meta']['themePreset'];
+}> = ({omniVideo, omniVideoDurationSec = 10, themePreset}) => {
   const {fps} = useVideoConfig();
+  const palette = resolveThemeAccent(themePreset);
+  const patternStyle = buildPatternOverlayStyle(palette.bgPattern, palette.accent);
   const vSrc = assetSrc(omniVideo);
   const loopDurationInFrames = Math.max(
     1,
     Math.floor(Math.max(0.5, omniVideoDurationSec - 0.15) * fps),
   );
   return (
-    <AbsoluteFill style={{backgroundColor: S.bg, overflow: 'hidden'}}>
+    <AbsoluteFill style={{backgroundColor: palette.bgTint, overflow: 'hidden'}}>
       {vSrc ? (
         <>
           <Loop durationInFrames={loopDurationInFrames}>
@@ -151,16 +154,10 @@ const ShortsBackdrop: React.FC<{omniVideo?: string; omniVideoDurationSec?: numbe
         <>
           <AbsoluteFill
             style={{
-              background:
-                'radial-gradient(ellipse at 32% 16%, rgba(255,214,10,0.18) 0%, rgba(15,22,36,0) 50%), radial-gradient(ellipse at 76% 78%, rgba(56,189,248,0.14) 0%, rgba(15,22,36,0) 48%), linear-gradient(180deg, #131D30 0%, #0F1624 62%, #090E18 100%)',
+              background: `radial-gradient(ellipse at 32% 16%, ${palette.accent}2e 0%, rgba(15,22,36,0) 50%), radial-gradient(ellipse at 76% 78%, rgba(56,189,248,0.12) 0%, rgba(15,22,36,0) 48%), linear-gradient(180deg, ${palette.bgTint} 0%, ${palette.bgTint} 62%, #090E18 100%)`,
             }}
           />
-          <AbsoluteFill
-            style={{
-              backgroundImage:
-                'repeating-linear-gradient(135deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 2px, transparent 2px, transparent 22px)',
-            }}
-          />
+          <AbsoluteFill style={patternStyle} />
         </>
       )}
     </AbsoluteFill>
@@ -172,90 +169,93 @@ const ShortsHeader: React.FC<{
   meta: ToolVideoProps['meta'];
   stepLabel: string;
   stepNum: string;
-}> = ({meta, stepLabel, stepNum}) => (
-  <div
-    style={{
-      position: 'absolute',
-      top: 114,
-      left: 44,
-      right: 96,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 16,
-      zIndex: 10,
-    }}
-  >
+}> = ({meta, stepLabel, stepNum}) => {
+  const palette = resolveThemeAccent(meta.themePreset);
+  return (
     <div
       style={{
-        display: 'inline-flex',
-        alignItems: 'stretch',
-        transform: 'skewX(-12deg)',
-        border: '2px solid #FFD60A',
-        boxShadow: '5px 5px 0 rgba(0, 0, 0, 0.68)',
-        backgroundColor: '#0A101E',
+        position: 'absolute',
+        top: 114,
+        left: 44,
+        right: 96,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 16,
+        zIndex: 10,
       }}
     >
       <div
         style={{
-          background: 'linear-gradient(180deg, #FFE66D 0%, #FFD60A 58%, #D97706 100%)',
-          color: '#080C16',
-          fontSize: 22,
-          fontWeight: 900,
-          padding: '7px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          letterSpacing: '0.02em',
+          display: 'inline-flex',
+          alignItems: 'stretch',
+          transform: 'skewX(-12deg)',
+          border: `2px solid ${palette.accent}`,
+          boxShadow: '5px 5px 0 rgba(0, 0, 0, 0.68)',
+          backgroundColor: '#0A101E',
         }}
       >
-        <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{stepNum}</span>
-      </div>
-      <div
-        style={{
-          background: 'linear-gradient(180deg, #1A2A48 0%, #0D1628 100%)',
-          color: '#FFFFFF',
-          fontSize: 22,
-          fontWeight: 900,
-          padding: '7px 18px',
-          display: 'flex',
-          alignItems: 'center',
-          letterSpacing: '0.04em',
-          textShadow: '2px 2px 0 rgba(0, 0, 0, 0.85)',
-        }}
-      >
-        <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{stepLabel}</span>
-      </div>
-    </div>
-    <div style={{textAlign: 'right', opacity: 0.92}}>
-      <div
-        style={{
-          fontSize: 22,
-          fontWeight: 900,
-          color: S.text,
-          borderBottom: `3px solid ${S.accent}`,
-          paddingBottom: 2,
-          textShadow: '0 2px 8px rgba(0, 0, 0, 0.85)',
-          display: 'inline-block',
-        }}
-      >
-        {meta.toolName}
-      </div>
-      {meta.isOss && (
         <div
           style={{
-            fontSize: 13,
-            fontWeight: 800,
-            color: S.ok,
-            letterSpacing: '0.14em',
-            marginTop: 2,
+            background: palette.accentGradient,
+            color: '#080C16',
+            fontSize: 22,
+            fontWeight: 900,
+            padding: '7px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            letterSpacing: '0.02em',
           }}
         >
-          OSS · FREE
+          <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{stepNum}</span>
         </div>
-      )}
+        <div
+          style={{
+            background: 'linear-gradient(180deg, #1A2A48 0%, #0D1628 100%)',
+            color: '#FFFFFF',
+            fontSize: 22,
+            fontWeight: 900,
+            padding: '7px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            letterSpacing: '0.04em',
+            textShadow: '2px 2px 0 rgba(0, 0, 0, 0.85)',
+          }}
+        >
+          <span style={{transform: 'skewX(12deg)', display: 'inline-block'}}>{stepLabel}</span>
+        </div>
+      </div>
+      <div style={{textAlign: 'right', opacity: 0.92}}>
+        <div
+          style={{
+            fontSize: 22,
+            fontWeight: 900,
+            color: S.text,
+            borderBottom: `3px solid ${palette.accent}`,
+            paddingBottom: 2,
+            textShadow: '0 2px 8px rgba(0, 0, 0, 0.85)',
+            display: 'inline-block',
+          }}
+        >
+          {meta.toolName}
+        </div>
+        {meta.isOss && (
+          <div
+            style={{
+              fontSize: 13,
+              fontWeight: 800,
+              color: S.ok,
+              letterSpacing: '0.14em',
+              marginTop: 2,
+            }}
+          >
+            OSS · FREE
+          </div>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 // Shorts Character + Subtitle Dock (strictly above 320px bottom Shorts UI safe zone!)
 const ShortsDialogueDock: React.FC<{
@@ -265,7 +265,16 @@ const ShortsDialogueDock: React.FC<{
   lineStartFrame: number;
   audioFrames?: number;
   prevSpeaker?: DialogueLine['speaker'];
-}> = ({characters, activeLine, localFrame, lineStartFrame, audioFrames = 0, prevSpeaker}) => {
+  themePreset?: ToolVideoProps['meta']['themePreset'];
+}> = ({
+  characters,
+  activeLine,
+  localFrame,
+  lineStartFrame,
+  audioFrames = 0,
+  prevSpeaker,
+  themePreset,
+}) => {
   const {fps} = useVideoConfig();
   const speaker = activeLine?.speaker ?? 'lead';
   const isLead = speaker === 'lead';
@@ -298,7 +307,8 @@ const ShortsDialogueDock: React.FC<{
   const juniorY = interpolate(juniorFocus, [0, 1], [6, 0]);
   const leadBright = interpolate(leadFocus, [0, 1], [0.78, 1]);
   const juniorBright = interpolate(juniorFocus, [0, 1], [0.78, 1]);
-  const accentColor = isLead ? S.accent : S.cyan;
+  const palette = resolveThemeAccent(themePreset);
+  const accentColor = isLead ? palette.accent : S.cyan;
 
   return (
     <div
@@ -486,7 +496,7 @@ const ShortsDialogueDock: React.FC<{
                 localFrame={localFrame}
                 lineStartFrame={lineStartFrame}
                 audioFrames={audioFrames}
-                accentColor={S.accent}
+                accentColor={accentColor}
                 baseColor={S.text}
               />
             </div>
@@ -806,6 +816,7 @@ const ShortsOpenerSlide: React.FC<{props: ToolVideoProps; durationInFrames: numb
           <ShortsBackdrop
             omniVideo={opener?.omniVideo}
             omniVideoDurationSec={opener?.omniVideoDurationSec}
+            themePreset={props.meta.themePreset}
           />
           <AbsoluteFill
             style={{
@@ -2441,7 +2452,7 @@ const ShortsChapterView: React.FC<{
           localFrame={localFrame}
           lineStartFrame={lineStart}
         >
-          <ShortsBackdrop omniVideo={omniVideo} />
+          <ShortsBackdrop omniVideo={omniVideo} themePreset={props.meta.themePreset} />
           <ShortsHeader meta={props.meta} stepNum={stepNum} stepLabel={stepLabel} />
 
           {chapterId === 'hook' && (
@@ -2498,6 +2509,7 @@ const ShortsChapterView: React.FC<{
             lineStartFrame={lineStart}
             audioFrames={timings[activeIndex]?.audioFrames ?? 0}
             prevSpeaker={activeIndex > 0 ? timings[activeIndex - 1]?.line?.speaker : undefined}
+            themePreset={props.meta.themePreset}
           />
         </MicroShakeContainer>
       </GlitchEffect>

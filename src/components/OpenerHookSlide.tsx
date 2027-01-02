@@ -142,7 +142,7 @@ export const OpenerHookSlide: React.FC<{
     <GlitchEffect triggerFrame={silenceStart} durationFrames={7} intensity={1.0}>
       <AbsoluteFill
         style={{
-          backgroundColor: THEME.bgDark,
+          backgroundColor: palette.bgTint,
           overflow: 'hidden',
           lineBreak: 'strict',
           isolation: 'isolate',
@@ -469,7 +469,7 @@ export const OpenerHookSlide: React.FC<{
               >
                 <div
                   style={{
-                    background: THEME.accent,
+                    background: palette.accent,
                     border: `4px solid ${THEME.textPrimary}`,
                     borderRadius: 20,
                     padding: '34px 88px',
@@ -483,7 +483,7 @@ export const OpenerHookSlide: React.FC<{
                   <span
                     style={{
                       background: '#121316',
-                      color: THEME.accentText,
+                      color: palette.accentText,
                       fontFamily: THEME.monoFamily,
                       fontSize: 26,
                       fontWeight: 800,
@@ -574,7 +574,7 @@ export const OpenerHookSlide: React.FC<{
                   </span>
                   <span
                     style={{
-                      background: THEME.accent,
+                      background: palette.accent,
                       color: '#121316',
                       fontSize:
                         `${props.meta.toolName}（${props.meta.toolReading}）`.length >= 26
@@ -615,12 +615,12 @@ export const OpenerHookSlide: React.FC<{
                       position: 'relative',
                       alignSelf: 'flex-start',
                       background: THEME.bgPanel,
-                      border: `2px solid ${THEME.accentBorder}`,
+                      border: `2px solid ${palette.accentBorder}`,
                       borderRadius: 14,
                       padding: '16px 32px',
                       fontSize: 40,
                       fontWeight: 800,
-                      color: THEME.accentText,
+                      color: palette.accentText,
                       boxShadow: '0 14px 40px rgba(0,0,0,0.5)',
                     }}
                   >
@@ -630,7 +630,7 @@ export const OpenerHookSlide: React.FC<{
                       durationFrames={96}
                       delayFrames={dropFrame}
                       beamLength={24}
-                      color={THEME.accent}
+                      color={palette.accent}
                       secondaryColor={THEME.emerald}
                       dual
                     />
