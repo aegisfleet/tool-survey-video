@@ -8,6 +8,7 @@
     "parse": "node scripts/parse-report.mjs",
     "render": "node scripts/render.mjs",
     "typecheck": "tsc --noEmit",
+    "check:contrast": "node scripts/check-contrast.mjs",
     "upload": "node scripts/upload-youtube.mjs",
     "upload:pair": "node scripts/upload-pair.mjs",
     "post-publish": "node scripts/upload-pair.mjs --post-publish",

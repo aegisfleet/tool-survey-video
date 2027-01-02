@@ -135,7 +135,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     accentSoft: 'rgba(168, 85, 247, 0.16)',
     accentBorder: 'rgba(168, 85, 247, 0.6)',
     accentText: '#D8B4FE',
-    accentOnSolid: '#FFFFFF',
+    accentOnSolid: '#080C16',
     accentGradient: 'linear-gradient(180deg, #E9D5FF 0%, #A855F7 55%, #7E22CE 100%)',
     bgTint: '#140E24',
     chromeBg: 'transparent',
@@ -151,7 +151,7 @@ export const THEME_PRESETS: Record<ThemePreset, ThemeAccentPalette> = {
     accentSoft: 'rgba(79, 139, 255, 0.18)',
     accentBorder: 'rgba(96, 165, 250, 0.68)',
     accentText: '#93C5FD',
-    accentOnSolid: '#FFFFFF',
+    accentOnSolid: '#080C16',
     accentGradient: 'linear-gradient(180deg, #BFDBFE 0%, #4F8BFF 55%, #1D4ED8 100%)',
     bgTint: '#0B1328',
     chromeBg: 'transparent',
@@ -237,3 +237,48 @@ export const buildPatternOverlayStyle = (
       };
   }
 };
+
+const hexToRgb = (hex: string): [number, number, number] | null => {
+  const clean = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    return [
+      Number.parseInt(clean[0] + clean[0], 16),
+      Number.parseInt(clean[1] + clean[1], 16),
+      Number.parseInt(clean[2] + clean[2], 16),
+    ];
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return [
+      Number.parseInt(clean.slice(0, 2), 16),
+      Number.parseInt(clean.slice(2, 4), 16),
+      Number.parseInt(clean.slice(4, 6), 16),
+    ];
+  }
+  return null;
+};
+
+const relativeLuminance = (hex: string): number => {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return 0;
+  const [r, g, b] = rgb.map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** Exact WCAG 2.1 contrast ratio (1.0 - 21.0) between two hex colors. */
+export const contrastRatio = (fgHex: string, bgHex: string): number => {
+  const l1 = relativeLuminance(fgHex);
+  const l2 = relativeLuminance(bgHex);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+
+/** Automatically picks the higher-contrast foreground text color for any solid hex background. */
+export const pickReadableText = (
+  bgHex: string,
+  darkHex = '#080C16',
+  lightHex = '#FFFFFF',
+): string => (contrastRatio(lightHex, bgHex) >= contrastRatio(darkHex, bgHex) ? lightHex : darkHex);

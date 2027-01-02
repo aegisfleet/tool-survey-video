@@ -499,7 +499,7 @@ const ShortsDialogueDock: React.FC<{
                 localFrame={localFrame}
                 lineStartFrame={lineStartFrame}
                 audioFrames={audioFrames}
-                accentColor={accentColor}
+                accentColor={isLead ? palette.accentText : '#7DD3FC'}
                 baseColor={S.text}
               />
             </div>
