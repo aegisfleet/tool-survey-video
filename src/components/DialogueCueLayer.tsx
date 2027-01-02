@@ -689,7 +689,12 @@ export const DialogueCueLayer: React.FC<{
 
   return (
     <AbsoluteFill
-      style={{pointerEvents: 'none', fontFamily: THEME.fontFamily, zIndex: 40, isolation: 'isolate'}}
+      style={{
+        pointerEvents: 'none',
+        fontFamily: THEME.fontFamily,
+        zIndex: 40,
+        isolation: 'isolate',
+      }}
     >
       {timings.map((lt, idx) => {
         const line = lt.line;
