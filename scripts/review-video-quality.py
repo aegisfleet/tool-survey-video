@@ -369,6 +369,8 @@ def detect_avatar_dropouts(video_path: Path, width: int, height: int):
                 diff < -18.0
                 and abs(arr[n - 1] - arr[n + 1]) < 12.0
                 and abs(global_means[n] - g_nb) < 4.5
+                and abs(global_means[n] - global_means[n - 1]) < 4.0
+                and abs(global_means[n + 1] - global_means[n]) < 4.0
                 and n not in seen_face_frames
             ):
                 seen_face_frames.add(n)

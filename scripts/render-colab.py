@@ -451,9 +451,29 @@ def main() -> int:
         chapters_txt = meta.get("chaptersTxt", "")
         props_by_comp = meta.get("propsByComp", {})
 
+        # Collect referenced audio/media subdirs from props.json so unrelated untracked assets in public/
+        # (e.g. old audio/<other-slug>, .raw backups, public/staged, public/screenshots) do not bloat job.tar.gz
+        # and trigger Colab upload SSL EOF errors.
+        props_text = (prep_dir / "props.json").read_text(encoding="utf-8")
+        used_audio_dirs = set(re.findall(r'audio/([^/"\\]+)/', props_text))
+
+        def _bundle_filter(ti: tarfile.TarInfo) -> tarfile.TarInfo | None:
+            parts = ti.name.split("/")
+            # Paths inside bundle look like: bundle/public/...
+            if len(parts) >= 3 and parts[0] == "bundle" and parts[1] == "public":
+                top = parts[2]
+                if top in ("staged", "screenshots"):
+                    return None
+                if top == "audio" and len(parts) >= 4:
+                    if used_audio_dirs and parts[3] not in used_audio_dirs:
+                        return None
+                    if ".raw" in parts[4:]:
+                        return None
+            return ti
+
         archive_path = tmp_dir / "job.tar.gz"
         with tarfile.open(archive_path, "w:gz", compresslevel=1) as tf:
-            tf.add(prep_dir / "bundle", arcname="bundle")
+            tf.add(prep_dir / "bundle", arcname="bundle", filter=_bundle_filter)
             tf.add(prep_dir / "props.json", arcname="props.json")
             for fname in set(props_by_comp.values()):
                 tf.add(prep_dir / fname, arcname=fname)
