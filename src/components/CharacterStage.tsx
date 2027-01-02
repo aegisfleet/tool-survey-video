@@ -70,7 +70,8 @@ export const CharacterStage: React.FC<{
     : speaking === 'lead'
       ? palette.accentText
       : '#7DD3FC';
-  const speakerBadgeText = '#080C16';
+  const speakerBadgeText =
+    !speakerAccents && speaking === 'lead' ? palette.accentOnSolid : '#080C16';
 
   const leadAvatar = resolveCharacterAvatar(
     lead,

@@ -575,7 +575,11 @@ export const OpenerHookSlide: React.FC<{
                   <span
                     style={{
                       background: palette.accent,
-                      color: '#121316',
+                      color: palette.accentOnSolid,
+                      textShadow:
+                        palette.accentOnSolid === '#FFFFFF'
+                          ? '0 1px 4px rgba(0, 0, 0, 0.45)'
+                          : 'none',
                       fontSize:
                         `${props.meta.toolName}（${props.meta.toolReading}）`.length >= 26
                           ? 26

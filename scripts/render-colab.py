@@ -451,19 +451,30 @@ def main() -> int:
         chapters_txt = meta.get("chaptersTxt", "")
         props_by_comp = meta.get("propsByComp", {})
 
-        # Collect referenced audio/media subdirs from props.json so unrelated untracked assets in public/
-        # (e.g. old audio/<other-slug>, .raw backups, public/staged, public/screenshots) do not bloat job.tar.gz
-        # and trigger Colab upload SSL EOF errors.
-        props_text = (prep_dir / "props.json").read_text(encoding="utf-8")
-        used_audio_dirs = set(re.findall(r'audio/([^/"\\]+)/', props_text))
+        # Collect referenced audio/staged/screenshots assets from all prepared props files so
+        # unrelated untracked assets in public/ (old audio/<other-slug>, .raw backups, stale staged/screenshots)
+        # do not bloat job.tar.gz while preserving staged audio/BGM files rewritten by render.mjs.
+        props_texts = [(prep_dir / "props.json").read_text(encoding="utf-8")]
+        for fname in set(props_by_comp.values()):
+            props_texts.append((prep_dir / fname).read_text(encoding="utf-8"))
+        all_props_text = "\n".join(props_texts)
+        used_audio_dirs = set(re.findall(r'audio/([^/"\\]+)/', all_props_text))
+        used_staged_files = set(re.findall(r'staged/([^/"\\]+)', all_props_text))
+        used_screenshots = set(re.findall(r'screenshots/([^/"\\]+)', all_props_text))
 
         def _bundle_filter(ti: tarfile.TarInfo) -> tarfile.TarInfo | None:
             parts = ti.name.split("/")
             # Paths inside bundle look like: bundle/public/...
             if len(parts) >= 3 and parts[0] == "bundle" and parts[1] == "public":
                 top = parts[2]
-                if top in ("staged", "screenshots"):
-                    return None
+                if top == "staged":
+                    if len(parts) == 3:
+                        return ti if used_staged_files else None
+                    return ti if parts[3] in used_staged_files else None
+                if top == "screenshots":
+                    if len(parts) == 3:
+                        return ti if used_screenshots else None
+                    return ti if parts[3] in used_screenshots else None
                 if top == "audio" and len(parts) >= 4:
                     if used_audio_dirs and parts[3] not in used_audio_dirs:
                         return None

@@ -455,7 +455,7 @@ export const DiagonalShapeTransition: React.FC<{
   const localFrame = useCurrentFrame();
   const {width, height} = useVideoConfig();
   if (!enabled || localFrame >= durationFrames) {
-    return <AbsoluteFill>{children}</AbsoluteFill>;
+    return <AbsoluteFill style={{isolation: 'isolate'}}>{children}</AbsoluteFill>;
   }
   const raw = Math.max(0, Math.min(1, localFrame / durationFrames));
   const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - (-2 * raw + 2) ** 3 / 2;

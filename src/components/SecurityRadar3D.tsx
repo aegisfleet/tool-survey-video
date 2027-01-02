@@ -440,7 +440,7 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
   }
 
   const canvasW = compact ? 920 : 1240;
-  const canvasH = compact ? 420 : 410;
+  const canvasH = compact ? 340 : 340;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<RadarEngineHandle | null>(null);
   const [webglError, setWebglError] = useState(false);
@@ -495,17 +495,17 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
           gap: 10,
         }}
       >
-        <div style={{display: 'flex', alignItems: 'center', gap: 10, minWidth: 0}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 12, minWidth: 0}}>
           <span
             style={{
               fontFamily: THEME.monoFamily,
-              fontSize: compact ? 12 : 13,
+              fontSize: compact ? 15 : 16,
               fontWeight: 800,
-              letterSpacing: '0.08em',
-              color: '#FDA4AF',
-              background: 'rgba(244, 63, 94, 0.18)',
-              border: '1px solid rgba(244, 63, 94, 0.65)',
-              padding: '3px 10px',
+              letterSpacing: '0.06em',
+              color: '#FFFFFF',
+              background: 'rgba(225, 29, 72, 0.88)',
+              border: '1px solid rgba(251, 113, 133, 0.85)',
+              padding: '4px 12px',
               borderRadius: 999,
               flexShrink: 0,
             }}
@@ -514,8 +514,8 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
           </span>
           <span
             style={{
-              fontSize: compact ? 17 : 20,
-              fontWeight: 800,
+              fontSize: compact ? 22 : 25,
+              fontWeight: 900,
               color: '#F8FAFC',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
@@ -529,12 +529,12 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
           <span
             style={{
               fontFamily: THEME.monoFamily,
-              fontSize: compact ? 11 : 12,
-              fontWeight: 700,
+              fontSize: compact ? 14 : 15,
+              fontWeight: 800,
               color: '#67E8F9',
-              background: 'rgba(34, 211, 238, 0.12)',
-              border: '1px solid rgba(34, 211, 238, 0.45)',
-              padding: '3px 10px',
+              background: 'rgba(34, 211, 238, 0.14)',
+              border: '1px solid rgba(34, 211, 238, 0.5)',
+              padding: '4px 12px',
               borderRadius: 999,
               flexShrink: 0,
             }}
@@ -571,15 +571,15 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
           <div
             style={{
               position: 'absolute',
-              right: compact ? 10 : 14,
-              top: compact ? 8 : 10,
-              fontSize: compact ? 12 : 13,
-              fontWeight: 700,
-              color: '#FCD34D',
-              background: 'rgba(15, 23, 42, 0.88)',
-              border: '1px solid rgba(245, 158, 11, 0.65)',
+              right: compact ? 12 : 16,
+              top: compact ? 10 : 12,
+              fontSize: compact ? 16 : 18,
+              fontWeight: 800,
+              color: '#FDE047',
+              background: 'rgba(15, 23, 42, 0.92)',
+              border: '1.5px solid rgba(245, 158, 11, 0.78)',
               borderRadius: 10,
-              padding: '4px 10px',
+              padding: '6px 14px',
               zIndex: 3,
             }}
           >
@@ -609,12 +609,12 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
             <div
               key={`${node.label}-${idx}`}
               style={{
-                borderRadius: 12,
-                padding: compact ? '8px 10px' : '10px 12px',
-                background: active ? toneStyle.bg : 'rgba(22, 32, 51, 0.72)',
-                border: `1.5px solid ${active ? toneStyle.border : 'rgba(51, 65, 85, 0.55)'}`,
-                boxShadow: active ? `0 0 18px ${toneStyle.bg}` : 'none',
-                opacity: active ? 1 : 0.72,
+                borderRadius: 14,
+                padding: compact ? '12px 14px' : '14px 16px',
+                background: active ? toneStyle.bg : 'rgba(22, 32, 51, 0.82)',
+                border: `2px solid ${active ? toneStyle.border : 'rgba(51, 65, 85, 0.65)'}`,
+                boxShadow: active ? `0 0 22px ${toneStyle.bg}` : 'none',
+                opacity: active ? 1 : 0.78,
               }}
             >
               <div
@@ -622,15 +622,15 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 6,
-                  marginBottom: 4,
+                  gap: 8,
+                  marginBottom: 6,
                 }}
               >
                 <span
                   style={{
                     fontFamily: THEME.monoFamily,
-                    fontSize: compact ? 11 : 12,
-                    fontWeight: 800,
+                    fontSize: compact ? 15 : 17,
+                    fontWeight: 900,
                     color: toneStyle.text,
                   }}
                 >
@@ -640,13 +640,13 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
                   <span
                     style={{
                       fontFamily: THEME.monoFamily,
-                      fontSize: compact ? 10 : 11,
+                      fontSize: compact ? 13 : 14,
                       fontWeight: 800,
                       color: toneStyle.text,
-                      background: 'rgba(15, 23, 42, 0.75)',
+                      background: 'rgba(15, 23, 42, 0.82)',
                       border: `1px solid ${toneStyle.border}`,
                       borderRadius: 6,
-                      padding: '1px 6px',
+                      padding: '2px 8px',
                     }}
                   >
                     {node.status}
@@ -655,10 +655,10 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
               </div>
               <div
                 style={{
-                  fontSize: compact ? 14 : 16,
-                  fontWeight: 800,
-                  color: '#F8FAFC',
-                  lineHeight: 1.25,
+                  fontSize: compact ? 22 : 24,
+                  fontWeight: 900,
+                  color: '#FFFFFF',
+                  lineHeight: 1.22,
                 }}
               >
                 {node.label}
@@ -666,10 +666,11 @@ export const SecurityRadar3D: React.FC<SecurityRadar3DProps> = ({
               {node.detail && (
                 <div
                   style={{
-                    fontSize: compact ? 12 : 13,
-                    color: '#CBD5E1',
-                    marginTop: 3,
-                    lineHeight: 1.3,
+                    fontSize: compact ? 17 : 19,
+                    fontWeight: 600,
+                    color: '#E2E8F0',
+                    marginTop: 6,
+                    lineHeight: 1.32,
                   }}
                 >
                   {node.detail}
