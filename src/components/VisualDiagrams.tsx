@@ -1,6 +1,6 @@
 import type React from 'react';
 import {Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {THEME} from '../theme';
+import {pickReadableText, THEME} from '../theme';
 import type {
   ArchitectureDiagramSpec,
   CodePreviewSpec,
@@ -1323,7 +1323,7 @@ export const CodePreviewCard: React.FC<{
               fontFamily: THEME.monoFamily,
               fontSize: compact ? 16 : 17,
               fontWeight: 800,
-              color: '#121316',
+              color: pickReadableText(accent),
               background: accent,
               padding: '3px 11px',
               borderRadius: 7,

@@ -315,7 +315,7 @@ export const CharacterStage: React.FC<{
                 localFrame={frame}
                 lineStartFrame={activeStartFrame}
                 audioFrames={activeAudioFrames}
-                accentColor={speakerAccent}
+                accentColor={speakerRoleColor}
                 baseColor="#FFFFFF"
               />
             </div>
