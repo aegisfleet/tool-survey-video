@@ -27,6 +27,13 @@ const TRACK_LOOP_PRESETS: Record<string, {firstSegSec: number; loopStartOffsetSe
     firstSegSec: 71.0,
     loopStartOffsetSec: 17.0,
   },
+  'media/bgm-bright-horizons.mp3': {
+    // 173.4s track (~108 BPM): 0..17.5s intro, 17.5..53s verse 1, 53..88.5s drop 1,
+    // 88.5..91s break, 91..126.5s verse 2, 126.5..162s drop 2, 162..173.4s outro.
+    // Crossfades 154.5..158.5s into 54.5..58.5s (0.96 envelope correlation, 100.0s stride).
+    firstSegSec: 158.5,
+    loopStartOffsetSec: 54.5,
+  },
 };
 
 export type BgmSectionGain = {
