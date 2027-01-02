@@ -18,8 +18,16 @@ const DUCK_FLOOR_RATIO = 0.25;
  */
 const DEFAULT_FIRST_SEG_SEC = 102.0;
 const LOOP_START_OFFSET_SEC = 34.0;
-const DEFAULT_LOOP_SEG_SEC = DEFAULT_FIRST_SEG_SEC - LOOP_START_OFFSET_SEC; // 68.0s
 const CROSSFADE_SEC = 4.0;
+
+/** Per-track phrase-aligned loop presets so shorter tracks never hit their outro fadeout mid-video. */
+const TRACK_LOOP_PRESETS: Record<string, {firstSegSec: number; loopStartOffsetSec: number}> = {
+  'media/bgm-tech-horizon.mp3': {
+    // 93.9s track: 0..17s intro, 17..35s drop 1, 35..53s break, 53..71s drop 2, 71..93.9s outro
+    firstSegSec: 71.0,
+    loopStartOffsetSec: 17.0,
+  },
+};
 
 export type BgmSectionGain = {
   start: number;
@@ -157,7 +165,7 @@ export const Bgm: React.FC<{
   muteRanges,
   sectionGains = [],
   loopDurationSec,
-  loopStartOffsetSec = LOOP_START_OFFSET_SEC,
+  loopStartOffsetSec,
   loop = true,
   minLoopTailSec = 0,
 }) => {
@@ -169,10 +177,12 @@ export const Bgm: React.FC<{
   if (muteRange) ranges.push(muteRange);
   if (muteRanges) ranges.push(...muteRanges);
 
-  const firstSegSec = loopDurationSec ?? DEFAULT_FIRST_SEG_SEC;
-  const repeatSegSec = loopDurationSec
-    ? Math.max(10, loopDurationSec - loopStartOffsetSec)
-    : DEFAULT_LOOP_SEG_SEC;
+  const normalizedSrc = src.replace(/^\/+/, '');
+  const trackPreset = TRACK_LOOP_PRESETS[normalizedSrc];
+  const resolvedLoopStartOffsetSec =
+    loopStartOffsetSec ?? trackPreset?.loopStartOffsetSec ?? LOOP_START_OFFSET_SEC;
+  const firstSegSec = loopDurationSec ?? trackPreset?.firstSegSec ?? DEFAULT_FIRST_SEG_SEC;
+  const repeatSegSec = Math.max(10, firstSegSec - resolvedLoopStartOffsetSec);
 
   const firstSegFrames = Math.max(Math.round(firstSegSec * fps), 120);
   const repeatSegFrames = Math.max(Math.round(repeatSegSec * fps), 120);
@@ -220,7 +230,7 @@ export const Bgm: React.FC<{
             volume={volume}
             ranges={ranges}
             sectionGains={sectionGains}
-            loopStartOffsetSec={loopStartOffsetSec}
+            loopStartOffsetSec={resolvedLoopStartOffsetSec}
           />
         </Sequence>
       ))}
