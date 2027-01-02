@@ -36,6 +36,7 @@ import {
 } from './components/MotionEffects';
 import {Opener3DStage} from './components/Opener3DStage';
 import {AnimatedRemoteDesktopDemo} from './components/RemoteDesktopDemo';
+import {SecurityRadar3D} from './components/SecurityRadar3D';
 import {VideoShowcaseCard} from './components/VideoShowcaseCard';
 import {
   AnimatedArchitectureDiagram,
@@ -1875,6 +1876,13 @@ const ShortsFeaturesSlide: React.FC<{
           startFrame={0}
           compact
         />
+      ) : features.securityRadar3D && focus === 'radar3d' ? (
+        <SecurityRadar3D
+          spec={features.securityRadar3D}
+          activeLineIndex={sourceLineIndex}
+          startFrame={0}
+          compact
+        />
       ) : features.audioWave3D && focus === 'audio3d' ? (
         <AudioWave3DStage
           spec={features.audioWave3D}
@@ -1930,6 +1938,7 @@ const ShortsFeaturesSlide: React.FC<{
 
       {!(features.comparisonStage3D && focus === 'compare3d') &&
         !(features.architectureStack3D && focus === 'arch3d') &&
+        !(features.securityRadar3D && focus === 'radar3d') &&
         !(features.audioWave3D && focus === 'audio3d') &&
         !(features.meshPipeline3D && focus === 'mesh3d') &&
         !(features.remoteDesktopDemo && focus === 'remotedesktop') &&
