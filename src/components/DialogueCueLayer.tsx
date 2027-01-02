@@ -688,7 +688,14 @@ export const DialogueCueLayer: React.FC<{
   if (timings.length === 0) return null;
 
   return (
-    <AbsoluteFill style={{pointerEvents: 'none', fontFamily: THEME.fontFamily}}>
+    <AbsoluteFill
+      style={{
+        pointerEvents: 'none',
+        fontFamily: THEME.fontFamily,
+        zIndex: 40,
+        isolation: 'isolate',
+      }}
+    >
       {timings.map((lt, idx) => {
         const line = lt.line;
         const profile = line.speaker === 'lead' ? lead : junior;

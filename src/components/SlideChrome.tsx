@@ -34,6 +34,7 @@ export const SlideChrome: React.FC<{
         justifyContent: 'space-between',
         pointerEvents: 'none',
         fontFeatureSettings: '"palt" 1',
+        zIndex: 100,
       }}
     >
       {/* Top 4px metallic broadcast progress bar */}

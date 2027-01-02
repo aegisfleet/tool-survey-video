@@ -498,7 +498,11 @@ export const OpenerHookSlide: React.FC<{
                     style={{
                       fontSize: 92,
                       fontWeight: 900,
-                      color: '#121316',
+                      color: palette.accentOnSolid,
+                      textShadow:
+                        palette.accentOnSolid === '#FFFFFF'
+                          ? '0 4px 14px rgba(0, 0, 0, 0.48)'
+                          : 'none',
                       letterSpacing: '0.02em',
                     }}
                   >
